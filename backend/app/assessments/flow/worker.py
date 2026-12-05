@@ -2,6 +2,7 @@
 
 import asyncio
 import logging
+import signal
 
 from app.api import ApiError
 from app.assessments.english_test.config import PilotConfig, load_pilot_config
@@ -11,13 +12,13 @@ from app.assessments.flow.config import load_assessment_config
 from app.assessments.flow.jobs import claim, finish, load_inputs
 from app.assessments.flow.orchestrator import AssessmentWorkflow
 from app.db import create_db_engine, session_factory
-from app.inference.client import InferenceClient
+from app.inference.client import InferenceClient, InferenceError
 from app.inference.config import load_inference_config
 
 logger = logging.getLogger(__name__)
 
 
-async def run_one(sessions, config, workflow):
+async def run_one(sessions, config, workflow, *, check_connection=None):
     job = claim(sessions)
     if job is None:
         return False
@@ -25,12 +26,16 @@ async def run_one(sessions, config, workflow):
         if job.inputs["workflowHash"] != workflow.fingerprint:
             raise ValueError("Restart the worker after changing the prompts or rubrics.")
         documents, criteria = load_inputs(sessions, job, config)
+        if check_connection is not None:
+            await check_connection()
         result = await workflow.evaluate(documents, criteria)
     except asyncio.CancelledError:
         finish(sessions, job, error="The assessment worker was interrupted.")
         raise
     except (ApiError, ValueError, TimeoutError):
         finish(sessions, job, error="The assessment could not finish. Check sources and retry.")
+    except InferenceError:
+        finish(sessions, job, error="Qwen is unavailable. Check the model connection and retry.")
     except Exception:
         logger.warning("The assessment could not be processed.")
         finish(sessions, job, error="The assessment worker failed. Retry the evaluation.")
@@ -56,7 +61,9 @@ async def run():
             )
             while True:
                 try:
-                    if await run_one(sessions, config, workflow):
+                    if await run_one(
+                        sessions, config, workflow, check_connection=client.check_model
+                    ):
                         continue
                     if await run_english_check(sessions, english_pilot, english_workflow):
                         continue
@@ -67,8 +74,27 @@ async def run():
         engine.dispose()
 
 
+async def run_until_stopped():
+    """Docker/EC2 shutdown cancels the current job while PostgreSQL is still up."""
+    task = asyncio.create_task(run())
+    loop = asyncio.get_running_loop()
+    registered = False
+    try:
+        loop.add_signal_handler(signal.SIGTERM, task.cancel)
+        registered = True
+    except NotImplementedError:  # Windows development; the hosted worker runs Linux.
+        pass
+    try:
+        await task
+    except asyncio.CancelledError:
+        pass
+    finally:
+        if registered:
+            loop.remove_signal_handler(signal.SIGTERM)
+
+
 if __name__ == "__main__":
     try:
-        asyncio.run(run())
+        asyncio.run(run_until_stopped())
     except KeyboardInterrupt:
         pass

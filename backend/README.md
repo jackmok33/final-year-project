@@ -71,6 +71,15 @@ part rejects the whole applicant/batch. ZIP containers are unpacked and bounded 
 the frontend and never stored. Request bodies/spool files, parsing time, per-PDF
 size/pages and combined application pages are bounded. Upload slots limit concurrency.
 
+Multipart PDF validation defaults to 180 seconds. Set
+`UPLOAD_VALIDATION_TIMEOUT_SECONDS` in the server process environment to a value
+from 1 through 180 seconds when a hosted reverse proxy needs a shorter budget.
+This setting is not loaded from the backend `.env` file automatically. A PDF that
+finishes validation at or after the deadline rejects the whole upload with HTTP
+408 before persistence; spool files are closed on success and failure. The check
+does not interrupt an in-flight PDF parser. Invalid server settings return HTTP
+503 rather than blaming the applicant's manifest.
+
 ## One-off browser migration
 
 Export the existing version-2 dataset plus original PDFs to a private JSON file
@@ -487,6 +496,12 @@ job. Interrupted jobs become visible failures after their lease expires and
 can be retried. Reruns preserve prior assessments and tutor decisions. Reads
 and mutations enforce active tutor ownership.
 
+The full-assessment worker verifies the configured model connection before
+evaluating a claimed job. An unavailable Qwen endpoint saves a retryable failed
+job instead of a completed assessment. On SIGTERM, the worker cancels the current
+assessment, records the interruption and closes its resources while PostgreSQL
+remains available. Abrupt termination still relies on lease expiry for recovery.
+
 This pilot supports up to twelve pages and 9,000 extracted characters per
 specialist. Pages without embedded text and sources exceeding the bounds
 receive explicit review states. General PDF upload limits still apply.
@@ -569,6 +584,10 @@ docker compose up -d --wait
 alembic upgrade head
 python -m app.seed
 ```
+
+Fresh demo seeds use the illustrative module codes `COMP0001` and `COMP0002`.
+The seed command preserves all existing database rows, including older labels;
+these tables are still independent of browser demo persistence.
 
 Keep `.env` private; it is ignored by Git. Only placeholders are committed.
 `DATABASE_URL` uses `postgresql+psycopg://...`; process environment overrides the
@@ -739,6 +758,14 @@ backend; both browser suites now use disposable PostgreSQL fixtures.
 Set distinct DATABASE_URL and TEST_DATABASE_URL values before either browser suite;
 the latter must end in `_test`. Their CLI setup refuses development URLs before
 resetting/migrating the test database. Never run database suites concurrently.
+
+Verified on 5 December 2026 for worker and upload safeguards: **405 Python tests
+passed**, including all opt-in PostgreSQL tests in a disposable PostgreSQL 18.6
+container. Tests cover SIGTERM cleanup, interrupted-job persistence, unavailable
+Qwen preflight, inclusive upload deadlines, spool-file cleanup, invalid server
+configuration and non-destructive seeding. Ruff lint/format and whitespace checks
+passed. Model responses were fake; no live inference or development database
+changes were needed.
 
 Verified on 17 November 2026 for the document API: **330 Python tests passed**
 against the exact staged code, including all opt-in PostgreSQL integration tests

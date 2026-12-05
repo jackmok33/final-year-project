@@ -39,4 +39,13 @@ The explicit CLI `backend/app/import_browser.py` imports an exported version-2
 browser backup plus original PDFs in one PostgreSQL transaction. It validates
 original hashes/page counts and rejects conflicts; it is never called on startup
 or exposed as an HTTP reset/import route. Actual exported user data stays outside
-Git. Real document extraction, Qwen assessment and LangGraph remain unimplemented.
+Git.
+
+The opt-in synthetic assessment pilot is connected through authenticated FastAPI
+evaluation and English-check routes. The backend worker performs PDF extraction
+and sequential LangGraph/Qwen evaluation; workspace polling reads its saved
+progress, evidence and results. Prompts, rubrics, model configuration and keys
+stay server-side. Only explicitly allowlisted synthetic PDFs can enter the pilot;
+other uploads must not receive invented or presentation-fixture assessments.
+See the [assessment code map](../../../backend/app/assessments/README.md) and
+[backend guide](../../../backend/README.md) for configuration and limits.
