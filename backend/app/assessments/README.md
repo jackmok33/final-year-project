@@ -6,16 +6,16 @@ used by several specialists, and `flow/` owns the complete workflow and its jobs
 ```text
 assessments/
   academic/
-    academic-v1.md                Academic instructions
+    academic-v2.md                Academic instructions
     rubric-v1.json                Academic criterion weights and levels
   cv/
-    cv-v1.md                      Active CV instructions
+    cv-v2.md                      Active CV instructions
     rubric-v1.json                Active CV criterion weights and levels
   statement/
-    statement-v1.md               Personal-statement instructions
+    statement-v2.md               Personal-statement instructions
     rubric-v1.json                Statement criterion weights and levels
   references/
-    references-v1.md              Reference instructions
+    references-v2.md              Reference instructions
     rubric-v1.json                Reference criterion weights and levels
   english_test/
     ielts-academic-v1.md          IELTS extraction instructions
@@ -34,8 +34,8 @@ assessments/
     pdf_pages.py                  Bounded page preparation for scored specialists
     prompts/                      Shared extraction and judgement instructions
   flow/
-    orchestrator.py               Sequential LangGraph and aggregate scoring/routing
-    summary-v1.md                 Overall qualitative summary instructions
+    orchestrator.py               Parallel LangGraph and aggregate scoring/routing
+    summary-v2.md                 Overall qualitative summary instructions
     schemas.py                    Workflow version and summary response schema
     config.py                     Synthetic allowlist and workflow fingerprint
     jobs.py                       Owned queue, leases and atomic result persistence
@@ -62,6 +62,13 @@ version and general capability list. Programme weights and admission thresholds
 remain versioned course criteria in PostgreSQL; they are separate from the
 weights within an agent's rubric.
 
+Scored-agent prompts share one version (`PROMPT_VERSION` in `shared/rubrics.py`,
+currently v2); rubrics keep their own version. Each request carries a JSON schema
+that vLLM enforces while decoding, and Pydantic validates the reply afterwards.
+A rejected reply gets one repair request; busy or unreachable endpoints are retried
+twice. Unmatched quotes and pages without text are excluded and noted rather than
+discarding the section. The judge sees verified quotes with nearby page text.
+
 The orchestrator collects section results and the separate English eligibility
 check. Python calculates the overall score and routes the recommendation. Qwen
 generates the qualitative summary. The job saves the completed result with source,
@@ -69,7 +76,7 @@ model, rubric and prompt provenance before the frontend reads it.
 
 ## Active agent assets
 
-The full workflow has one active CV implementation. Edit `cv/cv-v1.md` and
+The full workflow has one active CV implementation. Edit `cv/cv-v2.md` and
 `cv/rubric-v1.json` to change its specialist instructions and rubric.
 
 The earlier two-agent Python workflow and its developer preview were retired.

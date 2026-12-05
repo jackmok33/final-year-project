@@ -10,7 +10,12 @@ from pathlib import Path
 from dotenv import dotenv_values
 
 from app.assessments.english_test.config import BACKEND_DIR, DEFAULT_MODEL_VERSION
-from app.assessments.shared.rubrics import agent_prompts, load_rubrics
+from app.assessments.shared.rubrics import (
+    agent_prompts,
+    load_rubrics,
+    shared_prompts,
+    summary_prompt,
+)
 
 
 @dataclass(frozen=True)
@@ -34,11 +39,8 @@ def workflow_fingerprint() -> str:
     root = Path(__file__).parent
     digest = hashlib.sha256()
     english_prompt = root.parent / "english_test/ielts-academic-v1.md"
-    prompts = [
-        *agent_prompts().values(),
-        *sorted((root.parent / "shared/prompts").glob("*.md")),
-        root / "summary-v1.md",
-    ]
+    # Only active assets are hashed, so retained or retired files never alter a version.
+    prompts = [*agent_prompts().values(), *shared_prompts(), summary_prompt()]
     # Hash logical contents in the existing order so moving agent assets does
     # not invalidate queued jobs or change the version of saved model inputs.
     resources = [

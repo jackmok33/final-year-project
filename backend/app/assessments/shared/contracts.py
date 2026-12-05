@@ -76,3 +76,60 @@ class SectionResult(ApiModel):
     judgements: list[Judgement] = Field(default_factory=list)
     academic_requirement: Literal["met", "not_met", "needs_review"] = "needs_review"
     extracted_grade: Score | None = None
+
+
+def extraction_schema() -> dict:
+    """Decoding constraint for one page extraction; PageExtraction still validates it."""
+    return {
+        "type": "object",
+        "properties": {
+            "quotes": {
+                "type": "array",
+                "items": {"type": "string", "minLength": 8, "maxLength": 160},
+                "maxItems": 4,
+            }
+        },
+        "required": ["quotes"],
+        "additionalProperties": False,
+    }
+
+
+def judgement_schema(criteria: list[str], evidence_ids: list[str], academic: bool) -> dict:
+    """Decoding constraint for a section judgement; evidence precedes the reason and level."""
+    item = {
+        "type": "object",
+        "properties": {
+            "criterion": {"type": "string", "enum": criteria},
+            "evidence": {
+                "type": "array",
+                "items": {"type": "string", "enum": evidence_ids},
+                "maxItems": 4,
+            },
+            "reason": {"type": "string", "minLength": 1, "maxLength": 240},
+            "level": {"anyOf": [{"type": "integer", "minimum": 0, "maximum": 3}, {"type": "null"}]},
+        },
+        "required": ["criterion", "evidence", "reason", "level"],
+        "additionalProperties": False,
+    }
+    properties: dict = {
+        "judgements": {
+            "type": "array",
+            "items": item,
+            "minItems": len(criteria),
+            "maxItems": len(criteria),
+        }
+    }
+    if academic:
+        properties["academic_requirement"] = {
+            "type": "string",
+            "enum": ["met", "not_met", "needs_review"],
+        }
+        properties["extracted_grade"] = {
+            "anyOf": [{"type": "number", "minimum": 0, "maximum": 100}, {"type": "null"}]
+        }
+    return {
+        "type": "object",
+        "properties": properties,
+        "required": list(properties),
+        "additionalProperties": False,
+    }

@@ -343,8 +343,10 @@ and a whole-request deadline bound waits. Context-length errors come from the
 selected provider; these client limits do not prove every request fits Qwen's
 8,192-token context. Qwen HTTP is restricted to a loopback tunnel; other hosts
 require verified HTTPS. OpenAI uses its fixed official HTTPS endpoint.
-Redirects and environment proxies are disabled. No generation request is retried
-automatically because a timed-out request might already have used GPU time.
+Redirects and environment proxies are disabled. The client never retries a
+generation request because a timed-out request might already have used GPU time.
+The assessment specialists retry only busy or unreachable responses (twice, after
+two and five seconds), never timeouts.
 Raw upstream errors, request bodies and credentials are not logged or returned.
 Truncated, empty, wrong-model or invalid-JSON results fail rather than falling back.
 
@@ -449,22 +451,34 @@ original page through its source link.
 
 ## Full assessment workflow
 
-`app/assessments/flow/orchestrator.py` runs academic, CV, statement, references,
-English, scoring and summary nodes sequentially. Each specialist receives its
+`app/assessments/flow/orchestrator.py` runs the academic, CV, statement,
+references and English nodes in parallel, then the scoring and summary nodes.
+Each specialist receives its
 relevant source pages and its own versioned LangChain prompt. Academic also
 reads the application form when present. All references are routed to the
 reference specialist. Model calls use the existing private Qwen client.
 
 The four scored specialists read page text and rendered PNGs, verify quoted
-evidence and assess their three demo rubric criteria. They then judge the full
-bounded section text with the verified sources. Python converts levels into
+evidence and assess their three demo rubric criteria. Extraction runs once per
+page. A quote that does not match its page after Unicode and whitespace
+normalisation is excluded and counted in the section's uncertainty note; the
+section needs review only when no quote survives. The judge sees each verified
+quote with up to 300 characters of surrounding page text, not the full pages.
+Requests use vLLM structured output (`json_schema`) that limits criteria and
+evidence IDs to valid values, and Pydantic still validates each reply. A rejected
+reply gets one repair request that states the problem; a second rejection
+becomes a review state. Absent evidence is level 0 and needs no citation; every
+positive level needs a verified evidence ID. Python converts levels into
 section scores, applies the saved course weights and evaluates its thresholds.
 English eligibility is separate. Missing required evidence makes the total
 unavailable and routes the application to review. The summary model sees the
-validated findings. Python appends the computed score and applicable rule.
+validated findings. Python appends the computed score and applicable rule. A
+summary that fails validation adds a non-critical flag and does not change the
+score-based recommendation.
 
 Each scored agent's demo criteria live in its own `rubric-v1.json`, alongside
-`academic-v1.md`, `cv-v1.md`, `statement-v1.md` or `references-v1.md`. Rubric levels
+`academic-v2.md`, `cv-v2.md`, `statement-v2.md` or `references-v2.md`. Version 2
+prompts (5 December 2026) replaced version 1; commit `b547f53` holds version 1. Rubric levels
 are explicitly numbered from zero through three. Shared capabilities and the
 bundle version live in `shared/rubric-context-v1.json`. Judgements use bounded
 explanations and verified source IDs. The stored programme name supplies course
@@ -502,9 +516,10 @@ job instead of a completed assessment. On SIGTERM, the worker cancels the curren
 assessment, records the interruption and closes its resources while PostgreSQL
 remains available. Abrupt termination still relies on lease expiry for recovery.
 
-This pilot supports up to twelve pages and 9,000 extracted characters per
-specialist. Pages without embedded text and sources exceeding the bounds
-receive explicit review states. General PDF upload limits still apply.
+This pilot supports up to twelve pages per document, sixteen pages per
+specialist and 8,000 extracted characters per page. Pages without embedded text
+are skipped and noted; a section with no such page, or a page over the text
+bound, receives an explicit review state. General PDF upload limits still apply.
 
 For a preview with simulated model responses:
 
@@ -563,7 +578,7 @@ the same prompt, rubric and request contents.
 
 The extraction-only two-agent workflow and its developer preview have been
 retired in favour of the full assessment workflow above. There is one active
-CV path, using `cv/cv-v1.md`, `cv/rubric-v1.json` and the shared specialist engine.
+CV path, using `cv/cv-v2.md`, `cv/rubric-v1.json` and the shared specialist engine.
 
 On 22 November 2026 the earlier live preview finished in 13.7 seconds after
 Qwen was ready. All five IELTS bands matched and the result was Meets

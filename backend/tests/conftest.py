@@ -26,6 +26,13 @@ def isolate_inference_configuration(monkeypatch, tmp_path):
             monkeypatch.delenv(name)
 
 
+@pytest.fixture(autouse=True)
+def immediate_inference_retries(monkeypatch):
+    from app.assessments.shared import specialist
+
+    monkeypatch.setattr(specialist, "RETRY_DELAYS", (0, 0))
+
+
 @pytest.fixture
 def anyio_backend():
     return "asyncio"

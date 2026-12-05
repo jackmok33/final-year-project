@@ -208,6 +208,7 @@ class InferenceClient:
         system_prompt: str | None = None,
         image_png: bytes | None = None,
         json_output: bool = False,
+        json_schema: dict | None = None,
         max_tokens: int = MAX_OUTPUT_TOKENS,
     ) -> Generation:
         if not isinstance(prompt, str) or not prompt.strip():
@@ -218,6 +219,10 @@ class InferenceClient:
             raise ValueError("The optional system prompt must be nonempty text.")
         if len(prompt) + len(system_prompt or "") > MAX_PROMPT_CHARACTERS:
             raise ValueError("Combined prompt text exceeds the client limit.")
+        if json_schema is not None and (
+            not json_output or not isinstance(json_schema, dict) or not json_schema
+        ):
+            raise ValueError("A JSON schema requires JSON output.")
         if type(max_tokens) is not int or not 1 <= max_tokens <= MAX_OUTPUT_TOKENS:
             raise ValueError("Output tokens must be between 1 and 512.")
         content = prompt
@@ -243,7 +248,13 @@ class InferenceClient:
             )
         else:
             payload.update(max_completion_tokens=max_tokens, reasoning_effort="none", store=False)
-        if json_output:
+        if json_schema is not None:
+            # vLLM constrains decoding to the schema; Python validation still applies.
+            payload["response_format"] = {
+                "type": "json_schema",
+                "json_schema": {"name": "response", "schema": json_schema},
+            }
+        elif json_output:
             payload["response_format"] = {"type": "json_object"}
         value = await self._request("chat/completions", payload)
         try:
