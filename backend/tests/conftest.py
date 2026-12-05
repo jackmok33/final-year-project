@@ -20,7 +20,9 @@ def isolate_inference_configuration(monkeypatch, tmp_path):
     monkeypatch.setattr(assessment_config, "BACKEND_DIR", tmp_path)
     monkeypatch.delenv("DOCUMENT_API_TOKENS_FILE", raising=False)
     for name in list(os.environ):
-        if name.startswith(("QWEN_", "OPENAI_", "INFERENCE_", "ENGLISH_TEST_", "ASSESSMENT_")):
+        if name.startswith(
+            ("QWEN_", "OPENAI_", "INFERENCE_", "ENGLISH_TEST_", "ASSESSMENT_", "UPLOAD_")
+        ):
             monkeypatch.delenv(name)
 
 

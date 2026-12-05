@@ -18,6 +18,10 @@ def test_seed_is_explicit_and_repeatable_without_overwrites(db_session):
     assert seed_demo(db_session)
     db_session.commit()
     assert counts(db_session) == [4, 2, 4, 0, 0]
+    assert [db_session.get(Programme, f"programme-{n}").code for n in (1, 2)] == [
+        "COMP0001",
+        "COMP0002",
+    ]
     assert not seed_demo(db_session)
     db_session.commit()
     assert counts(db_session) == [4, 2, 4, 0, 0]

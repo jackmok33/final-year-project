@@ -1,6 +1,7 @@
 """Read and validate the multipart manifest and its original PDF files."""
 
 import json
+import os
 
 import anyio
 from fastapi import Request
@@ -15,11 +16,25 @@ from app.documents.pdf_validation import ValidatedPdf, validate_filename, valida
 from app.workspace.schemas import ApplicationManifest, BatchManifest
 
 
+def validation_timeout() -> float:
+    """A hosted origin can impose a lower response deadline than local development."""
+    value = float(os.environ.get("UPLOAD_VALIDATION_TIMEOUT_SECONDS", "180"))
+    if not 1 <= value <= 180:
+        raise ValueError("UPLOAD_VALIDATION_TIMEOUT_SECONDS must be between 1 and 180.")
+    return value
+
+
 async def read_upload(
     request: Request, *, batch: bool
 ) -> tuple[ApplicationManifest | BatchManifest, list[tuple[str, ValidatedPdf]]]:
     if not request.headers.get("content-type", "").lower().startswith("multipart/form-data;"):
         raise ApiError(415, "UPLOAD_MEDIA_TYPE", "Send multipart form data.")
+    try:
+        timeout = validation_timeout()
+    except ValueError:
+        raise ApiError(
+            503, "UPLOAD_VALIDATION_UNAVAILABLE", "Upload validation is not configured correctly."
+        ) from None
 
     async def bounded_stream():
         total = 0
@@ -74,7 +89,7 @@ async def read_upload(
         ):
             raise ValueError
         prepared, total = [], 0
-        deadline = anyio.current_time() + 180
+        deadline = anyio.current_time() + timeout
         for part in parts:
             if anyio.current_time() >= deadline:
                 raise ApiError(
@@ -88,6 +103,10 @@ async def read_upload(
             if total > 200 * 1024 * 1024:
                 raise ApiError(413, "UPLOAD_LIMIT", "Application files must not exceed 200 MiB.")
             pdf = await run_in_threadpool(validate_pdf, contents)
+            if anyio.current_time() >= deadline:
+                raise ApiError(
+                    408, "VALIDATION_TIMEOUT", "The batch exceeded its validation deadline."
+                )
             prepared.append((filename, pdf))
         return manifest, prepared
     except (ValueError, ValidationError):

@@ -67,7 +67,7 @@ def test_both_roles_defaults_timestamps_and_generated_ids(db_session):
         ({"code": " "}, "ck_programmes_code_trimmed"),
         ({"code": " NEW "}, "ck_programmes_code_trimmed"),
         ({"year": " "}, "ck_programmes_year_nonblank"),
-        ({"code": "pg-tbc"}, "uq_programmes_code_lower"),
+        ({"code": "comp0001"}, "uq_programmes_code_lower"),
     ],
 )
 def test_programme_constraints(db_session, values, constraint):
