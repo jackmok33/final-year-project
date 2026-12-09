@@ -61,7 +61,6 @@ export default defineConfig(({ mode }) => ({
     // so lazy-route waits and user typing complete reliably on local machines.
     maxWorkers: 2,
     env: { VITE_API_BASE_URL: '' },
-    setupFiles: ['src/test/setup.ts'],
     include: ['src/**/*.test.{ts,tsx}'],
     coverage: {
       provider: 'v8',

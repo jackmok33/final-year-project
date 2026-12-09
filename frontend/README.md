@@ -13,13 +13,9 @@ and sign-in help. Mantis uses MUI controls internally; admissions-specific field
 queries and actions remain in the feature code.
 
 For implementation changes, start with the relevant Page file. The
-[component guide](src/components/README.md), [content guide](src/content/README.md)
-and [service guide](src/services/README.md) explain where screen logic, visual
-sections, copy and persistence operations belong. Tests sit beside the matching
-source file with the same name, such as `AssessmentPage.test.tsx`. See the
-[test guide](src/test/README.md) for conventions and shared helpers.
-Reusable workspace, Redux and pagination hooks live in `src/hooks/`; see the
-[hooks guide](src/hooks/README.md). Pages retain feature-specific logic.
+[frontend code guide](src/README.md) explains where screen logic, visual sections,
+copy, services, hooks and tests belong. Tests sit beside the matching source file
+with the same name, such as `AssessmentPage.test.tsx`.
 
 ## Start
 
@@ -354,16 +350,15 @@ in test utilities; server database backups will be an operational concern when
 needed; use PostgreSQL backups.
 
 `src/app/` owns Redux and RTK Query; `src/domain/` owns models and deterministic
-rules; `src/services/` owns storage, fixtures, permissions, imports and evaluation.
+rules; `src/services/` owns the HTTP adapter, file handling and display helpers.
 Pages own screen logic and compose controlled components. Copy lives in matching
-`src/content/` files through the shared `useContent()` hook. See the
-[component guide](src/components/README.md) and [content guide](src/content/README.md).
+`src/content/` files through the shared `useContent()` hook. See the [frontend code guide](src/README.md).
 
 `services/admissions.ts` is the shared query/command/original-PDF boundary used by
 RTK Query and document consumers. `services/contracts.ts` holds typed requests and
 read models; `files/fileStaging.ts` keeps temporary upload files outside Redux.
 `http/httpAdmissions.ts` maps these operations to explicit authenticated routes and
-validates the workspace envelope before showing it. See the [service guide](src/services/README.md).
+validates the workspace envelope before showing it. See the [code guide](src/README.md#services).
 
 Imported synthetic examples can be re-evaluated by the server's deterministic mock.
 The server loads trusted stored criteria and documents and saves each new run
@@ -421,7 +416,7 @@ and `playwright-report/`.
 dependencies. Its artifacts use `test-results/backend/`.
 
 Tests live beside source with shared helpers under `src/test/`. Unit tests use
-Testing Library/jsdom and fake IndexedDB; Chromium checks actual PDF.js and complete
+Testing Library/jsdom; Chromium checks actual PDF.js and complete
 workflows. Application coverage excludes imported template code, bootstrap and
 declarative theme. Minimums: 95% lines, 90% statements/functions, 85% branches.
-See [VERIFICATION.md](VERIFICATION.md) for the latest completed results and limits.
+Dated results are kept in [docs/verification/frontend-history.md](../docs/verification/frontend-history.md).

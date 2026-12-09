@@ -1,251 +1,84 @@
 /** Tests for seed.ts. */
-import { resetDemo } from '../../test/resetDemo'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
-import type { BatchSummary, Dataset } from '../../domain/types'
+import { describe, expect, it } from 'vitest'
+import type { Dataset } from '../../domain/types'
 import { application, documents, rubric, run } from '../../test/fixtures'
-import { commandDemo, queryDemo } from './demo'
-import { inspectPdf } from '../files/pdf'
-import { simulateRun } from './seed'
-import * as storage from './storage'
-vi.mock('../files/pdf', () => ({ inspectPdf: vi.fn() }))
-describe('persistent ZIP upload batches', () => {
-  beforeEach(async () => {
-    await queryDemo({ op: 'accounts' }, null)
-    await resetDemo()
+import { sha256 } from '../files/hash'
+import { addSampleCourseBatches, createSeed, simulateRun } from './seed'
+
+const sampleIds = ['SAMPLE-CSML-01', 'SAMPLE-CSML-02', 'SAMPLE-CSML-03']
+
+function withoutSamples(data: Dataset) {
+  data.applications = data.applications.filter((a) => !sampleIds.includes(a.id))
+  data.documents = data.documents.filter((d) => !sampleIds.includes(d.applicationId))
+  data.batches = data.batches?.filter((b) => !b.id.startsWith('sample-csml-'))
+  data.audit = data.audit.filter((event) => event.id !== 'sample-csml-batches-v2')
+  return data
+}
+
+describe('createSeed', () => {
+  it('builds a synthetic dataset whose PDFs match their recorded hashes', async () => {
+    const { dataset, files } = await createSeed()
+    expect(dataset.version).toBe(2)
+    expect(dataset.applications.map((a) => a.id)).toEqual(expect.arrayContaining(sampleIds))
+    expect(Object.keys(files).sort()).toEqual(dataset.documents.map((d) => d.id).sort())
+    const first = dataset.documents[0]
+    expect(await sha256(files[first.id])).toBe(first.hash)
   })
-  const sampleIds = ['SAMPLE-CSML-01', 'SAMPLE-CSML-02', 'SAMPLE-CSML-03']
-  function markLegacySampleUpgrade(data: Dataset) {
-    data.audit = data.audit.filter(
-      (event) => !['sample-csml-batches-v1', 'sample-csml-batches-v2'].includes(event.id),
-    )
+})
+
+describe('addSampleCourseBatches', () => {
+  it('does nothing once the sample batches are recorded as installed', async () => {
+    const { dataset } = await createSeed()
+    const before = structuredClone(dataset)
+    expect(await addSampleCourseBatches(dataset)).toEqual({})
+    expect(dataset).toEqual(before)
+  })
+  it('adds the sample applicants, PDFs and batches once while preserving existing records', async () => {
+    const data = withoutSamples((await createSeed()).dataset)
+    const existing = structuredClone(data.applications)
+    const files = await addSampleCourseBatches(data)
+    expect(sampleIds.every((id) => data.applications.some((a) => a.id === id))).toBe(true)
+    expect(data.applications.slice(0, existing.length)).toEqual(existing)
+    expect(Object.keys(files)).toContain('SAMPLE-CSML-01-transcript')
+    expect(data.batches?.filter((b) => b.id.startsWith('sample-csml-'))).toHaveLength(2)
+    expect(data.audit.filter((event) => event.id === 'sample-csml-batches-v2')).toHaveLength(1)
+    const installed = structuredClone(data)
+    expect(await addSampleCourseBatches(data)).toEqual({})
+    expect(data).toEqual(installed)
+  })
+  it('keeps a recorded sample deletion', async () => {
+    const data = withoutSamples((await createSeed()).dataset)
     data.audit.push({
-      id: 'sample-csml-batches-v1',
-      at: '2026-10-16T15:00:00Z',
-      actor: 'tutor-a',
-      action: 'Add sample course batches',
-      target: 'sample-batches',
-    })
-  }
-  function removeSampleRecords(data: Dataset) {
-    const documents = data.documents.filter((d) => sampleIds.includes(d.applicationId))
-    data.applications = data.applications.filter((a) => !sampleIds.includes(a.id))
-    data.documents = data.documents.filter((d) => !sampleIds.includes(d.applicationId))
-    data.batches = data.batches?.filter((b) => !b.id.startsWith('sample-csml-'))
-    data.audit = data.audit.filter(
-      (event) => !['sample-csml-batches-v1', 'sample-csml-batches-v2'].includes(event.id),
-    )
-    return documents.map((d) => d.id)
-  }
-  beforeEach(() => {
-    vi.mocked(inspectPdf).mockImplementation(async (file: File) => {
-      const text = await file.text()
-      if (text === 'bad') throw new Error('Unreadable PDF')
-      return { pages: text === 'large' ? 60 : 1 }
-    })
-  })
-  it('repairs an older upgrade marked complete before any sample batches were installed', async () => {
-    const data = (await storage.readDataset())!
-    const removed = removeSampleRecords(data)
-    markLegacySampleUpgrade(data)
-    const before = structuredClone(data.applications[0])
-    await storage.writeDataset(data, {}, removed)
-    const summaries = (await queryDemo(
-      { op: 'batches', programmeId: 'programme-1', intakeYear: '26/27' },
-      'tutor-a',
-    )) as BatchSummary[]
-    expect(summaries.map((batch) => batch.applicantCount)).toEqual([5, 2, 1])
-    expect((await storage.readDataset())!.applications[0]).toEqual({
-      ...before,
-      batchId: summaries[0].id,
-    })
-    expect(await storage.readFile('SAMPLE-CSML-01-transcript')).toBeDefined()
-    await queryDemo({ op: 'accounts' }, null)
-    expect((await storage.readDataset())!.applications).toHaveLength(9)
-    expect(
-      (await storage.readDataset())!.audit.filter((event) => event.id === 'sample-csml-batches-v2'),
-    ).toHaveLength(1)
-  })
-  it.each(['none', 'first'] as const)(
-    'repairs %s saved sample batch metadata without changing original runs, decisions or PDFs',
-    async (retained) => {
-      await queryDemo({ op: 'batches', programmeId: 'programme-1', intakeYear: '26/27' }, 'tutor-a')
-      const data = (await storage.readDataset())!
-      const originalBatch = data.batches!.find(
-        (batch) => batch.programmeId === 'programme-1' && batch.source === 'existing',
-      )!
-      data.batches = data.batches?.filter(
-        (batch) =>
-          !batch.id.startsWith('sample-csml-') ||
-          (retained === 'first' && batch.id === 'sample-csml-october-12'),
-      )
-      for (const application of data.applications.filter((a) => sampleIds.includes(a.id))) {
-        if (retained === 'none' || application.id === sampleIds[2])
-          application.batchId = originalBatch.id
-      }
-      markLegacySampleUpgrade(data)
-      const originals = structuredClone(data.applications.filter((a) => sampleIds.includes(a.id)))
-      const pdf = await (await storage.readFile('SAMPLE-CSML-01-transcript'))!.arrayBuffer()
-      await storage.writeDataset(data)
-      const summaries = (await queryDemo(
-        { op: 'batches', programmeId: 'programme-1', intakeYear: '26/27' },
-        'tutor-a',
-      )) as BatchSummary[]
-      expect(summaries.map((batch) => [batch.applicantCount, batch.pendingReviewCount])).toEqual([
-        [5, 5],
-        [2, 1],
-        [1, 0],
-      ])
-      const saved = (await storage.readDataset())!
-      for (const original of originals)
-        expect(saved.applications.find((a) => a.id === original.id)).toEqual({
-          ...original,
-          batchId:
-            original.id === sampleIds[2] ? 'sample-csml-october-16' : 'sample-csml-october-12',
-        })
-      expect(await (await storage.readFile('SAMPLE-CSML-01-transcript'))!.arrayBuffer()).toEqual(
-        pdf,
-      )
-    },
-  )
-  it('adopts a completed legacy install without recreating deleted sample applicants', async () => {
-    await commandDemo({ op: 'deleteApplicant', id: sampleIds[0], confirmed: true }, 'tutor-a')
-    const data = (await storage.readDataset())!
-    markLegacySampleUpgrade(data)
-    const before = structuredClone(data.applications)
-    await storage.writeDataset(data)
-    await queryDemo({ op: 'accounts' }, null)
-    expect((await storage.readDataset())!.applications).toEqual(before)
-    expect(await storage.readFile('SAMPLE-CSML-01-transcript')).toBeUndefined()
-  })
-  it('keeps recorded sample deletions while repairing missing legacy batch metadata', async () => {
-    await commandDemo({ op: 'deleteApplicant', id: sampleIds[0], confirmed: true }, 'tutor-a')
-    const data = (await storage.readDataset())!
-    const originalBatch = data.batches!.find(
-      (batch) => batch.programmeId === 'programme-1' && batch.source === 'existing',
-    )!
-    data.batches = data.batches?.filter((batch) => !batch.id.startsWith('sample-csml-'))
-    data.applications
-      .filter((a) => sampleIds.includes(a.id))
-      .forEach((a) => {
-        a.batchId = originalBatch.id
-      })
-    markLegacySampleUpgrade(data)
-    await storage.writeDataset(data)
-    const summaries = (await queryDemo(
-      { op: 'batches', programmeId: 'programme-1', intakeYear: '26/27' },
-      'tutor-a',
-    )) as BatchSummary[]
-    expect(summaries.map((batch) => batch.applicantCount)).toEqual([5, 1, 1])
-    expect((await storage.readDataset())!.applications.some((a) => a.id === sampleIds[0])).toBe(
-      false,
-    )
-    expect(await storage.readFile('SAMPLE-CSML-01-transcript')).toBeUndefined()
-  })
-  it('adds sample batches once to existing data while preserving PDFs, tutor history and later deletions', async () => {
-    const data = (await storage.readDataset())!
-    const removed = removeSampleRecords(data)
-    const original = data.applications[0]
-    original.decisions.push({
-      id: 'preserved-decision',
-      runId: original.runs[0].id,
-      recommendation: 'Further review',
-      outcome: 'Further review',
-      reason: 'Existing tutor note.',
-      actor: 'tutor-a',
+      id: 'deleted',
       at: '2026-10-17T10:00:00Z',
+      actor: 'tutor-a',
+      action: 'Delete application and documents',
+      target: sampleIds[0],
     })
-    const before = structuredClone(original)
-    const pdf = await (await storage.readFile(original.documentIds[0]))!.arrayBuffer()
-    await storage.writeDataset(data, {}, removed)
-    const summaries = (await queryDemo(
-      { op: 'batches', programmeId: 'programme-1', intakeYear: '26/27' },
-      'tutor-a',
-    )) as BatchSummary[]
-    expect(summaries.map((b) => [b.applicantCount, b.pendingReviewCount])).toEqual([
-      [5, 5],
-      [2, 1],
-      [1, 0],
-    ])
-    const upgraded = (await storage.readDataset())!
-    expect(upgraded.applications.find((a) => a.id === original.id)).toEqual(before)
-    expect(await (await storage.readFile(original.documentIds[0]))!.arrayBuffer()).toEqual(pdf)
-    expect(await storage.readFile('SAMPLE-CSML-01-transcript')).toBeDefined()
-    await queryDemo({ op: 'accounts' }, null)
-    expect((await storage.readDataset())!.applications).toHaveLength(9)
-    expect(
-      (await storage.readDataset())!.audit.filter((event) => event.id === 'sample-csml-batches-v2'),
-    ).toHaveLength(1)
-    await commandDemo({ op: 'deleteApplicant', id: 'SAMPLE-CSML-01', confirmed: true }, 'tutor-a')
-    await queryDemo({ op: 'accounts' }, null)
-    expect((await storage.readDataset())!.applications.some((a) => a.id === 'SAMPLE-CSML-01')).toBe(
-      false,
-    )
-    expect(await storage.readFile('SAMPLE-CSML-01-transcript')).toBeUndefined()
+    await addSampleCourseBatches(data)
+    expect(data.applications.some((a) => a.id === sampleIds[0])).toBe(false)
+    expect(data.applications.some((a) => a.id === sampleIds[1])).toBe(true)
   })
-  it('preserves conflicting user records instead of replacing them with sample applicants', async () => {
-    const data = (await storage.readDataset())!
-    const removed = removeSampleRecords(data)
+  it('preserves a conflicting user record at a reserved sample reference', async () => {
+    const data = withoutSamples((await createSeed()).dataset)
     data.applications.push({
       ...structuredClone(data.applications[0]),
       id: sampleIds[0],
-      candidate: 'User-created reference',
-      documentIds: [],
       fixture: undefined,
-      runs: [],
-      decisions: [],
-      corrections: [],
     })
-    await storage.writeDataset(data, {}, removed)
-    await queryDemo({ op: 'accounts' }, null)
-    const saved = (await storage.readDataset())!
-    expect(saved.applications.find((a) => a.id === sampleIds[0])?.candidate).toBe(
-      'User-created reference',
-    )
-    expect(saved.applications).toHaveLength(7)
-    expect(saved.batches?.some((b) => b.id.startsWith('sample-csml-'))).toBe(false)
-    expect(saved.audit.some((event) => event.id === 'sample-csml-batches-v2')).toBe(false)
-    saved.applications.find((a) => a.id === sampleIds[0])!.id = 'USER-REFERENCE'
-    await storage.writeDataset(saved)
-    await queryDemo({ op: 'accounts' }, null)
-    expect(
-      (await storage.readDataset())!.applications.some(
-        (a) => a.id === 'USER-REFERENCE' && a.candidate === 'User-created reference',
-      ),
-    ).toBe(true)
-    expect((await storage.readDataset())!.applications).toHaveLength(10)
-  })
-  it('keeps a previously uploaded APP-2026-0148 while adding samples with independent references', async () => {
-    const data = (await storage.readDataset())!
-    const removed = removeSampleRecords(data)
-    data.applications.push({
-      ...structuredClone(data.applications[0]),
-      id: 'APP-2026-0148',
-      candidate: 'Existing upload',
-      documentIds: [],
-      fixture: undefined,
-      runs: [],
-      decisions: [],
-      corrections: [],
-    })
-    await storage.writeDataset(data, {}, removed)
-    await queryDemo({ op: 'accounts' }, null)
-    const saved = (await storage.readDataset())!
-    expect(saved.applications.find((a) => a.id === 'APP-2026-0148')?.candidate).toBe(
-      'Existing upload',
-    )
-    expect(saved.applications).toHaveLength(10)
-    expect(sampleIds.every((id) => saved.applications.some((a) => a.id === id))).toBe(true)
+    const before = structuredClone(data)
+    expect(await addSampleCourseBatches(data)).toEqual({})
+    expect(data).toEqual(before)
   })
   it.each(['name', 'owner'] as const)(
     'does not add examples to a course with an edited %s',
     async (field) => {
-      const data = (await storage.readDataset())!
-      const removed = removeSampleRecords(data)
+      const data = withoutSamples((await createSeed()).dataset)
       if (field === 'name') data.programmes[0].name = 'My private course'
       else data.programmes[0].createdBy = 'tutor-b'
-      await storage.writeDataset(data, {}, removed)
-      await queryDemo({ op: 'accounts' }, null)
-      expect((await storage.readDataset())!.applications).toHaveLength(6)
+      const before = structuredClone(data)
+      expect(await addSampleCourseBatches(data)).toEqual({})
+      expect(data).toEqual(before)
     },
   )
 })

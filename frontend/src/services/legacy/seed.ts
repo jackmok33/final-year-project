@@ -10,7 +10,7 @@ import type {
   SectionScore,
   UploadBatch,
 } from '../../domain/types'
-import { sha256 } from './storage'
+import { sha256 } from '../files/hash'
 
 export const baseRubric: Rubric = {
   id: 'rubric-1',

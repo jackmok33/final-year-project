@@ -41,12 +41,10 @@ scoring/recommendation routing, and tutors retain the final decision.
 Read the maintained guide for the area being changed:
 
 - [Frontend](frontend/README.md): startup, accounts, workflows and boundaries.
-- [Components](frontend/src/components/README.md): page/visual responsibilities.
-- [Content](frontend/src/content/README.md): display copy and the shared hook.
-- [Hooks](frontend/src/hooks/README.md): reusable React behaviour.
-- [Services](frontend/src/services/README.md): adapters, storage and integration.
-- [Tests](frontend/src/test/README.md): companions and shared test utilities.
-- [Verification](frontend/VERIFICATION.md): current checks and dated history.
+- [Frontend code guide](frontend/src/README.md): pages/components, services, hooks,
+  content, tests and assets in one place.
+- [Verification history](docs/verification/): dated frontend/backend evidence and the
+  saved live Qwen result. Current commands are in each README's Checks section.
 - [Mantis](frontend/src/mantis/README.md): supplied source and adaptations.
 - [Backend](backend/README.md): API, migrations, seed and PostgreSQL safeguards.
 - [Qwen deployment](deploy/qwen/RUNBOOK.md): unified setup/operation guide. Section 1's
@@ -58,11 +56,13 @@ Read the maintained guide for the area being changed:
   data, separate from local development. The professor has AWS project access;
   website tutor credentials are separate and private. See the runbook for the
   current operator package and `deploy/app/VERIFICATION.md` for dated checks.
-- [Architecture](design/architecture/system-architecture.md): proposed system.
+- [Architecture](docs/design/architecture/system-architecture.md): proposed system.
 
-Local planning files (`project-plan.md`, `project-requirements.md` and
-`university-admissions-multi-agent-project-brief.md`) are project references,
-not official UCL policy. Some local planning/design files may be untracked.
+Local planning files in `docs/planning/` (`project-plan.md`, `project-requirements.md`,
+`university-admissions-multi-agent-project-brief.md` and the course guidelines PDF)
+are project references, not official UCL policy. `docs/design/` holds architecture
+diagrams and Figma scripts, and `docs/scripts/` renders the planning PDFs into the
+ignored `output/`. Some of these local files may be untracked.
 
 ## Hosted app and Qwen operation
 
@@ -135,8 +135,8 @@ Paths here are relative to `frontend/src/`:
 - `content/`: mirrors `components/` and `pages/` folder for folder.
 - `services/`: `admissions.ts`, `contracts.ts` and `errors.ts` at the top;
   `http/` (REST adapter, session, response validation, health probe), `files/`
-  (PDF, ZIP, batch import, staging), `presentation/` (display-only narrative and
-  applicant views) and `legacy/` (old IndexedDB demo fixtures).
+  (PDF, ZIP, batch import, staging, hashing), `presentation/` (display-only narrative
+  and applicant views) and `legacy/` (synthetic fixture builders for browser tests).
 - Every source file starts with a one-line header comment (`/** ... */` in
   TypeScript, a module docstring in Python) saying what the file is for. Keep it
   current when a file's job changes and add one to every new file.
@@ -157,9 +157,9 @@ Paths here are relative to `frontend/src/`:
   Bearer token, never the passed userId. Guard late results after account changes.
 - `services/http/workspaceResponse.ts`: validate unknown server envelopes and linked
   record relationships before Redux/UI. No fallback to browser storage.
-- `services/legacy/` (`demo.ts`, `demo/`, `storage.ts`, `seed.ts`, `migration.ts`,
-  `evaluation.ts` and `backend.ts`): legacy regression/migration fixtures only;
-  do not reconnect them to runtime screens or the production service adapter.
+- `services/legacy/` (`seed.ts`, `migration.ts`): synthetic version-2 dataset
+  builders used only by browser-test fixture setup; never import them from
+  runtime screens or the production adapter. The IndexedDB demo adapter was removed.
 - `domain/applicationSummary.ts` counts current classified decisions. Callers own
   programme/intake/batch scoping. `domain/documentLimits.ts` owns PDF size/page rules
   shared by forms, parsing and ZIP import.
@@ -565,8 +565,7 @@ with installed backend dependencies. Backend checks from `backend/` are
 `python -m pytest -q`, `ruff check .` and `ruff format --check .`; PostgreSQL tests
 add `--run-postgres` only after the dedicated database safeguards are satisfied.
 
-Current verification and dated evidence are maintained in `frontend/VERIFICATION.md`
-and `backend/README.md`; hosted deployment evidence is in
+Dated verification evidence is kept in `docs/verification/`; hosted deployment evidence is in
 `deploy/app/VERIFICATION.md`. Re-run the required checks after changing the connected
 HTTP, schema, permissions or upload paths. Do not use historical counts as proof
 of current results.

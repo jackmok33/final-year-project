@@ -32,9 +32,9 @@ test-results/
 /output/
 
 # Local course reference; preserve the file on disk
-/FYProjectGuidelines.pdf
+/docs/planning/FYProjectGuidelines.pdf
 
 # Intermediate Figma inspection outputs; preserve canonical design references
-/design/figma/batch-*-state.json
-/design/figma/initial-audit.json
-/design/figma/text-layout-fix.json
+/docs/design/figma/batch-*-state.json
+/docs/design/figma/initial-audit.json
+/docs/design/figma/text-layout-fix.json

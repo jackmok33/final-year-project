@@ -1,44 +1,8 @@
 /** Tests for migration.ts. */
-import { resetDemo } from '../../test/resetDemo'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import { dataset, programme, rubric, tutor } from '../../test/fixtures'
-import { queryDemo } from './demo'
 import { assignCourseOwners, migrateDataset, renameExampleCourses } from './migration'
-import { inspectPdf } from '../files/pdf'
 import { firstProgramme, secondProgramme, thirdProgramme, thirdRubric } from './seed'
-import { readDataset, readFile, writeDataset } from './storage'
-vi.mock('../files/pdf', () => ({ inspectPdf: vi.fn() }))
-describe('persistent module intakes', () => {
-  beforeEach(async () => {
-    await queryDemo({ op: 'accounts' }, null)
-    await resetDemo()
-  })
-  beforeEach(() => {
-    vi.mocked(inspectPdf).mockImplementation(async () => ({ pages: 1 }))
-  })
-  it('updates saved default module labels on load without resetting applications, permissions or PDFs', async () => {
-    const original = (await readDataset())!
-    const fileId = original.documents[0].id
-    const bytes = await (await readFile(fileId))!.arrayBuffer()
-    const legacy = structuredClone(original)
-    Object.assign(legacy.programmes[0], {
-      name: 'Programme · TBC',
-      code: 'PG-TBC',
-      createdBy: undefined,
-    })
-    Object.assign(legacy.programmes[1], {
-      name: 'Data Science · Example',
-      code: 'PG-DS-DEMO',
-      createdBy: undefined,
-    })
-    await writeDataset(legacy)
-    await queryDemo({ op: 'programmes' }, 'tutor-a')
-    expect(await readDataset()).toEqual(original)
-    expect(await (await readFile(fileId))!.arrayBuffer()).toEqual(bytes)
-    await queryDemo({ op: 'programmes' }, 'tutor-a')
-    expect(await readDataset()).toEqual(original)
-  })
-})
 describe('legacy single-owner migration', () => {
   it('uses the creator audit before old assignments and leaves unassigned records intact', () => {
     const data = structuredClone(dataset)

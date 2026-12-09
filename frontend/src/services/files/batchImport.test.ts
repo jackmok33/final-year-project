@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { dataset, programme } from '../../test/fixtures'
 import { prepareBatchImport } from './batchImport'
 import { inspectPdf } from './pdf'
-import { sha256 } from '../legacy/storage'
+import { sha256 } from './hash'
 
 vi.mock('./pdf', () => ({ inspectPdf: vi.fn() }))
 beforeEach(() => {

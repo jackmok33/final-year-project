@@ -1,4 +1,9 @@
-# Frontend verification — 25 November 2026
+# Frontend verification history
+
+Dated evidence moved out of `frontend/`. These are records of earlier runs, not current
+status; the current commands are in `frontend/README.md` under Checks.
+
+Latest entry: 25 November 2026
 
 The connected frontend uses FastAPI/PostgreSQL for all business records and original
 PDFs. Sign-in uses issued per-account access tokens; the approved development
@@ -25,7 +30,7 @@ and opened the original English report. The saved test-course result was academi
 Conditional. English eligibility was Meets requirement with all five expected
 bands. An independent database check confirmed PDF hashes, seven exact section
 quotes, the workflow fingerprint and score calculations. The screenshots were
-visually inspected. The [saved live response](../backend/validation/2026-11-25-qwen-full-assessment.json)
+visually inspected. The [saved live response](2026-11-25-qwen-full-assessment.json)
 records both live runs and their limits. This verifies functional integration;
 specialist judgement quality and scoring consistency still need calibration.
 
@@ -47,7 +52,7 @@ with the migrated tutor account: sign-in, workspace reads, PDF rendering and
 refresh work with IndexedDB disabled in a fresh browser context. The original
 browser database was not modified. Private backups/tokens remain outside Git.
 
-Read the [startup guide](README.md) and [service guide](src/services/README.md).
+Read the [startup guide](../../frontend/README.md) and [service guide](../../frontend/src/README.md).
 Both browser suites require distinct development/test URLs and a dedicated `_test`
 database; CLI fixture setup refuses development targets. They must run sequentially
 with other database tests. No model inference or AWS resources were used.
@@ -541,7 +546,7 @@ Four production-browser workflows passed for redesigned review navigation, all
 routes, programme/intake selection and applicant filtering/sorting/pagination.
 The earlier full standalone and FastAPI suites below were not rerun for this
 structural follow-up. No product behaviour, saved data or backend contract changes
-are intended. See the [hooks guide](src/hooks/README.md).
+are intended. See the [hooks guide](../../frontend/src/README.md).
 
 All 661 tests across 108 companion files pass. Coverage was verified with
 `npm run test:coverage -- --maxWorkers=1` after the concurrent run encountered two
@@ -572,7 +577,7 @@ All 14 Page files and every application runtime module/component have a colocate
 test with the same basename. The previous mixed page and feature suites have been
 split into their owning modules; adapted Mantis controls, layout navigation and
 utilities follow the same convention. Cross-module atomicity checks remain beside
-the public `demo.ts` adapter. See the [test guide](src/test/README.md) for the small
+the public `demo.ts` adapter. See the [test guide](../../frontend/src/README.md) for the small
 set of static/type-only/bootstrap exceptions and shared test support.
 
 `npm run test:structure` validates all 108 test/source pairs and runs before the

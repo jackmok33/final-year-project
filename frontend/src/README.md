@@ -1,4 +1,9 @@
-# Page and component structure
+# Frontend code guide
+
+Where things live in `frontend/src/` and the rules for each area. Every source
+file also starts with a one-line header comment describing its job.
+
+## Pages and components
 
 Pages use RTK Query and the `services/admissions.ts` port for application data and
 original documents. Temporary file references come from `services/files/fileStaging.ts`;
@@ -34,7 +39,7 @@ same typed `useContent()` hook; dynamic messages use named formatters.
 Each page/component has a matching colocated test, for example
 `pages/assessment/AssessmentPage.test.tsx` and `components/assessment/DecisionForm.test.tsx`.
 Keep screen orchestration checks in page tests and controlled UI behaviour in
-component tests. See the [test guide](../test/README.md) for the enforced convention.
+component tests. See [Tests](#tests) for the enforced convention.
 
 `shared/common.tsx`'s `Page` renders the supplied Mantis `Breadcrumbs` adaptation when given
 typed links. All segments are clickable; the current segment is the sole page
@@ -47,7 +52,7 @@ validated route ancestry rather than overriding an explicit URL with preferences
 
 Shared workspace selection, typed Redux bindings and table pagination belong in
 `src/hooks/`. Both table pages use `usePagination`; each page still owns filtering,
-sorting and its queries. See the [hooks guide](../hooks/README.md) before creating
+sorting and its queries. See [Hooks](#hooks) before creating
 another shared state helper.
 
 | Area            | Responsibilities                                                                 |
@@ -226,7 +231,221 @@ results. Section panels accept only the values they render. Domain-specific
 components still compose Mantis controls and should not be removed just because
 Mantis now supplies their visual foundation.
 
-The structural follow-up removes the unexposed course-deletion service command
-and its obsolete tests. Persistence/ownership invariants stay covered in the active
-service suites. See [service structure](../services/README.md) for the demo adapter's
-internal responsibilities and transaction boundaries.
+## Services
+
+```text
+services/
+  admissions.ts   The AdmissionsService port and its selected implementation
+  contracts.ts    Transport-neutral requests and read models
+  errors.ts       Error-message normalisation
+  http/           httpAdmissions (REST adapter), backendSession, workspaceResponse, backendHealth
+  files/          fileStaging, pdf, zip, batchImport, hash
+  presentation/   assessmentNarrative, applicantPresentation (display-only views)
+  legacy/         seed, migration (synthetic fixture data for browser tests only)
+```
+
+`admissions.ts` always selects `httpAdmissionsService`. RTK Query and PDF consumers
+use this transport-neutral port. Screens retain query/command handlers; the HTTP
+adapter maps commands to explicit FastAPI routes, resolves staged originals and
+validates unknown server JSON with `http/workspaceResponse.ts`. There is no offline
+business-data cache or fallback.
+
+`http/backendSession.ts` owns the per-tab access token and API URL. It sends Bearer
+credentials without cookies and never stores applicant records. The frontend
+userId guards stale results only; server token identity, active role and course
+ownership determine permission. Account changes invalidate late read/save results.
+
+`http/httpAdmissions.ts` coalesces concurrent workspace reads and projects the named
+read models in `contracts.ts`. The server snapshot contains metadata/history,
+never PDF bytes. `originalDocument` downloads authenticated PDF Blobs on demand.
+`files/fileStaging.ts` keeps temporary File/ZIP references outside Redux; callers release
+them in finally, including after navigation. ZIP parsing uses `files/zip.ts`; the server
+independently validates every original and commits a whole batch atomically.
+
+PostgreSQL owns users, programmes, upload_batches, rubrics, applications, documents,
+audit_events and legacy programme_memberships. Applications store runs, corrections
+and decisions as review_state JSONB. Membership compatibility lists do not grant
+ownership. Criteria versions and original PDFs are preserved.
+
+`presentation/assessmentNarrative.ts` and `presentation/applicantPresentation.ts` format recognised synthetic
+examples without rewriting stored runs or inventing identities/results for uploads.
+`http/backendHealth.ts` checks the public diagnostic endpoint with cancellation and a
+ten-second timeout. That legacy mock-health contract does not verify PostgreSQL
+or inference; a successful authenticated workspace read exercises database access.
+
+`legacy/seed.ts` and `legacy/migration.ts` build and upgrade the synthetic
+version-2 dataset that the browser-test fixture setup imports into PostgreSQL.
+They are not imported by the production adapter. The old IndexedDB demo adapter
+was removed on 9 December 2026; opening the app never creates browser sample records.
+
+The explicit CLI `backend/app/import_browser.py` imports an exported version-2
+browser backup plus original PDFs in one PostgreSQL transaction. It validates
+original hashes/page counts and rejects conflicts; it is never called on startup
+or exposed as an HTTP reset/import route. Actual exported user data stays outside
+Git.
+
+The opt-in synthetic assessment pilot is connected through authenticated FastAPI
+evaluation and English-check routes. The backend worker performs PDF extraction
+and sequential LangGraph/Qwen evaluation; workspace polling reads its saved
+progress, evidence and results. Prompts, rubrics, model configuration and keys
+stay server-side. Only explicitly allowlisted synthetic PDFs can enter the pilot;
+other uploads must not receive invented or presentation-fixture assessments.
+See the [assessment code map](../../backend/app/assessments/README.md) and
+[backend guide](../../backend/README.md) for configuration and limits.
+
+## Hooks
+
+Reusable React behaviour belongs here. Each hook module has a matching colocated
+test; imports point to this folder directly, with no duplicate app-level exports.
+
+| File               | Responsibility                                                         |
+| ------------------ | ---------------------------------------------------------------------- |
+| `useContent.ts`    | Typed selection of display copy from the content registry              |
+| `useWorkspace.ts`  | Owned programmes, selected programme and per-account intake preference |
+| `redux.ts`         | Typed `useAppDispatch` and `useAppSelector` bindings                   |
+| `usePagination.ts` | Table page/page-size state, bounded row offsets and reset behaviour    |
+| `useIsMounted.ts`  | Stable guard for state/navigation after an asynchronous operation      |
+
+Pages own their feature queries, filters, sort rules, drafts, validation and
+mutations. They pass the result count to `usePagination` and slice their own sorted
+rows using its offsets. Changing page size returns to page one; filter/sort
+handlers explicitly call `resetPage()`. The caller supplies a positive page size.
+
+Use `useIsMounted()` after an `await` before updating a page or navigating. Keep
+resource cleanup in `finally`, even after unmount. PDF render cancellation remains
+local to each document/page effect because those inputs can change while the
+component stays mounted. The mounted guard does not replace operation-specific
+cancellation or service-side permission checks.
+
+Keep one-screen controllers and feature-specific handlers in their Page file.
+Extract a shared hook when the same stateful responsibility is reused across
+screens. Generated RTK Query endpoint hooks stay with their definitions in
+`app/api.ts`; store creation, reducers and actions stay in `app/store.ts`.
+
+`useWorkspace` also exposes query refetch state. Route resolvers wait for an
+owned programme created by a completed mutation instead of interpreting its
+temporarily absent cached entry as a forbidden course. Explicit nested route
+scope takes precedence over the saved selection; URL construction belongs to
+the pure `app/paths.ts` helpers rather than a second selection hook.
+
+## Content (UI copy)
+
+Display text lives here, mirroring the file that owns it:
+
+```text
+components/auth/DemoSignIn.tsx
+content/components/auth/DemoSignIn.content.ts
+
+pages/applications/ApplicationsPage.tsx
+content/pages/applications/ApplicationsPage.content.ts
+```
+
+Every page or component that owns copy reads its matching file through the same
+typed hook:
+
+```tsx
+const content = useContent('demoSignIn')
+
+<Typography>{content.signIn}</Typography>
+<Button>{content.signInAction}</Button>
+```
+
+The registry in `index.ts` maps keys to content files. TypeScript checks both the
+key and the fields and formatter arguments returned for that key. Register a new
+file there when adding interface copy. There is no provider, asynchronous fetch
+or separate hook per screen.
+
+Registry imports and keys are alphabetised. When extracting a visual section,
+move its copy to the matching content file rather than leaving unused page labels
+or importing the page's content from the component. Shared domain/navigation labels
+may be referenced by both content files without duplicating their text.
+
+Store titles, descriptions, labels, help text, accessibility labels, empty-state
+messages and confirmation copy here. Use named formatter functions for dynamic
+sentences, passing values from the component rather than building sentence
+fragments in JSX. `textValue` preserves React's handling of missing text values
+when a formatter needs it. `branding.content.ts` shares the workspace name and
+browser title; Vite injects the title into the HTML in development and production.
+
+`domain/types.content.ts` holds the shared document, section, outcome and workflow
+labels. Keep canonical outcome and status values in the domain models and use
+labels for display, so changing copy does not change filtering or decisions.
+
+Pages retain queries, temporary form state, validation and handlers. Content
+files contain copy and presentation formatters, not admissions rules or service
+calls. Applicant records, tutor notes, demo fixtures and service-returned messages
+remain data. Components that only render supplied values (such as `SummaryCards`
+and `FilePicker`) do not need an empty content file or an unused hook call.
+
+## Tests
+
+Keep a test beside the implementation it owns, using the same basename:
+
+```text
+pages/assessment/AssessmentPage.tsx
+pages/assessment/AssessmentPage.test.tsx
+
+components/assessment/DecisionForm.tsx
+components/assessment/DecisionForm.test.tsx
+
+services/files/zip.ts
+services/files/zip.test.ts
+```
+
+Every application page, component, hook and runtime module has a companion.
+Tests for TypeScript modules may use `.test.tsx` when they need JSX, such as
+`useWorkspace.test.tsx`. Put related cases in `describe` blocks inside the companion
+rather than creating names such as `ReviewPages`, `redesign` or `ownership`.
+
+Page tests exercise screen state, queries, validation and navigation. Component
+tests exercise controlled props, events, accessibility and disabled/empty states.
+Service tests exercise the named module's behaviour. HTTP mapping and failure
+guarantees belong in `services/http/httpAdmissions.test.ts`; server-side
+transaction guarantees are tested in the backend PostgreSQL suite.
+
+Do not add placeholder tests merely to match filenames. Static content records,
+content registration, type-only contracts/declarations, `main.tsx` bootstrapping,
+and supplied Mantis configuration/style factories are tested through their
+consumers, TypeScript and browser checks.
+`services/contracts.ts` contains types only and
+is an explicit exception to the runtime companion check.
+Content formatters have direct tests; the content registry is checked by
+`useContent.test.tsx`. Adapted Mantis components,
+navigation and utility functions have their own companion tests. Shared MUI theme
+compatibility checks live in `app/theme.test.tsx`.
+
+`src/test/` contains shared fixtures, mocks, rendering and environment setup,
+not feature suites. `e2e/*.spec.ts` intentionally describes full user workflows
+that span multiple source files.
+
+Run from `frontend/`:
+
+```sh
+npm test
+npm test -- src/pages/assessment/AssessmentPage.test.tsx
+npm run test:coverage
+npm run test:structure
+```
+
+`test:structure` rejects missing runtime companions and tests without a matching
+source file. Both `test` and `test:coverage` run this check first.
+
+### Connected PostgreSQL browser tests
+
+Both Playwright configurations launch the server with explicit test-only CLI setup.
+Set distinct `DATABASE_URL`/`TEST_DATABASE_URL` values and `UCL_BACKEND_PYTHON`.
+The test URL must name an approved `_test` database. CLI setup checks this before
+migrating or truncating; the normal app exposes no reset route. Each test imports
+generated synthetic fixtures and token hashes outside the repository. IndexedDB
+is disabled in test browser contexts to verify all UI workflows use PostgreSQL.
+Run browser and PostgreSQL suites sequentially against a shared test database.
+Do not reuse the actual migrated applicant backup for automated tests.
+
+## Assets
+
+`ucl-logo.png` is the unmodified white portico-and-lettering PNG from
+[UCL's Indigo design repository](https://github.com/UCL-WAMS/indigo/blob/develop/images/ucl-logo-cropped-white.png),
+downloaded on 19 October 2026. `UclLogo` displays it on black to match the
+[logo reference supplied by the user](https://www.cleanpng.com/png-ucl-logo-with-capitol-building-icon-wlzn45/).
+The CleanPNG watermarked preview is not bundled. The image is served locally;
+the frontend makes no runtime request to either source.
