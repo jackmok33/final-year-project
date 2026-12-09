@@ -40,8 +40,50 @@ def fake_response(request):
         text = user[0]["text"]
         if text.startswith("Page 1 text:"):
             payload = RESULT
+        elif text.startswith("Academic page image."):
+            # These replies describe only DOCUMENTS above; they do not perform OCR.
+            transcript = "Document type: transcript." in text
+            payload = {
+                "page_type": "academic",
+                "unreadable_fields": [],
+                "facts": [
+                    {
+                        "kind": "overall_result",
+                        "value": "74",
+                        "result_type": "percentage",
+                        "scope": "award" if transcript else "unspecified",
+                        "scale": "percent",
+                        "quote": QUOTES["transcript" if transcript else "application_form"],
+                    }
+                ],
+            }
+            if transcript:
+                payload["facts"].append(
+                    {
+                        "kind": "completion",
+                        "value": "awarded",
+                        "result_type": "not_applicable",
+                        "scope": "award",
+                        "scale": None,
+                        "quote": "BSc Computer Science awarded.",
+                    }
+                )
         else:
             payload = {"quotes": [quote for quote in QUOTES.values() if quote in text]}
+    elif user.startswith("Academic image findings:"):
+        findings = json.loads(user.split("\n", 1)[1])
+        payload = {
+            "academic_requirement": "met",
+            "judgements": [
+                {
+                    "criterion": criterion,
+                    "level": 2,
+                    "evidence": [findings["facts"][0]["id"]],
+                    "reason": "The synthetic source describes a specific result and context.",
+                }
+                for criterion in RUBRICS["academic"]
+            ],
+        }
     elif user.startswith("Course context and rubric:"):
         context, sources = user.split("\nSource material:\n", 1)
         rubric = json.loads(context.split("\n", 1)[1])["criteria"]

@@ -5,6 +5,13 @@ business records and original PDFs. Per-account Bearer tokens establish server
 identity; active tutor ownership protects applications, evidence and decisions.
 The browser retains only tab credentials and interface preferences.
 
+For the separate AWS app VM, production containers, private Qwen tunnel,
+operator commands and cost checkpoint, see the
+[hosted demo runbook](../deploy/app/RUNBOOK.md). Its local acceptance suite uses
+an isolated PostgreSQL volume and a fake model. The deployed AWS workflow and
+independent app/GPU shutdown limits have separate dated evidence in the
+[deployment verification guide](../deploy/app/VERIFICATION.md).
+
 The database stores immutable criteria, batches, accounts, applications and review
 history alongside PDF `bytea`. Synthetic examples can be re-evaluated. The
 opt-in full assessment pilot reads approved synthetic PDFs through academic,
@@ -451,6 +458,15 @@ original page through its source link.
 
 ## Full assessment workflow
 
+The academic node also has an opt-in image-based path:
+`ASSESSMENT_ACADEMIC_IMAGES=true` uses PDFium page images without PDF text
+extraction or quote-substring checks. It saves typed academic facts, page/region
+references and completion review notes, with crop retries for unreadable pages.
+The other agents are unchanged. Keep the setting consistent between API and
+worker and restart both after changing it; queued jobs pin the selected mode.
+See the [academic image pilot guide](app/assessments/README.md#academic-page-image-pilot)
+for the academic-only live preview and the limits of visual evidence validation.
+
 `app/assessments/flow/orchestrator.py` runs the academic, CV, statement,
 references and English nodes in parallel, then the scoring and summary nodes.
 Each specialist receives its
@@ -859,3 +875,10 @@ and persisted correction/decision histories. Ruff lint/format pass. The frontend
 passes 942 unit tests plus 21 main and three API-recovery browser workflows using
 disposable PostgreSQL with IndexedDB disabled. New uploads remain unassessed;
 no Qwen/OpenAI calls or AWS resources were used.
+
+## Specialist thinking experiment
+
+Set `QWEN_JUDGEMENT_THINKING=true` to opt in to bounded specialist judgement
+thinking. See [the assessment code guide](app/assessments/README.md#optional-judgement-thinking)
+for the required vLLM parser, generation limits, provenance and restart behavior.
+Extraction and eligibility rules are unchanged.

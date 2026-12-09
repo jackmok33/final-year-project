@@ -23,11 +23,13 @@ def page_text(page, *, limit: int = MAX_TEXT_CHARACTERS) -> str:
     return re.sub(r"[^\S\n]+", " ", text[: MAX_TEXT_CHARACTERS * 4]).strip()[:limit]
 
 
-def render_png(page, crop=FULL_PAGE) -> bytes:
+def render_png(page, crop=FULL_PAGE, *, longest_edge: int = 1023) -> bytes:
+    if longest_edge not in {1023, 1535}:
+        raise ValueError("Use a bounded page-image resolution.")
     width, height = page.get_size()
     left, bottom, right, top = crop
-    longest_edge = max(width - left - right, height - bottom - top)
-    with closing(page.render(scale=1023 / longest_edge, crop=crop)) as bitmap:
+    source_edge = max(width - left - right, height - bottom - top)
+    with closing(page.render(scale=longest_edge / source_edge, crop=crop)) as bitmap:
         with bitmap.to_pil().convert("L") as image:
             output = io.BytesIO()
             image.save(output, format="PNG")

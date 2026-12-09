@@ -11,8 +11,9 @@ from langgraph.graph import END, START, StateGraph
 from langsmith import tracing_context
 from pydantic import ValidationError
 
+from app.assessments.academic.workflow import AcademicImageWorkflow
 from app.assessments.english_test.graph import EnglishTestWorkflow
-from app.assessments.flow.config import workflow_fingerprint
+from app.assessments.flow.config import academic_images_enabled, workflow_fingerprint
 from app.assessments.flow.schemas import SummaryResponse, summary_schema
 from app.assessments.shared.contracts import (
     SECTION_DOCUMENTS,
@@ -53,11 +54,17 @@ class FlowState(TypedDict, total=False):
 
 
 class AssessmentWorkflow:
-    def __init__(self, client: InferenceClient):
+    def __init__(self, client: InferenceClient, *, academic_images: bool | None = None):
         if client.settings.provider != "qwen":
             raise ValueError("The assessment workflow requires the configured Qwen endpoint.")
         self.client = client
-        self.fingerprint = workflow_fingerprint()
+        self.academic_images = (
+            academic_images_enabled() if academic_images is None else academic_images
+        )
+        self.fingerprint = workflow_fingerprint(
+            judgement_thinking=getattr(client.settings, "judgement_thinking", False),
+            academic_images=self.academic_images,
+        )
         self.english_agent = EnglishTestWorkflow(client)
         self.summary_prompt = ChatPromptTemplate.from_messages(
             [
@@ -68,6 +75,18 @@ class AssessmentWorkflow:
         graph = StateGraph(FlowState)
 
         def specialist_node(key):
+            if key == "academic" and self.academic_images:
+                image_agent = AcademicImageWorkflow(client)
+
+                async def image_academic(state):
+                    result = await image_agent.evaluate(
+                        state["documents"].get("transcript", []),
+                        state["criteria"],
+                        state["documents"].get("application_form", []),
+                    )
+                    return {"sections": {"academic": result}}
+
+                return image_academic
             agent = SectionWorkflow(client, key)
 
             async def evaluate(state):

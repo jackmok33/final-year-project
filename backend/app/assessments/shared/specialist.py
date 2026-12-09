@@ -47,6 +47,20 @@ class OutputRejected(ValueError):
     """A source or reply that breaks a workflow rule; the message is safe to show tutors."""
 
 
+def validate_judgements(key: SectionKey, data: dict, evidence_ids: set[str]) -> SectionJudgement:
+    """Validate rubric/evidence references independently of any document-reading method."""
+    reported = SectionJudgement.model_validate(data)
+    criteria = [item.criterion for item in reported.judgements]
+    if sorted(criteria) != sorted(RUBRICS[key]):
+        raise OutputRejected("The model did not assess all required rubric criteria.")
+    if any(
+        not set(item.evidence) <= evidence_ids or (bool(item.level) and not item.evidence)
+        for item in reported.judgements
+    ):
+        raise OutputRejected("A judgement cites missing or unsupported evidence.")
+    return reported
+
+
 def rounded(value: Decimal) -> float:
     return float(value.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP))
 
@@ -177,16 +191,7 @@ class SectionWorkflow:
         return pages, skipped
 
     def _check_judgement(self, data: dict, evidence_ids: set[str], pages) -> SectionJudgement:
-        reported = SectionJudgement.model_validate(data)
-        criteria = [item.criterion for item in reported.judgements]
-        if sorted(criteria) != sorted(RUBRICS[self.key]):
-            raise OutputRejected("The model did not assess all required rubric criteria.")
-        if any(
-            # Absent evidence is level 0; every positive level needs a cited source.
-            not set(item.evidence) <= evidence_ids or (bool(item.level) and not item.evidence)
-            for item in reported.judgements
-        ):
-            raise OutputRejected("A judgement cites missing or unsupported evidence.")
+        reported = validate_judgements(self.key, data, evidence_ids)
         if self.key == "academic" and reported.extracted_grade is not None:
             grade = f"{reported.extracted_grade:g}"
             if not any(
@@ -272,6 +277,11 @@ class SectionWorkflow:
             )
         system, user = self._judge_messages(context, evidence, pages)
         evidence_ids = [e.id for e in evidence]
+        thinking_options = (
+            {"thinking": True, "max_tokens": 2048, "thinking_token_budget": 1024}
+            if getattr(getattr(self.client, "settings", None), "judgement_thinking", False)
+            else {}
+        )
         reported = await generate_validated(
             self.client,
             user.content,
@@ -280,6 +290,7 @@ class SectionWorkflow:
             json_schema=judgement_schema(
                 list(RUBRICS[self.key]), evidence_ids, self.key == "academic"
             ),
+            **thinking_options,
         )
         complete = all(item.level is not None for item in reported.judgements)
         score = (

@@ -5,6 +5,7 @@ from typing import Annotated, Literal, Self
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
 
 from app.api import ApiModel, Score
+from app.assessments.academic.schemas import AcademicRecord
 
 SectionKey = Literal["academic", "cv", "statement", "references"]
 SECTION_KEYS = ("academic", "cv", "statement", "references")
@@ -76,6 +77,7 @@ class SectionResult(ApiModel):
     judgements: list[Judgement] = Field(default_factory=list)
     academic_requirement: Literal["met", "not_met", "needs_review"] = "needs_review"
     extracted_grade: Score | None = None
+    academic: AcademicRecord | None = Field(default=None, exclude_if=lambda value: value is None)
 
 
 def extraction_schema() -> dict:

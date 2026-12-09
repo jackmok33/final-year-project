@@ -1,0 +1,438 @@
+"""Image-only reading, mark scope, eligibility guards and source provenance."""
+
+import base64
+import copy
+import io
+import json
+
+import httpx
+import pytest
+from PIL import Image, ImageDraw, ImageFont
+from pypdf import PdfReader, PdfWriter
+from pypdf.generic import DecodedStreamObject, DictionaryObject, NameObject
+
+from app.assessments.academic.pdf_images import prepare_images
+from app.assessments.academic.schemas import AcademicFact, AcademicRecord, ImageFact
+from app.assessments.academic.workflow import (
+    AcademicImageWorkflow,
+    eligibility_notes,
+    final_percentage,
+)
+from app.assessments.flow.config import academic_images_enabled, workflow_fingerprint
+from app.assessments.flow.orchestrator import AssessmentWorkflow
+from app.assessments.shared.documents import SourceDocument
+from app.assessments.shared.specialist import RUBRICS
+from app.inference.client import InferenceClient
+from tests.cv_fixtures import cv_pdf
+from tests.full_assessment_fixtures import CRITERIA, DOCUMENTS, fake_response
+from tests.inference_fakes import SETTINGS, completion
+
+
+def fact(
+    kind="overall_result",
+    value="62.5",
+    result_type="percentage",
+    scope="award",
+    scale="%",
+    quote="Award Average (%) 62.5",
+):
+    return dict(
+        kind=kind, value=value, result_type=result_type, scope=scope, scale=scale, quote=quote
+    )
+
+
+def awarded():
+    return fact("completion", "awarded", "not_applicable", "award", None, "Degree awarded")
+
+
+def reading(facts=None, page_type="academic", unreadable=None):
+    return dict(
+        page_type=page_type,
+        facts=facts if facts is not None else [fact(), awarded()],
+        unreadable_fields=unreadable or [],
+    )
+
+
+def reply(payload):
+    return httpx.Response(200, json=completion(json.dumps(payload)))
+
+
+def responder(page=None, judge_change=None, calls=None):
+    def respond(request):
+        payload = json.loads(request.content)
+        if calls is not None:
+            calls.append(payload)
+        user = payload["messages"][-1]["content"]
+        if isinstance(user, list) and user[0]["text"].startswith("Academic page image."):
+            return reply(copy.deepcopy(page if page is not None else reading()))
+        if isinstance(user, str) and user.startswith("Academic image findings:"):
+            findings = json.loads(user.split("\n", 1)[1])
+            report = {
+                "judgements": [
+                    {
+                        "criterion": key,
+                        "level": 2,
+                        "evidence": [findings["facts"][0]["id"]],
+                        "reason": "A specific result is recorded.",
+                    }
+                    for key in RUBRICS["academic"]
+                ],
+                "academic_requirement": "met",
+            }
+            if judge_change:
+                judge_change(report)
+            return reply(report)
+        return fake_response(request)
+
+    return respond
+
+
+async def run(page=None, documents=None, judge_change=None, calls=None):
+    async with InferenceClient(
+        SETTINGS, transport=httpx.MockTransport(responder(page, judge_change, calls))
+    ) as client:
+        return await AcademicImageWorkflow(client).evaluate(
+            documents or [SourceDocument("original-transcript", mismatched_pdf(), 1)],
+            CRITERIA,
+        )
+
+
+def scanned_pdf():
+    with Image.new("RGB", (700, 900), "white") as image:
+        draw = ImageDraw.Draw(image)
+        font = ImageFont.load_default(size=32)
+        lines = ("BSc Computer Science", "Degree awarded", "Award Average (%) 62.5")
+        for index, line in enumerate(lines):
+            draw.text((50, 100 + index * 70), line, fill="black", font=font)
+        output = io.BytesIO()
+        image.save(output, "PDF")
+        return output.getvalue()
+
+
+def mismatched_pdf():
+    """The visible page is correct, but its hidden PDF text layer is different."""
+    writer = PdfWriter(clone_from=io.BytesIO(scanned_pdf()))
+    page = writer.pages[0]
+    page["/Resources"][NameObject("/Font")] = DictionaryObject(
+        {
+            NameObject("/F1"): DictionaryObject(
+                {
+                    NameObject("/Type"): NameObject("/Font"),
+                    NameObject("/Subtype"): NameObject("/Type1"),
+                    NameObject("/BaseFont"): NameObject("/Helvetica"),
+                }
+            )
+        }
+    )
+    stream = DecodedStreamObject()
+    stream.set_data(
+        page.get_contents().get_data()
+        + b"\nBT /F1 12 Tf 3 Tr 1 0 0 1 20 20 Tm (Different embedded text) Tj ET\n"
+    )
+    page.replace_contents(stream)
+    output = io.BytesIO()
+    writer.write(output)
+    return output.getvalue()
+
+
+@pytest.mark.anyio
+async def test_visual_reading_does_not_require_matching_embedded_text_and_keeps_page():
+    extracted = PdfReader(io.BytesIO(mismatched_pdf())).pages[0].extract_text()
+    assert "Different embedded text" in extracted and "62.5" not in extracted
+    calls = []
+    result = await run(calls=calls)
+    assert result.score == 66.67 and result.extracted_grade == 62.5
+    assert result.academic_requirement == "met"
+    assert result.citations[0].document_id == "original-transcript"
+    assert result.citations[0].page == 1
+    image_request = calls[0]
+    text = image_request["messages"][-1]["content"][0]["text"]
+    assert "Different embedded text" not in text and "Page text:" not in text
+    assert image_request["max_tokens"] == 1536
+    assert not image_request["chat_template_kwargs"]["enable_thinking"]
+    assert result.academic.facts[0].fact.quote == "Award Average (%) 62.5"
+    assert result.model_dump(by_alias=True)["academic"]["inputMode"] == "page-images-v1"
+
+
+@pytest.mark.anyio
+async def test_scanned_pdf_is_actually_sent_to_qwen_instead_of_skipped():
+    contents = scanned_pdf()
+    assert not PdfReader(io.BytesIO(contents)).pages[0].extract_text()
+    result = await run(documents=[SourceDocument("scan", contents, 1)])
+    assert result.score == 66.67 and result.citations[0].document_id == "scan"
+
+
+def test_renderer_never_calls_pdf_text_extraction(monkeypatch):
+    def unexpected(*args, **kwargs):
+        pytest.fail("Academic image preparation must not extract PDF text")
+
+    from pypdf._page import PageObject
+
+    monkeypatch.setattr(PageObject, "extract_text", unexpected)
+    prepared = prepare_images(cv_pdf((("Synthetic transcript",),)))
+    assert len(prepared) == 1 and prepared[0]["text"] == ""
+    for region in ("png", "top", "bottom"):
+        with Image.open(io.BytesIO(base64.b64decode(prepared[0][region]))) as image:
+            assert max(image.size) <= 1536
+            assert max(image.size) > 1024
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize(
+    "result_type,scope,value,scale",
+    [
+        ("percentage", "stage", "54", "%"),
+        ("gpa", "award", "4.2", "0-5"),
+        ("weighted_average", "cumulative", "87.26", None),
+        ("arithmetic_average", "cumulative", "88.65", None),
+    ],
+)
+async def test_original_result_types_survive_without_becoming_final_percentage(
+    result_type, scope, value, scale
+):
+    result = await run(
+        reading([fact(value=value, result_type=result_type, scope=scope, scale=scale), awarded()])
+    )
+    assert result.score == 66.67 and result.extracted_grade is None
+    extracted = result.academic.facts[0].fact
+    assert extracted.value == value and extracted.result_type == result_type
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize("status", ["in_progress", "unclear"])
+async def test_incomplete_status_forces_review_without_discarding_supported_score(status):
+    result = await run(
+        reading(
+            [
+                fact(),
+                fact("completion", status, "not_applicable", "unspecified", None, "Completed: No"),
+            ]
+        )
+    )
+    assert result.academic_requirement == "needs_review" and result.uncertainty
+    assert result.score == 66.67
+    assert result.extracted_grade is None
+
+
+@pytest.mark.anyio
+async def test_form_and_transcript_status_disagreement_requires_review():
+    result = await run(
+        reading(
+            [
+                awarded(),
+                fact(
+                    "completion",
+                    "in_progress",
+                    "not_applicable",
+                    "unspecified",
+                    None,
+                    "Currently enrolled",
+                ),
+            ]
+        )
+    )
+    assert result.academic_requirement == "needs_review"
+
+
+@pytest.mark.anyio
+async def test_unreadable_full_page_is_retried_with_crops_and_keeps_original_page():
+    regions = []
+    fallback = responder()
+
+    def respond(request):
+        user = json.loads(request.content)["messages"][-1]["content"]
+        if isinstance(user, list):
+            text = user[0]["text"]
+            region = next(r for r in ("full", "top", "bottom") if f"Region: {r}." in text)
+            regions.append(region)
+            if region == "full":
+                return reply(reading([], "unreadable", ["award average"]))
+        return fallback(request)
+
+    async with InferenceClient(SETTINGS, transport=httpx.MockTransport(respond)) as client:
+        result = await AcademicImageWorkflow(client).evaluate(
+            [SourceDocument("original", scanned_pdf(), 1)], CRITERIA
+        )
+    assert regions == ["full", "top", "bottom"]
+    assert result.score == 66.67 and result.academic_requirement == "met"
+    assert len(result.academic.facts) == 2  # Duplicate facts in overlapping crops are merged.
+    assert {f.page for f in result.academic.facts} == {1}
+    assert result.academic.facts[0].region == "top"
+
+
+@pytest.mark.anyio
+async def test_unreadable_page_does_not_create_a_score():
+    result = await run(reading([], "unreadable", ["results"]))
+    assert result.score is None and result.academic_requirement == "needs_review"
+    assert len(result.academic.pages) == 3
+
+
+@pytest.mark.anyio
+async def test_non_academic_pages_are_not_sent_to_judge():
+    calls = []
+    result = await run(reading([], "other"), calls=calls)
+    assert result.score is None and len(calls) == 1
+
+
+@pytest.mark.anyio
+async def test_non_academic_page_with_facts_is_rejected():
+    result = await run(reading([fact()], "other"))
+    assert result.score is None and result.uncertainty
+
+
+@pytest.mark.anyio
+async def test_invented_source_id_cannot_become_a_score():
+    result = await run(judge_change=lambda r: r["judgements"][0].update(evidence=["made-up"]))
+    assert result.score is None and result.academic_requirement == "needs_review"
+    assert result.academic.facts  # Reading is preserved independently of scoring.
+
+
+@pytest.mark.anyio
+async def test_missing_or_oversized_source_never_calls_qwen():
+    def unexpected(_):
+        pytest.fail("Invalid sources must not call Qwen")
+
+    async with InferenceClient(SETTINGS, transport=httpx.MockTransport(unexpected)) as client:
+        agent = AcademicImageWorkflow(client)
+        assert (await agent.evaluate([], CRITERIA)).score is None
+        assert (await agent.evaluate([SourceDocument("long", b"PDF", 17)], CRITERIA)).score is None
+
+
+@pytest.mark.anyio
+async def test_opt_in_orchestrator_routes_only_academic_to_images():
+    calls = []
+    async with InferenceClient(
+        SETTINGS, transport=httpx.MockTransport(responder(calls=calls))
+    ) as client:
+        result = await AssessmentWorkflow(client, academic_images=True).evaluate(
+            {kind: [SourceDocument(kind, contents, 1)] for kind, contents in DOCUMENTS.items()},
+            CRITERIA,
+        )
+    assert result["sections"][0]["academic"]["inputMode"] == "page-images-v1"
+    assert result["overall"] == 66.67
+    assert all("academic" not in s for s in result["sections"][1:])
+
+
+@pytest.mark.anyio
+async def test_developer_fake_preview_supports_image_mode_without_a_live_endpoint():
+    async with InferenceClient(SETTINGS, transport=httpx.MockTransport(fake_response)) as client:
+        result = await AssessmentWorkflow(client, academic_images=True).evaluate(
+            {kind: [SourceDocument(kind, contents, 1)] for kind, contents in DOCUMENTS.items()},
+            CRITERIA,
+        )
+    assert result["sections"][0]["academic"]["inputMode"] == "page-images-v1"
+    assert result["extractedGrade"] == 74
+    assert result["overall"] == 66.67 and not result["flags"]
+
+
+def test_image_mode_and_prompts_change_job_fingerprint(monkeypatch, tmp_path):
+    import shutil
+
+    from app.assessments.flow import config
+    from app.assessments.shared import rubrics
+
+    root = tmp_path / "assessments"
+    shutil.copytree(rubrics.ASSESSMENTS_ROOT, root)
+    monkeypatch.setattr(rubrics, "ASSESSMENTS_ROOT", root)
+    monkeypatch.setattr(config, "__file__", str(root / "flow/config.py"))
+    old = workflow_fingerprint(academic_images=False)
+    image = workflow_fingerprint(academic_images=True)
+    assert old != image
+    prompt = root / "academic/image-extract-v1.md"
+    prompt.write_text(prompt.read_text() + "\nChanged instructions.\n")
+    assert workflow_fingerprint(academic_images=True) != image
+    assert workflow_fingerprint(academic_images=False) == old
+    monkeypatch.setenv("ASSESSMENT_ACADEMIC_IMAGES", "true")
+    assert academic_images_enabled()
+    monkeypatch.setenv("ASSESSMENT_ACADEMIC_IMAGES", "maybe")
+    with pytest.raises(ValueError):
+        academic_images_enabled()
+
+
+@pytest.mark.anyio
+async def test_document_mode_is_bounded_and_does_not_expand_default_image_limits():
+    from app.inference.routes import PROBE_IMAGE
+
+    image = PROBE_IMAGE.read_bytes()
+    async with InferenceClient(
+        SETTINGS, transport=httpx.MockTransport(lambda _: reply({"ok": True}))
+    ) as client:
+        with pytest.raises(ValueError):
+            await client.generate("Read", image_png=image, max_tokens=1536)
+        with pytest.raises(ValueError):
+            await client.generate("Read", document_mode=True)
+        with pytest.raises(ValueError):
+            await client.generate("Read", image_png=image, document_mode=True, max_tokens=1537)
+        result = await client.generate(
+            "Read", image_png=image, document_mode=True, max_tokens=1536, json_output=True
+        )
+        assert result.data == {"ok": True}
+
+
+def test_conflicting_award_percentages_are_not_silently_selected():
+    facts = [
+        AcademicFact(
+            id=str(i),
+            document_id="source",
+            document_type="transcript",
+            page=1,
+            region="full",
+            fact=ImageFact.model_validate(fact(value=value)),
+        )
+        for i, value in enumerate(("62.5", "74"))
+    ]
+    assert final_percentage(facts) is None
+    assert eligibility_notes(AcademicRecord(facts=facts))
+
+
+@pytest.mark.anyio
+async def test_judgement_outage_preserves_read_facts_without_fabricating_score():
+    fallback = responder()
+
+    def respond(request):
+        user = json.loads(request.content)["messages"][-1]["content"]
+        return httpx.Response(401) if isinstance(user, str) else fallback(request)
+
+    async with InferenceClient(SETTINGS, transport=httpx.MockTransport(respond)) as client:
+        result = await AcademicImageWorkflow(client).evaluate(
+            [SourceDocument("original", scanned_pdf(), 1)], CRITERIA
+        )
+    assert result.score is None and result.academic.facts
+    assert result.academic_requirement == "needs_review"
+
+
+@pytest.mark.parametrize("value", ["NaN", "Infinity", "101", "-1", "62.5 percent"])
+def test_invalid_numeric_percentage_is_rejected(value):
+    with pytest.raises(ValueError):
+        ImageFact.model_validate(fact(value=value))
+
+
+@pytest.mark.anyio
+async def test_same_numeric_result_with_different_precision_is_not_a_conflict():
+    result = await run(reading([fact(value="62.5"), fact(value="62.50"), awarded()]))
+    assert result.academic_requirement == "met" and result.extracted_grade == 62.5
+
+
+def test_preview_requires_explicit_live_flag_and_refuses_file_overwrite(monkeypatch, tmp_path):
+    from app.assessments.academic import preview
+
+    monkeypatch.setattr(
+        "sys.argv",
+        [
+            "preview",
+            "--transcript",
+            "t.pdf",
+            "--criteria",
+            "c.json",
+            "--output",
+            str(tmp_path / "new"),
+        ],
+    )
+    with pytest.raises(SystemExit) as error:
+        preview.main()
+    assert error.value.code == 2 and not (tmp_path / "new").exists()
+    target = tmp_path / "existing.json"
+    target.write_text("preserve")
+    with pytest.raises(FileExistsError):
+        preview.save(target, {"replacement": True})
+    assert target.read_text() == "preserve"
