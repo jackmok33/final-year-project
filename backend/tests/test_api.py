@@ -1,3 +1,5 @@
+"""Tests for the public health endpoint and synthetic mock assessment contract."""
+
 import pytest
 
 from app.assessments.routes import get_evaluation_service

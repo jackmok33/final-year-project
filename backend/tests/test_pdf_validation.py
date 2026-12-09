@@ -1,3 +1,5 @@
+"""Tests for bounded PDF validation in the child-process parser."""
+
 import hashlib
 import subprocess
 

@@ -1,3 +1,5 @@
+"""SQLAlchemy model for an original applicant PDF stored as bytea."""
+
 from __future__ import annotations
 
 from datetime import datetime

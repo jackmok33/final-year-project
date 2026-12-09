@@ -1,3 +1,5 @@
+"""Tests for Qwen judgement 'thinking' mode and how it pins job fingerprints."""
+
 import json
 from dataclasses import replace
 

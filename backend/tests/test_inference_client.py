@@ -1,3 +1,5 @@
+"""Tests for the bounded chat-completions client: requests, limits and error handling."""
+
 import base64
 import json
 import struct

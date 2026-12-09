@@ -1,3 +1,5 @@
+"""Tests for document API token configuration and safe disabled/misconfigured behaviour."""
+
 import json
 import os
 import subprocess

@@ -1,3 +1,5 @@
+"""Tests for inference provider settings, URLs and API key sources."""
+
 import pytest
 
 from app.inference.config import InferenceConfigurationError, load_inference_config

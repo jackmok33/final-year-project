@@ -1,4 +1,4 @@
-"""Opt in by explicitly listing synthetic PDF fingerprints."""
+"""English-test pilot settings: opt-in allowlist of synthetic PDF SHA-256 fingerprints."""
 
 import os
 import re

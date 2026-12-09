@@ -1,3 +1,5 @@
+"""PostgreSQL tests that migrations round-trip and match the SQLAlchemy models."""
+
 import pytest
 from sqlalchemy import DateTime, String, inspect, text
 from sqlalchemy.dialects.postgresql import BYTEA

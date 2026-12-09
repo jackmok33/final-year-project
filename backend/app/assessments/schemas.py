@@ -1,4 +1,4 @@
-"""Synthetic assessment request and result contracts."""
+"""Pydantic contracts for assessment runs, mock requests, decisions and corrections."""
 
 from typing import Annotated, Literal, Self
 

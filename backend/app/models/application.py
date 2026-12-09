@@ -1,3 +1,5 @@
+"""SQLAlchemy model for an applicant record within a programme intake."""
+
 from __future__ import annotations
 
 from datetime import datetime

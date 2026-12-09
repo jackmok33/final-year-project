@@ -1,3 +1,5 @@
+"""Shared pytest fixtures: isolate real model/DB settings and provide a FastAPI test client."""
+
 import os
 
 import pytest

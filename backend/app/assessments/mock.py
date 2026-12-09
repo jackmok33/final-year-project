@@ -1,4 +1,4 @@
-"""Synthetic fixtures only. No PDFs are read and no language model is called."""
+"""Mock evaluator over fixed synthetic fixtures. Reads no PDFs and calls no language model."""
 
 from datetime import UTC, datetime
 from typing import Protocol

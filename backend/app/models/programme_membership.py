@@ -1,3 +1,5 @@
+"""SQLAlchemy model linking users to programmes (legacy compatibility table)."""
+
 from __future__ import annotations
 
 from datetime import datetime

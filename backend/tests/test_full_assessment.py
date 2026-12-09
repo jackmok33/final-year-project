@@ -1,3 +1,5 @@
+"""Tests for the five-agent assessment flow, Python scoring and recommendation routing."""
+
 import json
 from dataclasses import replace
 

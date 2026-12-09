@@ -1,3 +1,5 @@
+"""Alembic migration environment: points Alembic at the SQLAlchemy models and database URL."""
+
 from logging.config import fileConfig
 
 from alembic import context

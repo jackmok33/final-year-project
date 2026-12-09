@@ -1,3 +1,5 @@
+"""FastAPI application factory: wires routers, CORS, error handling and lifespan-owned resources."""
+
 import os
 import threading
 from contextlib import AsyncExitStack, asynccontextmanager

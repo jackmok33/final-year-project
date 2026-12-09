@@ -1,3 +1,5 @@
+"""PostgreSQL tests for table constraints, defaults and document uniqueness rules."""
+
 from uuid import UUID
 
 import pytest

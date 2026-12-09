@@ -1,3 +1,5 @@
+"""PostgreSQL tests for workspace APIs: courses, uploads, criteria and accounts."""
+
 import json
 
 import pytest

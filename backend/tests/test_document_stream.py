@@ -1,3 +1,5 @@
+"""Tests that interrupted or invalid upload streams return safe errors."""
+
 import anyio
 import pytest
 from starlette.requests import Request

@@ -1,3 +1,5 @@
+"""Legacy public endpoints: /health and the synthetic mock assessment (local diagnostics only)."""
+
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException

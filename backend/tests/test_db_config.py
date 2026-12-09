@@ -1,3 +1,5 @@
+"""Tests for database URL configuration and the test-database safety guard."""
+
 import subprocess
 import sys
 

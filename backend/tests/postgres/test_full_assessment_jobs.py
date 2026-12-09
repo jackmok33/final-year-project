@@ -1,3 +1,5 @@
+"""PostgreSQL tests for queued full-assessment jobs from upload to tutor decision."""
+
 import asyncio
 import hashlib
 import json

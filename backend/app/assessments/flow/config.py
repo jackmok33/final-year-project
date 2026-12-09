@@ -1,4 +1,4 @@
-"""Explicit synthetic PDF allowlist for the full assessment pilot."""
+"""Full-assessment settings: synthetic PDF allowlist, image switch and workflow fingerprint."""
 
 import hashlib
 import json
