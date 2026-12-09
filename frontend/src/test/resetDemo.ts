@@ -1,8 +1,8 @@
 /** Clears the fake IndexedDB demo dataset between legacy tests. */
 import { assignExistingBatches } from '../domain/batches'
-import { recordAudit, runExclusive } from '../services/demo/runtime'
-import { createSeed } from '../services/seed'
-import { writeDataset } from '../services/storage'
+import { recordAudit, runExclusive } from '../services/legacy/demo/runtime'
+import { createSeed } from '../services/legacy/seed'
+import { writeDataset } from '../services/legacy/storage'
 
 /** Isolated test-fixture setup, never exposed as an application command. */
 export function resetDemo() {

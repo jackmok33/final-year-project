@@ -13,7 +13,7 @@ import {
   TextField,
 } from '@mui/material'
 import type { User } from '../../domain/types'
-import { ErrorNotice } from '../common'
+import { ErrorNotice } from '../shared/common'
 
 export function UserForm({
   form,

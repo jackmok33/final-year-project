@@ -6,7 +6,7 @@ import { useEffect, useId, useRef, useState } from 'react'
 import { errorMessage } from '../../services/errors'
 import { type DocumentRecord } from '../../domain/types'
 import { admissionsService } from '../../services/admissions'
-import { ErrorNotice } from '../common'
+import { ErrorNotice } from '../shared/common'
 
 export function PdfViewer({
   document,
@@ -31,7 +31,7 @@ export function PdfViewer({
     let loaded: PDFDocumentProxy | undefined
     void admissionsService
       .originalDocument(document.id, userId)
-      .then(async (file) => (await import('../../services/pdf')).openPdf(file))
+      .then(async (file) => (await import('../../services/files/pdf')).openPdf(file))
       .then((value) => {
         loaded = value
         if (cancelled) void value.loadingTask.destroy()

@@ -12,7 +12,7 @@ import {
   TextField,
 } from '@mui/material'
 import { useContent } from '../../hooks/useContent'
-import { ErrorNotice } from '../common'
+import { ErrorNotice } from '../shared/common'
 
 export function CreateWorkspaceDialog({
   open,

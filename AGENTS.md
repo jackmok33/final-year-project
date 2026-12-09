@@ -1,6 +1,6 @@
 # Project context for agents
 
-Last reviewed: 4 December 2026. Applies to this project and its subdirectories.
+Last reviewed: 9 December 2026. Applies to this project and its subdirectories.
 Read this guide before editing, then inspect the relevant source. Newer user
 instructions take precedence. Keep this file focused on current conventions;
 verification history belongs in the maintained guides below.
@@ -125,26 +125,40 @@ not official UCL policy. Some local planning/design files may be untracked.
 Paths here are relative to `frontend/src/`:
 
 - `app/`: Redux state, RTK Query endpoints/caching and theme.
-- `pages/`: screen logic and composition; `components/`: controlled visual sections.
+- `pages/`: screen logic and composition, grouped by feature: `auth/`, `programmes/`,
+  `intake/` (batches, criteria, analytics), `applications/`, `assessment/` (review
+  shell plus its evidence/decision/correction controllers) and `admin/`.
+  `LegacyRedirectPage.tsx` stays at the top level because it serves every area.
+- `components/`: controlled visual sections, one folder per feature; `shared/`
+  holds cross-feature pieces (common cards/status, FilePicker, SummaryCards) and
+  `layout/` holds the app shell, header, sidebar and logo.
+- `content/`: mirrors `components/` and `pages/` folder for folder.
+- `services/`: `admissions.ts`, `contracts.ts` and `errors.ts` at the top;
+  `http/` (REST adapter, session, response validation, health probe), `files/`
+  (PDF, ZIP, batch import, staging), `presentation/` (display-only narrative and
+  applicant views) and `legacy/` (old IndexedDB demo fixtures).
+- Every source file starts with a one-line header comment (`/** ... */` in
+  TypeScript, a module docstring in Python) saying what the file is for. Keep it
+  current when a file's job changes and add one to every new file.
 - `domain/`: models, scoring/routing, validation and shared summaries/limits.
 - `services/admissions.ts`: selected `AdmissionsService` implementation for typed
   queries, commands and original-document Blob reads. UI code uses this port;
-  do not import `services/demo` or its internals from screens/components.
+  do not import `services/legacy/` or its internals from screens/components.
 - `services/contracts.ts`: transport-neutral requests and named read models,
   including `ApplicationDetail`, `ApplicationListItem`, `AccountSummary`, `ProgrammeIntake`,
   `RubricCollection` and `QueryResults`. It has no IndexedDB/React dependency.
-- `services/fileStaging.ts`: temporary PDF/ZIP references outside Redux.
+- `services/files/fileStaging.ts`: temporary PDF/ZIP references outside Redux.
   Callers release them after completion/failure, including after navigation.
 - `services/errors.ts`: shared local/RTK/HTTP error normalisation. Do not load API
   initialisation into a visual component merely to format an error.
-- `services/httpAdmissions.ts`: sole production adapter; explicit REST mapping,
+- `services/http/httpAdmissions.ts`: sole production adapter; explicit REST mapping,
   staged PDF/ZIP resolution and validated workspace read projections.
   `backendSession.ts` keeps tab credentials only; server identity comes from the
   Bearer token, never the passed userId. Guard late results after account changes.
-- `services/workspaceResponse.ts`: validate unknown server envelopes and linked
+- `services/http/workspaceResponse.ts`: validate unknown server envelopes and linked
   record relationships before Redux/UI. No fallback to browser storage.
-- `services/demo.ts`, `services/demo/`, `storage.ts`, `seed.ts`, `migration.ts`,
-  `evaluation.ts` and `backend.ts`: legacy regression/migration fixtures only;
+- `services/legacy/` (`demo.ts`, `demo/`, `storage.ts`, `seed.ts`, `migration.ts`,
+  `evaluation.ts` and `backend.ts`): legacy regression/migration fixtures only;
   do not reconnect them to runtime screens or the production service adapter.
 - `domain/applicationSummary.ts` counts current classified decisions. Callers own
   programme/intake/batch scoping. `domain/documentLimits.ts` owns PDF size/page rules
@@ -212,7 +226,7 @@ accounts. Backup/restore page/components/content and the browser preview adapter
 are removed, together with obsolete backup/restore commands and staging helpers.
 Existing records, PDFs and their migrations remain. Seed reset is a test-only helper.
 ServiceHealthPage uses `useBackendHealthQuery`
-and `services/backendHealth.ts` to probe configured FastAPI `/health`, validating
+and `services/http/backendHealth.ts` to probe configured FastAPI `/health`, validating
 the response with cancellation/ten-second timeout. It bypasses demo dataset locks;
 show missing configuration/failures honestly, without the legacy simulated health
 query or model toggles. The endpoint reports mock mode and unconfigured database/
@@ -340,7 +354,7 @@ and migrations; never reset saved data to simplify UI.
   scores or explanations. New uploads get no invented identities, evidence or
   assessment. Known synthetic presentation fixtures never apply to uploaded cases.
   Use `currentData` to avoid showing another record during query transitions.
-- `services/assessmentNarrative.ts` expands recognised short mock text for current
+- `services/presentation/assessmentNarrative.ts` expands recognised short mock text for current
   core examples (APP-2026-0142–0146) into a display-only clone, preserving originals
   as first paragraphs. Use the rubric matching `run.rubricId` and consistent scores;
   never rewrite saved runs/HTTP responses or apply it to uploads, unknown/custom
@@ -392,13 +406,15 @@ applicants; default counts must never overwrite saved records.
 
 ## FastAPI and PostgreSQL
 
-The connected frontend always uses `services/httpAdmissions.ts`. Vite proxies
+The connected frontend always uses `services/http/httpAdmissions.ts`. Vite proxies
 `/api` to port 8000; an ignored VITE_API_BASE_URL can override the server URL.
 The hosted deployment uses CloudFront HTTPS and Caddy's same-origin `/api` proxy;
 API/database ports remain private. There is no browser-only storage mode.
 `app/workspace/` owns workspace reads, courses, accounts, criteria and applicant/batch
 operations. `app/assessments/` owns review runs, decisions, corrections and the synthetic
-evaluator. Each feature keeps its HTTP routes and schemas next to its operations.
+evaluator; its review API lives in `app/assessments/review/` (`routes.py`, `service.py`,
+`schemas.py`, and the legacy `mock.py`/`mock_routes.py`). Each feature keeps its HTTP
+routes and schemas next to its operations.
 `app/auth/permissions.py` owns active-account and single-owner checks.
 `app/transactions.py` owns database timeouts, commit/rollback and safe error mapping.
 Admin permission alone grants no applicant/PDF access. Uploads enforce bounded

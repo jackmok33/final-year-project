@@ -2,7 +2,7 @@
 import { configureStore, createSlice, type Middleware, type PayloadAction } from '@reduxjs/toolkit'
 import { setupListeners } from '@reduxjs/toolkit/query'
 import { admissionsApi } from './api'
-import { backendSession, clearBackendSession } from '../services/backendSession'
+import { backendSession, clearBackendSession } from '../services/http/backendSession'
 function savedSession() {
   try {
     return backendSession()?.userId ?? null

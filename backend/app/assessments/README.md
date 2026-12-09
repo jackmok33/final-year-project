@@ -44,14 +44,15 @@ assessments/
     config.py                     Synthetic allowlist and workflow fingerprint
     jobs.py                       Owned queue, leases and atomic result persistence
     worker.py                     Process full assessments and standalone English checks
-  review.py, review_routes.py     Saved assessments, corrections and tutor decisions
-  mock.py, routes.py,
-  schemas.py                      Separate legacy presentation-fixture API
+  review/
+    routes.py, service.py         Saved assessments, corrections and tutor decisions
+    schemas.py                    Assessment run, decision and correction contracts
+    mock.py, mock_routes.py       Separate legacy presentation-fixture API (/health, mock)
 ```
 
 ## Following an assessment
 
-`review_routes.py` queues a full assessment through `flow/jobs.py`. The worker
+`review/routes.py` queues a full assessment through `flow/jobs.py`. The worker
 loads its pinned documents and course criteria, then invokes the orchestrator.
 Academic, CV, statement and references each use `SectionWorkflow` in
 `shared/specialist.py` with their own prompt and rubric. This keeps evidence

@@ -6,8 +6,8 @@ Display text lives here, mirroring the file that owns it:
 components/auth/DemoSignIn.tsx
 content/components/auth/DemoSignIn.content.ts
 
-pages/ApplicationsPage.tsx
-content/pages/ApplicationsPage.content.ts
+pages/applications/ApplicationsPage.tsx
+content/pages/applications/ApplicationsPage.content.ts
 ```
 
 Every page or component that owns copy reads its matching file through the same

@@ -3,7 +3,7 @@ import { useContent } from '../../hooks/useContent'
 import UploadOutlined from '@ant-design/icons/UploadOutlined'
 import { Box, Button, Stack, Typography } from '@mui/material'
 import { type DocumentType } from '../../domain/types'
-import { FilePicker } from '../FilePicker'
+import { FilePicker } from '../shared/FilePicker'
 import MainCard from '../../mantis/components/MainCard'
 export function DocumentUpload({
   type,

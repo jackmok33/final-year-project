@@ -1,7 +1,7 @@
 # Page and component structure
 
 Pages use RTK Query and the `services/admissions.ts` port for application data and
-original documents. Temporary file references come from `services/fileStaging.ts`;
+original documents. Temporary file references come from `services/files/fileStaging.ts`;
 error text is normalised in `services/errors.ts`. Components do not import demo
 storage, dataset recovery or API initialisation for formatting an error.
 
@@ -11,17 +11,32 @@ suffix. A keyed private controller may reset a draft when the selected record,
 intake or active criteria version changes. Do not move all logic into a visual
 component and leave an empty page wrapper.
 
+```text
+pages/
+  auth/          LoginPage
+  programmes/    ModulesPage (programme/intake cards)
+  intake/        UploadBatchesPage (batches, criteria, analytics tabs), CriteriaPage
+  applications/  ApplicationsPage (applicant queue), NewApplicationPage
+  assessment/    AssessmentPage plus its EvidencePage, DecisionPage, CorrectionPage controllers
+  admin/         UsersAccessPage, ServiceHealthPage
+  LegacyRedirectPage.tsx  old URL redirects for every area
+components/
+  shared/        common building blocks, FilePicker, SummaryCards, download/time helpers
+  layout/        Layout (app shell), WorkspaceHeader, WorkspaceNavigation, UclLogo
+  admin/ applications/ assessment/ auth/ batches/ criteria/ evidence/ workspace/
+```
+
 `src/components/` contains controlled visual sections with typed values/callbacks.
 Reusable UI mechanics such as PDF rendering, cancellation and cleanup can stay
 in components. Copy belongs in matching `src/content/` files, selected through the
 same typed `useContent()` hook; dynamic messages use named formatters.
 
 Each page/component has a matching colocated test, for example
-`pages/AssessmentPage.test.tsx` and `components/assessment/DecisionForm.test.tsx`.
+`pages/assessment/AssessmentPage.test.tsx` and `components/assessment/DecisionForm.test.tsx`.
 Keep screen orchestration checks in page tests and controlled UI behaviour in
 component tests. See the [test guide](../test/README.md) for the enforced convention.
 
-`common.Page` renders the supplied Mantis `Breadcrumbs` adaptation when given
+`shared/common.tsx`'s `Page` renders the supplied Mantis `Breadcrumbs` adaptation when given
 typed links. All segments are clickable; the current segment is the sole page
 heading and has `aria-current="page"`. Pages own readable labels and authorised
 parent scope. `app/paths.ts` constructs stable nested URLs; do not concatenate
@@ -146,7 +161,7 @@ shortcuts; original files are accessed through View documents. The unused
 validated legacy document bookmarks remain supported by EvidencePage.
 
 For recognised short mock text, AssessmentPage supplies a display-only run from
-`services/assessmentNarrative.ts` using the run's own criteria version. Summary
+`services/presentation/assessmentNarrative.ts` using the run's own criteria version. Summary
 scores, flags, decisions and original-document logic continue using the raw run.
 RecommendationPanel and SectionAssessments preserve paragraph breaks in supplied
 text, including future detailed evaluator output. No saved assessment is rewritten.

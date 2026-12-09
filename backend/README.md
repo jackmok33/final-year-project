@@ -388,7 +388,7 @@ app/
   auth/            Token loading and database permission checks
   workspace/       Accounts, programmes, criteria, applications, batches and snapshot
   documents/       Original PDF endpoints, storage and isolated validation
-  assessments/     Synthetic evaluator, persisted runs, decisions and corrections
+  assessments/     AI specialists, flow/jobs/worker, and review/ (runs, decisions, corrections)
   inference/       Model client, configuration and synthetic connection probe
   models/          SQLAlchemy tables and relationships
   dependencies.py  Bearer identity and lazy PostgreSQL sessions for HTTP routes
@@ -405,7 +405,7 @@ tests/             API/configuration tests and opt-in PostgreSQL integration tes
 Start with the feature's `routes.py` and follow its call to the operation. For
 example, `workspace/routes.py` hands applicant uploads to `workspace/uploads.py`
 for multipart validation and to `workspace/applications.py` for the atomic save.
-`assessments/review_routes.py` sends decisions to `assessments/review.py`, which
+`assessments/review/routes.py` sends decisions to `assessments/review/service.py`, which
 checks ownership and the current run before saving. The route modules load database
 operations on demand so FastAPI can start and serve diagnostics without PostgreSQL.
 

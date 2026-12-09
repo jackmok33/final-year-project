@@ -361,8 +361,8 @@ Pages own screen logic and compose controlled components. Copy lives in matching
 
 `services/admissions.ts` is the shared query/command/original-PDF boundary used by
 RTK Query and document consumers. `services/contracts.ts` holds typed requests and
-read models; `fileStaging.ts` keeps temporary upload files outside Redux.
-`httpAdmissions.ts` maps these operations to explicit authenticated routes and
+read models; `files/fileStaging.ts` keeps temporary upload files outside Redux.
+`http/httpAdmissions.ts` maps these operations to explicit authenticated routes and
 validates the workspace envelope before showing it. See the [service guide](src/services/README.md).
 
 Imported synthetic examples can be re-evaluated by the server's deterministic mock.

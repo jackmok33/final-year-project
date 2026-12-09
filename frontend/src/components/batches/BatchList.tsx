@@ -14,8 +14,8 @@ import { batchPath } from '../../app/paths'
 import type { BatchSummary } from '../../domain/types'
 import { useContent } from '../../hooks/useContent'
 import TablePagination from '../../mantis/components/TablePagination'
-import { ErrorNotice, Loading } from '../common'
-import { displayTime } from '../files'
+import { ErrorNotice, Loading } from '../shared/common'
+import { displayTime } from '../shared/files'
 
 export function BatchList({
   batches,

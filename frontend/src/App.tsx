@@ -1,32 +1,36 @@
 /** Route table: lazy-loads each page and nests tutor/admin routes under auth and the app shell. */
 import { lazy, Suspense } from 'react'
 import { Navigate, Route, Routes } from 'react-router-dom'
-import { Layout } from './components/Layout'
+import { Layout } from './components/layout/Layout'
 import { ProtectedRoute } from './components/auth/ProtectedRoute'
 import Loader from './mantis/components/Loader'
 import { useContent } from './hooks/useContent'
 import { PROGRAMMES_PATH } from './app/paths'
-const LoginPage = lazy(() => import('./pages/LoginPage').then((m) => ({ default: m.LoginPage })))
+const LoginPage = lazy(() =>
+  import('./pages/auth/LoginPage').then((m) => ({ default: m.LoginPage })),
+)
 const ModulesPage = lazy(() =>
-  import('./pages/ModulesPage').then((m) => ({ default: m.ModulesPage })),
+  import('./pages/programmes/ModulesPage').then((m) => ({ default: m.ModulesPage })),
 )
 const ApplicationsPage = lazy(() =>
-  import('./pages/ApplicationsPage').then((m) => ({ default: m.ApplicationsPage })),
+  import('./pages/applications/ApplicationsPage').then((m) => ({ default: m.ApplicationsPage })),
 )
 const UploadBatchesPage = lazy(() =>
-  import('./pages/UploadBatchesPage').then((m) => ({ default: m.UploadBatchesPage })),
+  import('./pages/intake/UploadBatchesPage').then((m) => ({ default: m.UploadBatchesPage })),
 )
 const NewApplicationPage = lazy(() =>
-  import('./pages/NewApplicationPage').then((m) => ({ default: m.NewApplicationPage })),
+  import('./pages/applications/NewApplicationPage').then((m) => ({
+    default: m.NewApplicationPage,
+  })),
 )
 const AssessmentPage = lazy(() =>
-  import('./pages/AssessmentPage').then((m) => ({ default: m.AssessmentPage })),
+  import('./pages/assessment/AssessmentPage').then((m) => ({ default: m.AssessmentPage })),
 )
 const UsersAccessPage = lazy(() =>
-  import('./pages/UsersAccessPage').then((m) => ({ default: m.UsersAccessPage })),
+  import('./pages/admin/UsersAccessPage').then((m) => ({ default: m.UsersAccessPage })),
 )
 const ServiceHealthPage = lazy(() =>
-  import('./pages/ServiceHealthPage').then((m) => ({ default: m.ServiceHealthPage })),
+  import('./pages/admin/ServiceHealthPage').then((m) => ({ default: m.ServiceHealthPage })),
 )
 const LegacyRedirectPage = lazy(() =>
   import('./pages/LegacyRedirectPage').then((m) => ({ default: m.LegacyRedirectPage })),

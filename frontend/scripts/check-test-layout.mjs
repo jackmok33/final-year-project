@@ -23,7 +23,7 @@ function needsCompanion(path) {
     [
       'main.tsx',
       'services/contracts.ts',
-      'services/demo/contracts.ts',
+      'services/legacy/demo/contracts.ts',
       'mantis/config.ts',
       'mantis/types.ts',
     ].includes(path) ||

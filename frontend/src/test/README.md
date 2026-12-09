@@ -3,14 +3,14 @@
 Keep a test beside the implementation it owns, using the same basename:
 
 ```text
-pages/AssessmentPage.tsx
-pages/AssessmentPage.test.tsx
+pages/assessment/AssessmentPage.tsx
+pages/assessment/AssessmentPage.test.tsx
 
 components/assessment/DecisionForm.tsx
 components/assessment/DecisionForm.test.tsx
 
-services/demo/settings.ts
-services/demo/settings.test.ts
+services/legacy/demo/settings.ts
+services/legacy/demo/settings.test.ts
 ```
 
 Every application page, component, hook and runtime module has a companion.
@@ -23,13 +23,13 @@ tests exercise controlled props, events, accessibility and disabled/empty states
 Service tests exercise the named module's behaviour; persistence and permission
 checks may use the public demo adapter so that transaction guarantees are tested
 without coupling the assertions to private implementation details. Cross-module
-transaction and HTTP-failure guarantees belong in `services/demo.test.ts`.
+transaction and HTTP-failure guarantees belong in `services/legacy/demo.test.ts`.
 
 Do not add placeholder tests merely to match filenames. Static content records,
 content registration, type-only contracts/declarations, `main.tsx` bootstrapping,
 and supplied Mantis configuration/style factories are tested through their
 consumers, TypeScript and browser checks.
-`services/contracts.ts` and `services/demo/contracts.ts` contain types only and
+`services/contracts.ts` and `services/legacy/demo/contracts.ts` contain types only and
 are explicit exceptions to the runtime companion check.
 Content formatters have direct tests; the content registry is checked by
 `useContent.test.tsx`. Adapted Mantis components,
@@ -48,7 +48,7 @@ Run from `frontend/`:
 
 ```sh
 npm test
-npm test -- src/pages/AssessmentPage.test.tsx
+npm test -- src/pages/assessment/AssessmentPage.test.tsx
 npm run test:coverage
 npm run test:structure
 ```

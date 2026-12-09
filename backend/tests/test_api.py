@@ -2,7 +2,7 @@
 
 import pytest
 
-from app.assessments.routes import get_evaluation_service
+from app.assessments.review.mock_routes import get_evaluation_service
 
 ENDPOINT = "/api/v1/mock/assessments"
 
@@ -184,7 +184,7 @@ def test_cors_allows_local_frontend_and_rejects_other_origins(client):
 def test_evaluator_is_replaceable_through_dependency_injection(client, payload):
     class Replacement:
         def evaluate(self, request):
-            from app.assessments.mock import UnsupportedMockCase
+            from app.assessments.review.mock import UnsupportedMockCase
 
             raise UnsupportedMockCase("Replacement evaluator called")
 

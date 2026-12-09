@@ -13,8 +13,8 @@ from fastapi.responses import JSONResponse
 from app.api import ApiError
 from app.assessments.english_test.config import PilotConfig, load_pilot_config
 from app.assessments.flow.config import load_assessment_config
-from app.assessments.review_routes import router as review_router
-from app.assessments.routes import router
+from app.assessments.review.mock_routes import router
+from app.assessments.review.routes import router as review_router
 from app.auth.tokens import load_document_access
 from app.documents.routes import router as document_router
 from app.inference.client import InferenceClient

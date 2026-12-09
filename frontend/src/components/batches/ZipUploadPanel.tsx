@@ -2,7 +2,7 @@
 import { Button, Stack, Typography } from '@mui/material'
 import { useState } from 'react'
 import { useContent } from '../../hooks/useContent'
-import { ErrorNotice } from '../common'
+import { ErrorNotice } from '../shared/common'
 import MainCard from '../../mantis/components/MainCard'
 import SingleFileUpload from '../../mantis/components/SingleFileUpload'
 import CircularWithPath from '../../mantis/components/CircularWithPath'

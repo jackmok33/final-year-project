@@ -8,7 +8,7 @@ import { useContent } from '../../hooks/useContent'
 import SimpleBarScroll from '../../mantis/components/SimpleBarScroll'
 import DrawerHeaderStyled from '../../mantis/layout/DrawerHeaderStyled'
 import NavItem from '../../mantis/layout/NavItem'
-import { UclLogo } from '../UclLogo'
+import { UclLogo } from './UclLogo'
 
 export interface NavigationItem {
   id: string

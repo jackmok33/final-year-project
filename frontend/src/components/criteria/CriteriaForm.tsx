@@ -3,7 +3,7 @@ import FormActions from '../../mantis/components/FormActions'
 import { useContent } from '../../hooks/useContent'
 import { Box, Button, Stack, Typography } from '@mui/material'
 import { type Rubric, type SectionKey } from '../../domain/types'
-import { ErrorNotice } from '../common'
+import { ErrorNotice } from '../shared/common'
 import { CriteriaFields } from './CriteriaFields'
 
 export function CriteriaForm({

@@ -4,7 +4,7 @@ import { useId } from 'react'
 import { useContent } from '../../hooks/useContent'
 import { InputLabel, Alert, Box, Button, Stack, TextField, Typography } from '@mui/material'
 import { documentTypes, type DocumentType, type Programme } from '../../domain/types'
-import { Card, ErrorNotice, TwoColumns } from '../common'
+import { Card, ErrorNotice, TwoColumns } from '../shared/common'
 import { DocumentUpload } from './DocumentUpload'
 import { UploadGuidance } from './UploadGuidance'
 export type SelectedDocuments = Partial<Record<DocumentType, { file: File; pages: number }[]>>

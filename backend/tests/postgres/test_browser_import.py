@@ -8,8 +8,8 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import func, select
 
-from app.assessments.mock import MockEvaluationService
-from app.assessments.schemas import MockAssessmentRequest
+from app.assessments.review.mock import MockEvaluationService
+from app.assessments.review.schemas import MockAssessmentRequest
 from app.import_browser import import_browser_backup
 from app.main import create_app
 from app.models import Application, AuditEvent, Document, User

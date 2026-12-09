@@ -12,7 +12,7 @@ import {
   Typography,
 } from '@mui/material'
 import type { User } from '../../domain/types'
-import { Status } from '../common'
+import { Status } from '../shared/common'
 
 export function AccountsTable({ users, onEdit }: { users: User[]; onEdit: (user: User) => void }) {
   const content = useContent('accountsTable')

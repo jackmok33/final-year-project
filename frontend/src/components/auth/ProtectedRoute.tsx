@@ -6,7 +6,7 @@ import { admissionsApi, useMeQuery } from '../../app/api'
 import { signOut } from '../../app/store'
 import { useAppDispatch, useAppSelector } from '../../hooks/redux'
 import { useContent } from '../../hooks/useContent'
-import { ErrorNotice, Loading } from '../common'
+import { ErrorNotice, Loading } from '../shared/common'
 
 export function ProtectedRoute({ admin = false }: { admin?: boolean }) {
   const id = useAppSelector((s) => s.session.userId)

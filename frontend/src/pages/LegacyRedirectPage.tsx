@@ -9,7 +9,7 @@ import {
   intakePath,
   newApplicationPath,
 } from '../app/paths'
-import { ErrorNotice, Loading } from '../components/common'
+import { ErrorNotice, Loading } from '../components/shared/common'
 import { applicationIntakeYear, intakeYears, normalizeIntakeYear } from '../domain/intakes'
 import { useContent } from '../hooks/useContent'
 import { useWorkspace } from '../hooks/useWorkspace'

@@ -3,12 +3,12 @@
 import { render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { admissionsService } from '../../services/admissions'
-import { openPdf } from '../../services/pdf'
+import { openPdf } from '../../services/files/pdf'
 import '../../test/domSetup'
 import { documents } from '../../test/fixtures'
 import { PdfViewer } from './PdfViewer'
 vi.mock('../../services/admissions', () => ({ admissionsService: { originalDocument: vi.fn() } }))
-vi.mock('../../services/pdf', () => ({ openPdf: vi.fn() }))
+vi.mock('../../services/files/pdf', () => ({ openPdf: vi.fn() }))
 const cancel = vi.fn(),
   destroy = vi.fn(),
   renderPdf = vi.fn(),

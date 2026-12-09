@@ -3,7 +3,7 @@
 import { fireEvent, screen, within } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import type { ApplicationListItem } from '../../services/contracts'
-import { applicantProfile } from '../../services/applicantPresentation'
+import { applicantProfile } from '../../services/presentation/applicantPresentation'
 import '../../test/domSetup'
 import {
   applicationListItem as application,

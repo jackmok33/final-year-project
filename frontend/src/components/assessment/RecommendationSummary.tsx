@@ -10,7 +10,7 @@ import {
 } from '../../domain/types'
 import { useContent } from '../../hooks/useContent'
 import MainCard from '../../mantis/components/MainCard'
-import { Status } from '../common'
+import { Status } from '../shared/common'
 
 export function RecommendationSummary({
   run,

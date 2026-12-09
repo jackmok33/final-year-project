@@ -1,7 +1,7 @@
 /** AI recommendation tab body: rationale paragraphs and evidence summary. */
 import { Stack, Typography } from '@mui/material'
 import type { AssessmentRun, EnglishTestResult } from '../../domain/types'
-import type { EvidenceGroup } from '../../services/applicantPresentation'
+import type { EvidenceGroup } from '../../services/presentation/applicantPresentation'
 import { useContent } from '../../hooks/useContent'
 import MainCard from '../../mantis/components/MainCard'
 import { EvidenceSummary } from './EvidenceSummary'
