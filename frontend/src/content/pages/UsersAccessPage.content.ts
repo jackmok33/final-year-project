@@ -1,3 +1,4 @@
+/** Display copy and accessibility labels for UsersAccessPage. */
 import { userFormContent } from '../components/admin/UserForm.content'
 import { workspaceLabels } from '../domain/workspace.content'
 

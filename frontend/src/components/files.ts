@@ -1,3 +1,4 @@
+/** Browser helpers to download a Blob and format timestamps for display. */
 export function downloadBlob(blob: Blob, name: string) {
   const url = URL.createObjectURL(blob)
   const anchor = document.createElement('a')

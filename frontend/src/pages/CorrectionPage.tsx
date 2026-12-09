@@ -1,3 +1,4 @@
+/** Correction popup controller rendered by AssessmentPage (fact correction creates a new run). */
 import { Alert } from '@mui/material'
 import { useState } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'

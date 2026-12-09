@@ -1,3 +1,4 @@
+/** ZIP batch upload panel for importing many applicants at once. */
 import { Button, Stack, Typography } from '@mui/material'
 import { useState } from 'react'
 import { useContent } from '../../hooks/useContent'

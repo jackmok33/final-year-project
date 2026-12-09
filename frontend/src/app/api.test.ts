@@ -1,3 +1,4 @@
+/** Tests for api.ts. */
 import { configureStore } from '@reduxjs/toolkit'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Command, Query, QueryResult } from '../services/contracts'

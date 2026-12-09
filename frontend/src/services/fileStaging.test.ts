@@ -1,3 +1,4 @@
+/** Tests for fileStaging.ts. */
 import { afterEach, describe, expect, it } from 'vitest'
 import {
   archives,

@@ -1,3 +1,4 @@
+/** Tests for seed.ts. */
 import { resetDemo } from '../test/resetDemo'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { BatchSummary, Dataset } from '../domain/types'

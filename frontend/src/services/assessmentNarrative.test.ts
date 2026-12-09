@@ -1,3 +1,4 @@
+/** Tests for assessmentNarrative.ts. */
 import { describe, expect, it } from 'vitest'
 import type { Application, AssessmentRun, Rubric, SectionKey } from '../domain/types'
 import { application, documents, rubric } from '../test/fixtures'

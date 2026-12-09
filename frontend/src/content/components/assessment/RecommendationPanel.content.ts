@@ -1,3 +1,4 @@
+/** Display copy and accessibility labels for the RecommendationPanel component. */
 export const recommendationPanelContent = {
   why: 'Why this recommendation',
   uploadDescription:

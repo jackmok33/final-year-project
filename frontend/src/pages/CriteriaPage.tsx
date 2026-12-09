@@ -1,3 +1,4 @@
+/** Admission criteria tab of the intake workspace: edit and save a new criteria version. */
 import { useContent } from '../hooks/useContent'
 import { Alert } from '@mui/material'
 import { useState } from 'react'

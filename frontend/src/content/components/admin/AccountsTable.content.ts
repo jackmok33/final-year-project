@@ -1,3 +1,4 @@
+/** Display copy and accessibility labels for the AccountsTable component. */
 import type { ContentValue } from '../../formatText'
 import type { User } from '../../../domain/types'
 import { userFormContent } from './UserForm.content'

@@ -1,3 +1,4 @@
+/** Admin users table: name, email, role, status and Edit action. */
 import MainCard from '../../mantis/components/MainCard'
 import { useContent } from '../../hooks/useContent'
 import {

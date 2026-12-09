@@ -1,3 +1,4 @@
+/** Bundled UCL logo image used in the sidebar and sign-in screen. */
 import { Box } from '@mui/material'
 import logo from '../assets/ucl-logo.png'
 import { useContent } from '../hooks/useContent'

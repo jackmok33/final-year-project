@@ -1,3 +1,4 @@
+/** Add applicant screen: validates PDFs and creates the application in the selected batch. */
 import { Alert } from '@mui/material'
 import { useState } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'

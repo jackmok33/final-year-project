@@ -1,3 +1,4 @@
+/** Expands short mock narrative text for known synthetic examples (display-only clone). */
 import { validateRubric } from '../domain/rules'
 import {
   isAssessmentReady,

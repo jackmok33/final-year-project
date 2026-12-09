@@ -1,3 +1,4 @@
+/** Route table: lazy-loads each page and nests tutor/admin routes under auth and the app shell. */
 import { lazy, Suspense } from 'react'
 import { Navigate, Route, Routes } from 'react-router-dom'
 import { Layout } from './components/Layout'

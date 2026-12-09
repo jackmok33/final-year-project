@@ -1,3 +1,4 @@
+/** Display copy and accessibility labels for NewApplicationPage. */
 import { batchListContent } from '../components/batches/BatchList.content'
 
 export const newApplicationPageContent = {

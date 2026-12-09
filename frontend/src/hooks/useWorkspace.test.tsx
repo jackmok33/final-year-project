@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+/** Tests for useWorkspace.ts. */
 import { renderHook } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import '../test/domSetup'

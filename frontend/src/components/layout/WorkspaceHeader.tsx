@@ -1,3 +1,4 @@
+/** Top header bar with the account avatar menu (password, role switch, logout). */
 import LogoutOutlined from '@ant-design/icons/LogoutOutlined'
 import LockOutlined from '@ant-design/icons/LockOutlined'
 import MenuUnfoldOutlined from '@ant-design/icons/MenuUnfoldOutlined'

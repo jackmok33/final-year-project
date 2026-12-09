@@ -1,3 +1,4 @@
+/** Row of labelled statistic cards (counts shown above tables). */
 import { Box } from '@mui/material'
 import AnalyticEcommerce from '../mantis/components/AnalyticEcommerce'
 

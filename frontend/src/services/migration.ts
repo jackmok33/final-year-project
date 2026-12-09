@@ -1,3 +1,4 @@
+/** Legacy fixture: upgrades old browser datasets (ownership, course names, v2 fields). */
 import type { Dataset, Programme } from '../domain/types'
 import { firstProgramme, secondProgramme, thirdProgramme, thirdRubric } from './seed'
 

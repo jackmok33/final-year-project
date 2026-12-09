@@ -1,3 +1,4 @@
+/** Redux store: UI preference/session slices plus the RTK Query middleware. */
 import { configureStore, createSlice, type Middleware, type PayloadAction } from '@reduxjs/toolkit'
 import { setupListeners } from '@reduxjs/toolkit/query'
 import { admissionsApi } from './api'

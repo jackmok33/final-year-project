@@ -1,3 +1,4 @@
+/** Review flag list with severity and an Update detail action. */
 import { Alert, AlertTitle, Button, Stack, Typography } from '@mui/material'
 import type { AssessmentRun } from '../../domain/types'
 import { useContent } from '../../hooks/useContent'

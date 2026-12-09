@@ -1,3 +1,4 @@
+/** Tests for zip.ts. */
 import { strToU8, zipSync } from 'fflate'
 import { describe, expect, it } from 'vitest'
 import { MAX_ZIP_SIZE, readApplicantArchive } from './zip'

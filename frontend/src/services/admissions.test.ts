@@ -1,3 +1,4 @@
+/** Tests for admissions.ts. */
 import { beforeEach, describe, expect, expectTypeOf, it, vi } from 'vitest'
 import type { ApplicationDetail } from './contracts'
 import { application, detail, tutor } from '../test/fixtures'

@@ -1,3 +1,4 @@
+/** Legacy demo: read queries over the IndexedDB dataset. */
 import type { Dataset } from '../../domain/types'
 import { applicationIntakeYear, intakeYears, normalizeIntakeYear } from '../../domain/intakes'
 import { batchSummaries } from '../../domain/batches'

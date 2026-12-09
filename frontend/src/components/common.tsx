@@ -1,3 +1,4 @@
+/** Small shared building blocks: Card, Page, Status chip, Loading, ErrorNotice, TwoColumns, Confirm. */
 import { useContent } from '../hooks/useContent'
 import {
   Alert,

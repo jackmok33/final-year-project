@@ -1,3 +1,4 @@
+/** Tests for pdf.ts. */
 import { MAX_PDF_BYTES } from '../domain/documentLimits'
 import { getDocument, GlobalWorkerOptions } from 'pdfjs-dist'
 import { beforeEach, describe, expect, it, vi } from 'vitest'

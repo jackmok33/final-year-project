@@ -1,3 +1,4 @@
+/** useWorkspace(): current account's workspace query plus the signed-in user. */
 import { useMeQuery, useProgrammesQuery } from '../app/api'
 import { useAppSelector } from './redux'
 import { normalizeIntakeYear } from '../domain/intakes'

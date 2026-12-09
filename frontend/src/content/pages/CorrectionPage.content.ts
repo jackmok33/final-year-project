@@ -1,3 +1,4 @@
+/** Display copy and accessibility labels for CorrectionPage. */
 export const correctionPageContent = {
   applicationUnavailable:
     'This application is unavailable in the selected programme, intake or batch.',

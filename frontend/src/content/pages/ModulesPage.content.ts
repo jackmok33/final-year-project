@@ -1,3 +1,4 @@
+/** Display copy and accessibility labels for ModulesPage. */
 export const modulesPageContent = {
   title: 'Programme',
   addCourse: 'Add Programme',

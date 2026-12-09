@@ -1,3 +1,4 @@
+/** Clears the fake IndexedDB demo dataset between legacy tests. */
 import { assignExistingBatches } from '../domain/batches'
 import { recordAudit, runExclusive } from '../services/demo/runtime'
 import { createSeed } from '../services/seed'

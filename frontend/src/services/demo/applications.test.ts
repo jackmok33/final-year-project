@@ -1,3 +1,4 @@
+/** Tests for applications.ts. */
 import { resetDemo } from '../../test/resetDemo'
 import { strToU8, zipSync } from 'fflate'
 import { beforeEach, describe, expect, it, vi } from 'vitest'

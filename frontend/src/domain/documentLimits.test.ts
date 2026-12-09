@@ -1,3 +1,4 @@
+/** Tests for documentLimits.ts. */
 import { describe, expect, it } from 'vitest'
 import {
   isValidDocumentPageCount,

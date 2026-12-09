@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+/** Tests for store.ts. */
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import '../test/domSetup'
 beforeEach(() => {

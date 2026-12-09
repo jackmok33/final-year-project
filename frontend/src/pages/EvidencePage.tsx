@@ -1,3 +1,4 @@
+/** View documents tab rendered by AssessmentPage: document/page selection and PDF viewer. */
 import { Button, Box, Stack, Typography } from '@mui/material'
 import DownloadOutlined from '@ant-design/icons/DownloadOutlined'
 import { useState } from 'react'

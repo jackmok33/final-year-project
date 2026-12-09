@@ -1,3 +1,4 @@
+/** Applicant review screen: AI recommendation, review flags, score breakdown and documents tabs. */
 import { Alert, Box, Button, Stack, Typography } from '@mui/material'
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import {

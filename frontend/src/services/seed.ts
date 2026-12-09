@@ -1,3 +1,4 @@
+/** Legacy fixture: synthetic sample programmes, applicants and runs for tests. */
 import { aggregate } from '../domain/rules'
 import type {
   Application,

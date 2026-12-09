@@ -1,3 +1,4 @@
+/** Production AdmissionsService: maps queries and commands to the FastAPI REST API. */
 import type { AdmissionsService } from './admissions'
 import type { Command, Query, QueryResult } from './contracts'
 import type { Dataset } from '../domain/types'

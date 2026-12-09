@@ -1,3 +1,4 @@
+/** Search box and status/decision filters for the applicant table. */
 import SearchOutlined from '@ant-design/icons/SearchOutlined'
 import PlusOutlined from '@ant-design/icons/PlusOutlined'
 import { Box, Button, InputAdornment, MenuItem, Stack, TextField } from '@mui/material'

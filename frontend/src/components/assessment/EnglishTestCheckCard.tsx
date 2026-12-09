@@ -1,3 +1,4 @@
+/** Card showing the English-test eligibility check status and result. */
 import { Alert, Button, Link, Stack, Typography } from '@mui/material'
 import { Link as RouterLink } from 'react-router-dom'
 import type { EnglishTestCheck } from '../../domain/types'

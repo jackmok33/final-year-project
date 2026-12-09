@@ -1,3 +1,4 @@
+/** Sortable, paginated applicant table for a batch or intake queue. */
 import EyeOutlined from '@ant-design/icons/EyeOutlined'
 import DeleteOutlined from '@ant-design/icons/DeleteOutlined'
 import {

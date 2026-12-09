@@ -1,3 +1,4 @@
+/** Tests for storage.ts. */
 import { beforeEach, describe, expect, it } from 'vitest'
 import type { Dataset } from '../domain/types'
 import { dataset } from '../test/fixtures'

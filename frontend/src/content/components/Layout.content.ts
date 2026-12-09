@@ -1,3 +1,4 @@
+/** Display copy and accessibility labels for the Layout component. */
 import { workspaceNavigationContent } from './layout/WorkspaceNavigation.content'
 
 export const layoutContent = {

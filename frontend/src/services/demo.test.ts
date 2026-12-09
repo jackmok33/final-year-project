@@ -1,3 +1,4 @@
+/** Tests for demo.ts. */
 import { resetDemo } from '../test/resetDemo'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Dataset } from '../domain/types'

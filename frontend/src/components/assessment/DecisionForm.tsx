@@ -1,3 +1,4 @@
+/** Controlled tutor decision form (outcome plus optional notes). */
 import { Box, Button, Stack, TextField } from '@mui/material'
 import type { TutorOutcome } from '../../domain/types'
 import { useContent } from '../../hooks/useContent'

@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+/** Tests for RecommendationPanel.tsx. */
 import { screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import '../../test/domSetup'

@@ -1,3 +1,4 @@
+/** Programme/intake cards on the Programmes landing page. */
 import ArrowRightOutlined from '@ant-design/icons/ArrowRightOutlined'
 import { Box, CardActionArea, Stack, Typography } from '@mui/material'
 import { Link } from 'react-router-dom'

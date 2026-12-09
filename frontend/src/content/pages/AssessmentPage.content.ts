@@ -1,3 +1,4 @@
+/** Display copy and accessibility labels for AssessmentPage. */
 import { workspaceLabels } from '../domain/workspace.content'
 import { textValue, type ContentValue } from '../formatText'
 import { batchListContent } from '../components/batches/BatchList.content'

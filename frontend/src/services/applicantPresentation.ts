@@ -1,3 +1,4 @@
+/** Builds display-only applicant profile and grouped evidence from a run. */
 import { isAssessmentReady, type Application, type AssessmentRun } from '../domain/types'
 
 /** Synthetic case metadata only; uploads never receive generated applicant facts. */

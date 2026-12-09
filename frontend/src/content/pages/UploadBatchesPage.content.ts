@@ -1,3 +1,4 @@
+/** Display copy and accessibility labels for UploadBatchesPage. */
 import { workspaceLabels } from '../domain/workspace.content'
 import { domainLabelsContent } from '../domain/types.content'
 export const uploadBatchesPageContent = {

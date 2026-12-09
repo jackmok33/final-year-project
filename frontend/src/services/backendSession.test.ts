@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+/** Tests for backendSession.ts. */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   backendApiBase,

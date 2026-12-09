@@ -1,3 +1,4 @@
+/** Tests for errors.ts. */
 import { describe, expect, it } from 'vitest'
 import { errorMessage } from './errors'
 

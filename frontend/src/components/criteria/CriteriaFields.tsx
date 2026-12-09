@@ -1,3 +1,4 @@
+/** Numeric weight and threshold inputs for admission criteria. */
 import {
   Accordion,
   AccordionDetails,

@@ -1,3 +1,4 @@
+/** Tests for types.ts. */
 import { describe, expect, it } from 'vitest'
 import { application, run } from '../test/fixtures'
 import {

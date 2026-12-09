@@ -1,3 +1,4 @@
+/** Display copy and accessibility labels for the ChangePasswordForm component. */
 export const changePasswordFormContent = {
   currentPassword: 'Current password',
   newPassword: 'New password',

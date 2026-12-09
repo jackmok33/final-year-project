@@ -1,3 +1,4 @@
+/** Display copy and accessibility labels for the WorkspaceHeader component. */
 export const workspaceHeaderContent = {
   openNavigation: 'Open navigation',
   accountMenu: 'Account menu',

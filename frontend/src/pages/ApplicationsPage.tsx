@@ -1,3 +1,4 @@
+/** Applicant queue for a batch or intake: search, filters, sorting, CSV export and Add applicant. */
 import { Alert, Box, Typography } from '@mui/material'
 import { useState } from 'react'
 import { useParams } from 'react-router-dom'

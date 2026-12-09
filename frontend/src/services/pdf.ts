@@ -1,3 +1,4 @@
+/** Opens PDFs with the bundled PDF.js and reads their page count. */
 import { getDocument, GlobalWorkerOptions, type PDFDocumentProxy } from 'pdfjs-dist'
 import workerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url'
 import { isValidDocumentPageCount, isValidPdfSize } from '../domain/documentLimits'

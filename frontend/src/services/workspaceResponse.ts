@@ -1,3 +1,4 @@
+/** Validates the server workspace JSON and its record links before it reaches Redux/UI. */
 import type { Dataset } from '../domain/types'
 import { documentTypes, englishBandKeys, sectionKeys, tutorOutcomes } from '../domain/types'
 

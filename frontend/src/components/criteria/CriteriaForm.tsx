@@ -1,3 +1,4 @@
+/** Controlled admission criteria editor wrapping CriteriaFields and Save. */
 import FormActions from '../../mantis/components/FormActions'
 import { useContent } from '../../hooks/useContent'
 import { Box, Button, Stack, Typography } from '@mui/material'

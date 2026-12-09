@@ -1,3 +1,4 @@
+/** Core domain types (users, programmes, applications, runs, decisions) and outcome helpers. */
 export const tutorOutcomes = ['Unconditional', 'Conditional', 'Reject'] as const
 export type TutorOutcome = (typeof tutorOutcomes)[number]
 export type DecisionOutcome = TutorOutcome | 'Pending'

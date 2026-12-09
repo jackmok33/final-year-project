@@ -1,3 +1,4 @@
+/** Display copy and accessibility labels for the EnglishTestFacts component. */
 export const englishTestFactsContent = {
   demoEligibility: 'Demo eligibility',
   unavailableValue: 'Unavailable',

@@ -1,3 +1,4 @@
+/** Product name, page title and logo alt text used across the app. */
 export const brandingContent = {
   institution: 'UCL',
   workspaceName: 'Admission Review System',

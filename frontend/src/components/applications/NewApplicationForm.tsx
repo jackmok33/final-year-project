@@ -1,3 +1,4 @@
+/** Controlled add-applicant form: identity fields plus a slot per document type. */
 import FormActions from '../../mantis/components/FormActions'
 import { useId } from 'react'
 import { useContent } from '../../hooks/useContent'

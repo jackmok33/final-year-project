@@ -1,3 +1,4 @@
+/** Vite and Vitest config: aliases, /api proxy, cache location and coverage thresholds. */
 import { defineConfig } from 'vitest/config'
 import react from '@vitejs/plugin-react'
 import { brandingContent } from './src/content/branding.content.ts'

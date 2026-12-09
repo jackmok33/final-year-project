@@ -1,3 +1,4 @@
+/** Legacy demo: applicant, decision and correction commands on the IndexedDB dataset. */
 import {
   isAssessmentReady,
   isTutorOutcome,

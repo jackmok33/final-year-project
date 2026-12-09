@@ -1,3 +1,4 @@
+/** Legacy demo: command types and context shared by the demo modules. */
 import type { Dataset, User } from '../../domain/types'
 
 export type { Command, CommandResult } from '../contracts'

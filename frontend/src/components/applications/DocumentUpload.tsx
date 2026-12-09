@@ -1,3 +1,4 @@
+/** One labelled PDF slot (transcript, CV, references, ...) in the add-applicant form. */
 import { useContent } from '../../hooks/useContent'
 import UploadOutlined from '@ant-design/icons/UploadOutlined'
 import { Box, Button, Stack, Typography } from '@mui/material'

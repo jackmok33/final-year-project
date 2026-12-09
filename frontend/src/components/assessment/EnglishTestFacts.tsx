@@ -1,3 +1,4 @@
+/** Reported IELTS band scores extracted from the English-test PDF. */
 import { Box, Stack, Typography } from '@mui/material'
 import { englishBandKeys, type EnglishTestResult } from '../../domain/types'
 import { useContent } from '../../hooks/useContent'

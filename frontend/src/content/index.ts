@@ -1,3 +1,4 @@
+/** Registry of every *.content.ts module, read through the useContent() hook. */
 import { brandingContent } from './branding.content'
 import { accountsTableContent } from './components/admin/AccountsTable.content'
 import { userFormContent } from './components/admin/UserForm.content'

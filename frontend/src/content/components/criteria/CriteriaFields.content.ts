@@ -1,3 +1,4 @@
+/** Display copy and accessibility labels for the CriteriaFields component. */
 import { domainLabelsContent } from '../../domain/types.content'
 import type { ContentValue } from '../../formatText'
 

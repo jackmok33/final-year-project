@@ -1,3 +1,4 @@
+/** Shared typed fixtures (programmes, users, runs, applications) for unit tests. */
 import type {
   Application,
   AssessmentRun,

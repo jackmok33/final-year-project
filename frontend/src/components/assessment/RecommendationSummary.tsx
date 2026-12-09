@@ -1,3 +1,4 @@
+/** Header card with applicant summary, AI result and Re-run / Decision buttons. */
 import { Box, Stack, Typography } from '@mui/material'
 import type { ReactNode } from 'react'
 import {

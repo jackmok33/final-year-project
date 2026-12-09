@@ -1,3 +1,4 @@
+/** Formats compact programme + intake labels such as 'CSML 26/27'. */
 import type { Programme } from './types'
 import { normalizeIntakeYear } from './intakes'
 

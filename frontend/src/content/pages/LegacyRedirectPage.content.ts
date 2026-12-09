@@ -1,3 +1,4 @@
+/** Display copy and accessibility labels for LegacyRedirectPage. */
 export const legacyRedirectPageContent = {
   applicationUnavailable: 'The requested application is unavailable or you do not have access.',
   batchUnavailable: 'The requested batch is unavailable or you do not have access.',

@@ -1,3 +1,4 @@
+/** Legacy fixture: local synthetic evaluation used by demo/migration tests. */
 import type { Application, DocumentRecord, Rubric } from '../domain/types'
 import { backendUrl, evaluateBackend } from './backend'
 import { simulateRun } from './seed'

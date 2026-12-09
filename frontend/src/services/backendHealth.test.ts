@@ -1,3 +1,4 @@
+/** Tests for backendHealth.ts. */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { probeBackendHealth } from './backendHealth'
 

@@ -1,3 +1,4 @@
+/** usePagination(): page/rows-per-page state that resets when inputs change. */
 import { useState } from 'react'
 
 /** Shared table navigation; filtering and sorting stay with each page. */

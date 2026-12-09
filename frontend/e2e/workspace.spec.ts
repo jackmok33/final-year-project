@@ -1,3 +1,4 @@
+/** Playwright tests for routes, breadcrumbs, tables, decisions, corrections, criteria and uploads. */
 import { resetBackend, accountToken } from './helpers/server'
 import { test, expect, type Page } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'

@@ -1,3 +1,4 @@
+/** Add Programme dialog asking for a course name. */
 import { useId } from 'react'
 import {
   Stack,

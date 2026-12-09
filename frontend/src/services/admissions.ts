@@ -1,3 +1,4 @@
+/** AdmissionsService port and the selected implementation (the HTTP adapter). */
 import type { Command, CommandResult, Query, QueryResult } from './contracts'
 import { httpAdmissionsService } from './httpAdmissions'
 

@@ -1,3 +1,4 @@
+/** Display copy and accessibility labels for ApplicationsPage. */
 import { workspaceLabels } from '../domain/workspace.content'
 import { batchListContent } from '../components/batches/BatchList.content'
 import { applicationTableContent } from '../components/applications/ApplicationTable.content'

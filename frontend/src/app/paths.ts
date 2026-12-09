@@ -1,3 +1,4 @@
+/** Typed URL builders and parsers for programme, intake, batch and applicant routes. */
 import { normalizeIntakeYear } from '../domain/intakes'
 
 export const PROGRAMMES_PATH = '/programmes'

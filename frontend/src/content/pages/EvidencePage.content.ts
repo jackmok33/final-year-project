@@ -1,3 +1,4 @@
+/** Display copy and accessibility labels for EvidencePage. */
 import { textValue, type ContentValue } from '../formatText'
 
 export const evidencePageContent = {

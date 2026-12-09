@@ -1,3 +1,4 @@
+/** Reads applicant folders from a ZIP archive with size/count limits. */
 import { Unzip, UnzipInflate, unzipSync } from 'fflate'
 import type { DocumentType } from '../domain/types'
 import { isValidPdfSize, MAX_PDF_BYTES } from '../domain/documentLimits'

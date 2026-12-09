@@ -1,3 +1,4 @@
+/** Decision popup controller rendered by AssessmentPage (records the tutor's outcome). */
 import { Alert } from '@mui/material'
 import { useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'

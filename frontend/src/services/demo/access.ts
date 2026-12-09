@@ -1,3 +1,4 @@
+/** Legacy demo: account and ownership checks for the IndexedDB dataset. */
 import type { Application, Dataset, User } from '../../domain/types'
 
 export function activeUser(data: Dataset, userId: string | null) {

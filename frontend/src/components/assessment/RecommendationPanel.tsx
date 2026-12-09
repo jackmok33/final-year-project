@@ -1,3 +1,4 @@
+/** AI recommendation tab body: rationale paragraphs and evidence summary. */
 import { Stack, Typography } from '@mui/material'
 import type { AssessmentRun, EnglishTestResult } from '../../domain/types'
 import type { EvidenceGroup } from '../../services/applicantPresentation'

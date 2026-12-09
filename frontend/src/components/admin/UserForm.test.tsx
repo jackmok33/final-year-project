@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+/** Tests for UserForm.tsx. */
 import type { ComponentProps } from 'react'
 import { fireEvent, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'

@@ -1,3 +1,4 @@
+/** Route guard that redirects signed-out users to /login and checks roles. */
 import { Button, Stack } from '@mui/material'
 import { Navigate, Outlet } from 'react-router-dom'
 import { PROGRAMMES_PATH } from '../../app/paths'

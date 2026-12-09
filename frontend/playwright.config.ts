@@ -1,3 +1,4 @@
+/** Playwright config for the main E2E suite (built app on 4173, FastAPI on 8001). */
 import { defineConfig } from '@playwright/test'
 import {
   prepareBrowserFixture,

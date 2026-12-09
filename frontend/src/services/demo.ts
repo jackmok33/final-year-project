@@ -1,3 +1,4 @@
+/** Legacy fixture: IndexedDB demo service kept only for regression and migration tests. */
 import type { Query, QueryResult, Command, CommandResult } from './contracts'
 import type { CommandContext } from './demo/contracts'
 import { runExclusive, loadDataset, recordAudit } from './demo/runtime'

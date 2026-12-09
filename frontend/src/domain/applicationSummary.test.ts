@@ -1,3 +1,4 @@
+/** Tests for applicationSummary.ts. */
 import { describe, expect, it } from 'vitest'
 import { application, run } from '../test/fixtures'
 import { summarizeApplications } from './applicationSummary'

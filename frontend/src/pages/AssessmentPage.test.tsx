@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+/** Tests for AssessmentPage.tsx. */
 import { screen, waitFor, within } from '@testing-library/react'
 import type { ReactElement } from 'react'
 import userEvent from '@testing-library/user-event'

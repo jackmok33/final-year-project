@@ -1,3 +1,4 @@
+/** Loads the synthetic browser-test dataset fixture. */
 import type { Page } from '@playwright/test'
 import type { Dataset } from '../../src/domain/types'
 

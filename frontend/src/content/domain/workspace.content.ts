@@ -1,3 +1,4 @@
+/** Shared workspace labels (applicants, batches, intakes) reused by several screens. */
 export const workspaceLabels = {
   programmes: 'Programme',
   administration: 'Administration',

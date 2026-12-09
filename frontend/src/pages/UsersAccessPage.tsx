@@ -1,3 +1,4 @@
+/** Admin users screen: account table plus create/edit account dialog. */
 import { Alert, Button } from '@mui/material'
 import { useState } from 'react'
 import { useCommandMutation, useUsersQuery } from '../app/api'

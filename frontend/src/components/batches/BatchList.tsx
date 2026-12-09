@@ -1,3 +1,4 @@
+/** Numbered upload batches with date/time and outcome counts. */
 import {
   Alert,
   Link as MuiLink,

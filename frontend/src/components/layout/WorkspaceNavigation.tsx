@@ -1,3 +1,4 @@
+/** Sidebar navigation listing programme/intake links or admin links. */
 import { Box, Link as MuiLink, List, Stack, Typography } from '@mui/material'
 import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'

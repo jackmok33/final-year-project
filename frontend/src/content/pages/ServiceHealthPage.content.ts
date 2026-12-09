@@ -1,3 +1,4 @@
+/** Display copy and accessibility labels for ServiceHealthPage. */
 import { workspaceLabels } from '../domain/workspace.content'
 
 export const serviceHealthPageContent = {

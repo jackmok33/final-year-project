@@ -1,3 +1,4 @@
+/** Tests for settings.ts. */
 import { resetDemo } from '../../test/resetDemo'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Dataset, Programme, Rubric, User } from '../../domain/types'

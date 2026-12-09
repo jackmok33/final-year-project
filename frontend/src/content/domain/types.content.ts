@@ -1,3 +1,4 @@
+/** Display labels for domain values: outcomes, document types and readiness states. */
 import type {
   ApplicantReadiness,
   DocumentType,

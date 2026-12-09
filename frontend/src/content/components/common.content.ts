@@ -1,3 +1,4 @@
+/** Display copy for the shared building blocks in components/common.tsx. */
 import { domainLabelsContent } from '../domain/types.content'
 import { workspaceLabels } from '../domain/workspace.content'
 

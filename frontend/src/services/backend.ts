@@ -1,3 +1,4 @@
+/** Legacy fixture: old mock-assessment HTTP call; not used by runtime screens. */
 import type {
   Application,
   AssessmentRun,

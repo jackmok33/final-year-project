@@ -1,3 +1,4 @@
+/** Admin service health: probes the FastAPI /health endpoint and shows the result. */
 import ReloadOutlined from '@ant-design/icons/ReloadOutlined'
 import { Alert, Box, Button, Chip, Typography } from '@mui/material'
 import { useBackendHealthQuery } from '../app/api'

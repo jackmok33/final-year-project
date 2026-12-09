@@ -1,3 +1,4 @@
+/** Starts/resets the test backend and prepares fixtures and account tokens for E2E runs. */
 import { createHash } from 'node:crypto'
 import { mkdir, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'

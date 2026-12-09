@@ -1,3 +1,4 @@
+/** Programmes landing page: programme/intake cards and Add Programme. */
 import PlusOutlined from '@ant-design/icons/PlusOutlined'
 import { Alert, Button } from '@mui/material'
 import { useState } from 'react'

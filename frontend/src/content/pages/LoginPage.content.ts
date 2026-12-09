@@ -1,3 +1,4 @@
+/** Display copy and accessibility labels for LoginPage. */
 import { brandingContent } from '../branding.content'
 
 export const loginPageContent = {

@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+/** Tests for PdfViewer.tsx. */
 import { render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { admissionsService } from '../../services/admissions'

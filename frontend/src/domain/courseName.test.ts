@@ -1,3 +1,4 @@
+/** Tests for courseName.ts. */
 import { describe, expect, it } from 'vitest'
 import { normalizeCourseName } from './courseName'
 

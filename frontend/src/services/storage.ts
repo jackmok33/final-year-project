@@ -1,3 +1,4 @@
+/** Legacy fixture: IndexedDB read/write of the demo dataset and file hashing. */
 import { openDB, type DBSchema, type IDBPTransaction } from 'idb'
 import type { Dataset } from '../domain/types'
 

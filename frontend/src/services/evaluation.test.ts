@@ -1,3 +1,4 @@
+/** Tests for evaluation.ts. */
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { application, documents, rubric, run } from '../test/fixtures'
 import { backendUrl, evaluateBackend } from './backend'

@@ -1,3 +1,4 @@
+/** Structure check: every runtime module under src/ needs a same-basename .test.ts(x). */
 import { existsSync, readdirSync } from 'node:fs'
 import { dirname, extname, join, relative, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'

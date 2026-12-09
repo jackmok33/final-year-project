@@ -1,3 +1,4 @@
+/** Normalises local, RTK Query and HTTP errors into a display message. */
 function nonBlank(value: unknown): value is string {
   return typeof value === 'string' && value.trim().length > 0
 }

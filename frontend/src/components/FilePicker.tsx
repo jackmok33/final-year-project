@@ -1,3 +1,4 @@
+/** Reusable PDF/ZIP file picker built on the Mantis dropzone. */
 import { Button } from '@mui/material'
 import { useRef, type ReactNode } from 'react'
 

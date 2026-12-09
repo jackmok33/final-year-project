@@ -1,3 +1,4 @@
+/** Probes the configured FastAPI /health endpoint with timeout and validation. */
 import { backendApiBase } from './backendSession'
 
 export interface BackendHealth {

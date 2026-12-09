@@ -1,3 +1,4 @@
+/** Validates a ZIP of applicant folders and prepares a batch import request. */
 import type { Application, Dataset, Programme, UploadBatch } from '../domain/types'
 import { readApplicantArchive } from './zip'
 import { sha256 } from './storage'

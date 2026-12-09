@@ -1,3 +1,4 @@
+/** Legacy demo: programme, criteria and account setting commands. */
 import type { Dataset, Programme, Rubric } from '../../domain/types'
 import { criteriaChanged, validateRubric } from '../../domain/rules'
 import { normalizeCourseName } from '../../domain/courseName'

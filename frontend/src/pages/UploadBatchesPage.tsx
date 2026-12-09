@@ -1,3 +1,4 @@
+/** Intake workspace: Batches / Admission criteria / Analytics tabs, ZIP upload and export. */
 import { CriteriaPage } from './CriteriaPage'
 import { CourseAnalytics } from '../components/batches/CourseAnalytics'
 import TabsCard from '../mantis/components/TabsCard'

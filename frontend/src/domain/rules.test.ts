@@ -1,3 +1,4 @@
+/** Tests for rules.ts. */
 import { describe, expect, it } from 'vitest'
 import { baseRubric } from '../services/seed'
 import { aggregate, csvCell, validateRubric } from './rules'

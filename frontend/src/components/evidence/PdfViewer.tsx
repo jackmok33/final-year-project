@@ -1,3 +1,4 @@
+/** Renders one page of an original PDF with PDF.js, cancelling stale renders. */
 import { useContent } from '../../hooks/useContent'
 import { Accordion, AccordionSummary, AccordionDetails, Box, Typography } from '@mui/material'
 import type { PDFDocumentProxy, RenderTask } from 'pdfjs-dist'

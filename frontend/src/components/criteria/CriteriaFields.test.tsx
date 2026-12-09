@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+/** Tests for CriteriaFields.tsx. */
 import { fireEvent, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import '../../test/domSetup'

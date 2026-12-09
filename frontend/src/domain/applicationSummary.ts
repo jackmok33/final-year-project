@@ -1,3 +1,4 @@
+/** Counts applications by current classified tutor decision for summary cards. */
 import { finalDecision, type Application } from './types'
 
 export interface ApplicationSummary {

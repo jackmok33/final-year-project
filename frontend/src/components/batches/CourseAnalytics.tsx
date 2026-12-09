@@ -1,3 +1,4 @@
+/** Analytics tab: offer, reject and pending counts for an intake. */
 import { Box, LinearProgress, List, ListItem, ListItemText, Stack, Typography } from '@mui/material'
 import { useContent } from '../../hooks/useContent'
 

@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+/** Tests for httpAdmissions.ts. */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { application, documents, programme, rubric, tutor, administrator } from '../test/fixtures'
 import { saveBackendSession, clearBackendSession, backendSession } from './backendSession'

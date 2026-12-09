@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+/** Tests for UploadGuidance.tsx. */
 import { screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { uploadGuidanceContent } from '../../content/components/applications/UploadGuidance.content'

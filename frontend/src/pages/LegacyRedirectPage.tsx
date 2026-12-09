@@ -1,3 +1,4 @@
+/** Resolves old /batches, /applications, /modules and /criteria links to canonical routes. */
 import { Alert } from '@mui/material'
 import { Navigate, useLocation, useParams, useSearchParams } from 'react-router-dom'
 import { useApplicationQuery, useBatchQuery, useProgrammeIntakesQuery } from '../app/api'

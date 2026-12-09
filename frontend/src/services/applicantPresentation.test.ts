@@ -1,3 +1,4 @@
+/** Tests for applicantPresentation.ts. */
 import { describe, expect, it } from 'vitest'
 import { assessmentScore } from '../domain/types'
 import { application, run } from '../test/fixtures'

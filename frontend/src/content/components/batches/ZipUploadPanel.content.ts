@@ -1,3 +1,4 @@
+/** Display copy and accessibility labels for the ZipUploadPanel component. */
 export const zipUploadPanelContent = {
   upload: {
     title: 'Upload ZIP file containing multiple applicants',

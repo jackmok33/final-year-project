@@ -1,3 +1,4 @@
+/** Controlled form for correcting an extracted fact with a reason and source. */
 import FormActions from '../../mantis/components/FormActions'
 import { useId } from 'react'
 import { useContent } from '../../hooks/useContent'

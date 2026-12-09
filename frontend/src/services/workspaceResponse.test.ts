@@ -1,3 +1,4 @@
+/** Tests for workspaceResponse.ts. */
 import { describe, expect, it } from 'vitest'
 import { application, documents, programme, rubric, tutor } from '../test/fixtures'
 import { workspaceResponse } from './workspaceResponse'

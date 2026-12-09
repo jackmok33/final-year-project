@@ -1,3 +1,4 @@
+/** Controlled create/edit account form used in the admin users dialog. */
 import FormActions from '../../mantis/components/FormActions'
 import { useId } from 'react'
 import { useContent } from '../../hooks/useContent'

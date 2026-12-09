@@ -1,3 +1,4 @@
+/** Tests for migration.ts. */
 import { resetDemo } from '../test/resetDemo'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { dataset, programme, rubric, tutor } from '../test/fixtures'

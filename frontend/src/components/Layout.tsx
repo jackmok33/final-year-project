@@ -1,3 +1,4 @@
+/** Authenticated app shell: sidebar, header, account menu and the routed page outlet. */
 import TeamOutlined from '@ant-design/icons/TeamOutlined'
 import HeartOutlined from '@ant-design/icons/HeartOutlined'
 import { Box, Drawer, Toolbar } from '@mui/material'

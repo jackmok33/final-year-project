@@ -1,3 +1,4 @@
+/** Holds selected PDFs/ZIPs outside Redux by reference until released. */
 import type { DocumentType } from '../domain/types'
 import type { UploadReference } from './contracts'
 

@@ -1,3 +1,4 @@
+/** Legacy demo: dataset loading, exclusive locking and audit recording. */
 import type { Dataset } from '../../domain/types'
 import { applicationIntakeYear } from '../../domain/intakes'
 import { assignExistingBatches } from '../../domain/batches'

@@ -1,3 +1,4 @@
+/** Test helper that renders the current router location for assertions. */
 import { useLocation } from 'react-router-dom'
 
 export function Location() {

@@ -1,3 +1,4 @@
+/** Display copy and accessibility labels for the CriteriaForm component. */
 export const criteriaFormContent = {
   admissionCriteria: 'Admission criteria',
   saveCriteria: 'Save criteria',
