@@ -1,3 +1,5 @@
+"""Tests for the English-test (IELTS) workflow, band rules and PDF preparation."""
+
 import base64
 import json
 from io import BytesIO

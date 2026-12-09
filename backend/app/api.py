@@ -1,4 +1,4 @@
-"""Common API model settings and safe errors for data endpoints."""
+"""Shared Pydantic base model (camelCase JSON), common field types and the safe ApiError."""
 
 from typing import Annotated
 

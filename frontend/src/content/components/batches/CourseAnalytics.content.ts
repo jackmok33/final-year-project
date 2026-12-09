@@ -1,3 +1,4 @@
+/** Display copy and accessibility labels for the CourseAnalytics component. */
 import { workspaceLabels } from '../../domain/workspace.content'
 export const courseAnalyticsContent = {
   unconditional: workspaceLabels.unconditional,

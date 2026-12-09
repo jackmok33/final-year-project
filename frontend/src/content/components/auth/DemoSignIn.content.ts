@@ -1,3 +1,4 @@
+/** Display copy and accessibility labels for the DemoSignIn component. */
 export const demoSignInContent = {
   signIn: 'Sign in',
   signInAction: 'Sign In',

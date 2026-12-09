@@ -18,6 +18,10 @@ MAX_RESPONSE_BYTES = 2 * 1024 * 1024
 MAX_IMAGE_BYTES = 2 * 1024 * 1024
 MAX_PROMPT_CHARACTERS = 16000
 MAX_OUTPUT_TOKENS = 512
+MAX_THINKING_OUTPUT_TOKENS = 2048
+MAX_THINKING_TOKENS = 1024
+MAX_DOCUMENT_EDGE = 1536
+MAX_DOCUMENT_OUTPUT_TOKENS = 1536
 OPENAI_QUOTA_CODES = {
     "credit_balance_exhausted",
     "organization_spend_limit_exceeded",
@@ -40,11 +44,14 @@ class Generation:
     text: str
     data: dict | None
     usage: dict[str, int] | None
+    reasoning_used: bool = False
 
 
 class _Message(BaseModel):
     role: Literal["assistant"]
     content: str
+    reasoning: str | None = None
+    reasoning_content: str | None = None
 
 
 class _Choice(BaseModel):
@@ -80,15 +87,15 @@ def _parse_json(raw):
     return json.loads(raw, parse_constant=_reject_nonfinite, parse_float=_finite_float)
 
 
-def _image_url(raw: bytes) -> str:
+def _image_url(raw: bytes, *, max_edge: int = 1024) -> str:
     if (
         not isinstance(raw, bytes)
         or not 24 <= len(raw) <= MAX_IMAGE_BYTES
         or raw[:8] != b"\x89PNG\r\n\x1a\n"
         or raw[12:16] != b"IHDR"
-        or not all(1 <= size <= 1024 for size in struct.unpack(">II", raw[16:24]))
+        or not all(1 <= size <= max_edge for size in struct.unpack(">II", raw[16:24]))
     ):
-        raise ValueError("Supply one rendered PNG page, at most 2 MiB and 1024 pixels per edge.")
+        raise ValueError(f"Supply one PNG, at most 2 MiB and {max_edge} pixels per edge.")
     return "data:image/png;base64," + base64.b64encode(raw).decode("ascii")
 
 
@@ -99,6 +106,7 @@ class InferenceClient:
         self, settings: InferenceSettings, *, transport: httpx.AsyncBaseTransport | None = None
     ):
         self.settings = settings
+        self._generation_slot = anyio.Semaphore(1)
         self._http = httpx.AsyncClient(
             base_url=settings.base_url + "/",
             headers={"Authorization": "Bearer " + settings.api_key},
@@ -208,7 +216,11 @@ class InferenceClient:
         system_prompt: str | None = None,
         image_png: bytes | None = None,
         json_output: bool = False,
+        json_schema: dict | None = None,
         max_tokens: int = MAX_OUTPUT_TOKENS,
+        thinking: bool = False,
+        thinking_token_budget: int = MAX_THINKING_TOKENS,
+        document_mode: bool = False,
     ) -> Generation:
         if not isinstance(prompt, str) or not prompt.strip():
             raise ValueError("A nonempty prompt is required.")
@@ -218,13 +230,43 @@ class InferenceClient:
             raise ValueError("The optional system prompt must be nonempty text.")
         if len(prompt) + len(system_prompt or "") > MAX_PROMPT_CHARACTERS:
             raise ValueError("Combined prompt text exceeds the client limit.")
-        if type(max_tokens) is not int or not 1 <= max_tokens <= MAX_OUTPUT_TOKENS:
-            raise ValueError("Output tokens must be between 1 and 512.")
+        if json_schema is not None and (
+            not json_output or not isinstance(json_schema, dict) or not json_schema
+        ):
+            raise ValueError("A JSON schema requires JSON output.")
+        if type(thinking) is not bool or (thinking and self.settings.provider != "qwen"):
+            raise ValueError("Thinking mode requires the Qwen provider and a boolean switch.")
+        if type(document_mode) is not bool or (
+            document_mode and (self.settings.provider != "qwen" or image_png is None or thinking)
+        ):
+            raise ValueError("Document mode requires a non-thinking Qwen image request.")
+        output_limit = (
+            MAX_DOCUMENT_OUTPUT_TOKENS
+            if document_mode
+            else MAX_THINKING_OUTPUT_TOKENS
+            if thinking
+            else MAX_OUTPUT_TOKENS
+        )
+        if type(max_tokens) is not int or not 1 <= max_tokens <= output_limit:
+            raise ValueError("Output tokens exceed the selected mode limit.")
+        if thinking and (
+            type(thinking_token_budget) is not int
+            or not 1 <= thinking_token_budget <= MAX_THINKING_TOKENS
+            or thinking_token_budget + MAX_OUTPUT_TOKENS > max_tokens
+        ):
+            raise ValueError("Reserve final-answer tokens after the bounded thinking budget.")
         content = prompt
         if image_png is not None:
             content = [
                 {"type": "text", "text": prompt},
-                {"type": "image_url", "image_url": {"url": _image_url(image_png)}},
+                {
+                    "type": "image_url",
+                    "image_url": {
+                        "url": _image_url(
+                            image_png, max_edge=MAX_DOCUMENT_EDGE if document_mode else 1024
+                        )
+                    },
+                },
             ]
         messages = []
         if system_prompt is not None:
@@ -239,13 +281,32 @@ class InferenceClient:
             payload.update(
                 max_tokens=max_tokens,
                 temperature=0,
-                chat_template_kwargs={"enable_thinking": False},
+                chat_template_kwargs={"enable_thinking": thinking},
             )
+            if thinking:
+                payload.update(
+                    temperature=0.6,
+                    top_p=0.95,
+                    top_k=20,
+                    seed=0,
+                    thinking_token_budget=thinking_token_budget,
+                )
         else:
             payload.update(max_completion_tokens=max_tokens, reasoning_effort="none", store=False)
-        if json_output:
+        if json_schema is not None:
+            # vLLM constrains decoding to the schema; Python validation still applies.
+            payload["response_format"] = {
+                "type": "json_schema",
+                "json_schema": {"name": "response", "schema": json_schema},
+            }
+        elif json_output:
             payload["response_format"] = {"type": "json_object"}
-        value = await self._request("chat/completions", payload)
+        if self.settings.provider == "qwen" and self.settings.judgement_thinking:
+            # Queue outside the HTTP deadline for the single-GPU thinking profile.
+            async with self._generation_slot:
+                value = await self._request("chat/completions", payload)
+        else:
+            value = await self._request("chat/completions", payload)
         try:
             completion = _Completion.model_validate(value)
             choice = completion.choices[0]
@@ -266,6 +327,11 @@ class InferenceClient:
                     "INFERENCE_INCOMPLETE_RESPONSE",
                     "The inference provider did not finish its response.",
                 )
+            if thinking and not (choice.message.reasoning or choice.message.reasoning_content):
+                raise InferenceError(
+                    "INFERENCE_REASONING_UNAVAILABLE",
+                    "The endpoint did not return separate reasoning for a thinking request.",
+                )
             data = None
             if json_output:
                 data = _parse_json(choice.message.content)
@@ -281,4 +347,5 @@ class InferenceClient:
             text=choice.message.content,
             data=data,
             usage=completion.usage.model_dump() if completion.usage is not None else None,
+            reasoning_used=bool(choice.message.reasoning or choice.message.reasoning_content),
         )

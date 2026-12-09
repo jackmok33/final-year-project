@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+/** Tests for redux.ts. */
 import '../test/domSetup'
 import { act, renderHook } from '@testing-library/react'
 import { Provider } from 'react-redux'

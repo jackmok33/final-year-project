@@ -1,3 +1,4 @@
+/** Tests for batches.ts. */
 import { describe, expect, it } from 'vitest'
 import { application, dataset, programme, run } from '../test/fixtures'
 import { assignExistingBatches, batchApplications, batchSummaries, numberBatches } from './batches'

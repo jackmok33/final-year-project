@@ -1,3 +1,4 @@
+/** Header card with applicant summary, AI result and Re-run / Decision buttons. */
 import { Box, Stack, Typography } from '@mui/material'
 import type { ReactNode } from 'react'
 import {
@@ -9,7 +10,7 @@ import {
 } from '../../domain/types'
 import { useContent } from '../../hooks/useContent'
 import MainCard from '../../mantis/components/MainCard'
-import { Status } from '../common'
+import { Status } from '../shared/common'
 
 export function RecommendationSummary({
   run,

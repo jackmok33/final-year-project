@@ -6,10 +6,21 @@ from pathlib import Path
 from app.assessments.shared.contracts import SECTION_KEYS
 
 ASSESSMENTS_ROOT = Path(__file__).parent.parent
+# Prompt files share one version; rubrics are versioned separately in their context file.
+PROMPT_VERSION = "v2"
 
 
 def agent_prompts() -> dict[str, Path]:
-    return {key: ASSESSMENTS_ROOT / key / f"{key}-v1.md" for key in SECTION_KEYS}
+    return {key: ASSESSMENTS_ROOT / key / f"{key}-{PROMPT_VERSION}.md" for key in SECTION_KEYS}
+
+
+def shared_prompts() -> list[Path]:
+    root = ASSESSMENTS_ROOT / "shared/prompts"
+    return [root / f"{stage}-{PROMPT_VERSION}.md" for stage in ("extract", "judge")]
+
+
+def summary_prompt() -> Path:
+    return ASSESSMENTS_ROOT / f"flow/summary-{PROMPT_VERSION}.md"
 
 
 def load_rubrics() -> dict:

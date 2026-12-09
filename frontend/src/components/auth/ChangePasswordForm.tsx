@@ -1,3 +1,4 @@
+/** Controlled change-password form (validation only; not yet saved server-side). */
 import { Alert, Box, Button, InputLabel, Stack, TextField } from '@mui/material'
 import { useId } from 'react'
 import { useContent } from '../../hooks/useContent'

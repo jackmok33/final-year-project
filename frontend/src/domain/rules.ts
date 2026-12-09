@@ -1,3 +1,4 @@
+/** Criteria validation, weighted score aggregation and CSV cell escaping. */
 import {
   legacySectionKeys,
   sectionKeys,

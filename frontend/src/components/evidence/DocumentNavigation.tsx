@@ -1,3 +1,4 @@
+/** Document and page selector for the View documents tab. */
 import { useId } from 'react'
 import { useContent } from '../../hooks/useContent'
 import { InputLabel, MenuItem, Stack, TextField } from '@mui/material'

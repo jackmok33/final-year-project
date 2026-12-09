@@ -1,3 +1,5 @@
+"""Tests for assessment worker cancellation, shutdown and Qwen outages."""
+
 import asyncio
 import signal
 from types import SimpleNamespace

@@ -1,3 +1,4 @@
+/** Display copy and accessibility labels for the RecommendationSummary component. */
 import { workspaceLabels } from '../../domain/workspace.content'
 export const recommendationSummaryContent = {
   reviewTabs: workspaceLabels.reviewTabs,

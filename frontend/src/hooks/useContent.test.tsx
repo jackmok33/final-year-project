@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+/** Tests for useContent.ts. */
 import { renderHook } from '@testing-library/react'
 import { describe, expect, expectTypeOf, it } from 'vitest'
 import { content, type ContentKey } from '../content'

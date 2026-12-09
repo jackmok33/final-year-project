@@ -1,3 +1,4 @@
+/** ESLint flat config for the frontend TypeScript/React source. */
 import js from '@eslint/js'
 import globals from 'globals'
 import tseslint from 'typescript-eslint'

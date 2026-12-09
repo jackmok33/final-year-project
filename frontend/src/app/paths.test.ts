@@ -1,3 +1,4 @@
+/** Tests for paths.ts. */
 import { describe, expect, it } from 'vitest'
 import { matchRoutes } from 'react-router-dom'
 import {

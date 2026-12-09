@@ -1,3 +1,5 @@
+"""Shared pytest fixtures: isolate real model/DB settings and provide a FastAPI test client."""
+
 import os
 
 import pytest
@@ -24,6 +26,13 @@ def isolate_inference_configuration(monkeypatch, tmp_path):
             ("QWEN_", "OPENAI_", "INFERENCE_", "ENGLISH_TEST_", "ASSESSMENT_", "UPLOAD_")
         ):
             monkeypatch.delenv(name)
+
+
+@pytest.fixture(autouse=True)
+def immediate_inference_retries(monkeypatch):
+    from app.assessments.shared import specialist
+
+    monkeypatch.setattr(specialist, "RETRY_DELAYS", (0, 0))
 
 
 @pytest.fixture

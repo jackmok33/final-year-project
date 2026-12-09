@@ -1,11 +1,12 @@
+/** Starts/resets the test backend and prepares fixtures and account tokens for E2E runs. */
 import { createHash } from 'node:crypto'
 import { mkdir, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { resolve, join } from 'node:path'
 import { execFile } from 'node:child_process'
 import { promisify } from 'node:util'
-import { createSeed, addSampleCourseBatches } from '../../src/services/seed'
-import { assignCourseOwners } from '../../src/services/migration'
+import { createSeed, addSampleCourseBatches } from '../../src/services/legacy/seed'
+import { assignCourseOwners } from '../../src/services/legacy/migration'
 import { assignExistingBatches } from '../../src/domain/batches'
 import { applicationIntakeYear } from '../../src/domain/intakes'
 

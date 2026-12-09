@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+/** Tests for store.ts. */
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import '../test/domSetup'
 beforeEach(() => {
@@ -41,7 +42,7 @@ describe('Redux session and interface state', () => {
   it('persists sign-in/out without persisting PDFs or API records', async () => {
     const { store, signIn, signOut } = await import('./store')
     expect(store.getState().session.userId).toBeNull()
-    const { saveBackendSession } = await import('../services/backendSession')
+    const { saveBackendSession } = await import('../services/http/backendSession')
     saveBackendSession('tutor-a', 'a'.repeat(40))
     store.dispatch(signIn('tutor-a'))
     expect(store.getState().session.userId).toBe('tutor-a')

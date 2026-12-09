@@ -1,3 +1,4 @@
+/** Playwright config for the backend-assessment E2E suite (ports 8001/5174). */
 import { defineConfig } from '@playwright/test'
 
 import {

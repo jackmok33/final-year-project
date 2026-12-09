@@ -1,3 +1,4 @@
+/** Route guard that redirects signed-out users to /login and checks roles. */
 import { Button, Stack } from '@mui/material'
 import { Navigate, Outlet } from 'react-router-dom'
 import { PROGRAMMES_PATH } from '../../app/paths'
@@ -5,7 +6,7 @@ import { admissionsApi, useMeQuery } from '../../app/api'
 import { signOut } from '../../app/store'
 import { useAppDispatch, useAppSelector } from '../../hooks/redux'
 import { useContent } from '../../hooks/useContent'
-import { ErrorNotice, Loading } from '../common'
+import { ErrorNotice, Loading } from '../shared/common'
 
 export function ProtectedRoute({ admin = false }: { admin?: boolean }) {
   const id = useAppSelector((s) => s.session.userId)

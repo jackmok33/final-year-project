@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+/** Tests for LegacyRedirectPage.tsx. */
 import { render, screen } from '@testing-library/react'
 import {
   MemoryRouter,

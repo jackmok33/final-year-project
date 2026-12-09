@@ -1,3 +1,4 @@
+/** Tests for programmeDisplay.ts. */
 import { describe, expect, it } from 'vitest'
 import { programme } from '../test/fixtures'
 import { programmeIntakeLabel } from './programmeDisplay'

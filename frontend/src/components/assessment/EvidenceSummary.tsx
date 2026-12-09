@@ -1,6 +1,7 @@
+/** Evidence summary grid grouped by category for the AI recommendation tab. */
 import { Box, Stack, Typography } from '@mui/material'
 import type { EnglishTestResult } from '../../domain/types'
-import type { EvidenceGroup } from '../../services/applicantPresentation'
+import type { EvidenceGroup } from '../../services/presentation/applicantPresentation'
 import { useContent } from '../../hooks/useContent'
 import MainCard from '../../mantis/components/MainCard'
 import { EnglishTestFacts } from './EnglishTestFacts'

@@ -1,6 +1,7 @@
+/** Short guidance text shown beside the add-applicant form. */
 import { useContent } from '../../hooks/useContent'
 import { Typography } from '@mui/material'
-import { Card } from '../common'
+import { Card } from '../shared/common'
 
 export function UploadGuidance() {
   const content = useContent('uploadGuidance')

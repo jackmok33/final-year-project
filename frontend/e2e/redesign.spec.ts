@@ -1,3 +1,4 @@
+/** Playwright walkthrough of the redesigned programme, batch, review and decision flow. */
 import { resetBackend, accountToken } from './helpers/server'
 import { test, expect, type Page } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'

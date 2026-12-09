@@ -1,3 +1,4 @@
+/** Display copy and accessibility labels for the ApplicationFilters component. */
 import { domainLabelsContent } from '../../domain/types.content'
 import { applicationTableContent } from './ApplicationTable.content'
 export const applicationFiltersContent = {

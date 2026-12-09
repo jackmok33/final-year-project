@@ -1,3 +1,5 @@
+"""Tests for the multipart upload validation time budget."""
+
 import json
 from types import SimpleNamespace
 

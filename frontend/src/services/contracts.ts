@@ -1,3 +1,4 @@
+/** Transport-neutral request types and read models shared by the service adapters. */
 import type {
   Application,
   BatchSummary,

@@ -1,3 +1,4 @@
+/** Shared vi mocks for RTK Query hooks, workspace and Redux used by page tests. */
 import { vi } from 'vitest'
 import {
   applicationListItem,

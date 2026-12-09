@@ -1,3 +1,4 @@
+/** Renders a page inside the theme and a memory router for tests. */
 import type { ReactElement } from 'react'
 import { render } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'

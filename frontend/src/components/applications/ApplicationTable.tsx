@@ -1,3 +1,4 @@
+/** Sortable, paginated applicant table for a batch or intake queue. */
 import EyeOutlined from '@ant-design/icons/EyeOutlined'
 import DeleteOutlined from '@ant-design/icons/DeleteOutlined'
 import {
@@ -24,10 +25,10 @@ import {
   isAssessmentReady,
   latestRun,
 } from '../../domain/types'
-import type { applicantProfile } from '../../services/applicantPresentation'
+import type { applicantProfile } from '../../services/presentation/applicantPresentation'
 import { useContent } from '../../hooks/useContent'
 import IconButton from '../../mantis/components/IconButton'
-import { Status } from '../common'
+import { Status } from '../shared/common'
 
 export interface ApplicantRow {
   application: ApplicationListItem

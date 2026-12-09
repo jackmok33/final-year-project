@@ -1,3 +1,4 @@
+/** Structure check: every runtime module under src/ needs a same-basename .test.ts(x). */
 import { existsSync, readdirSync } from 'node:fs'
 import { dirname, extname, join, relative, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -19,13 +20,7 @@ function needsCompanion(path) {
     path.startsWith('test/') ||
     (path.startsWith('content/') && path !== 'content/formatText.ts') ||
     path.endsWith('.d.ts') ||
-    [
-      'main.tsx',
-      'services/contracts.ts',
-      'services/demo/contracts.ts',
-      'mantis/config.ts',
-      'mantis/types.ts',
-    ].includes(path) ||
+    ['main.tsx', 'services/contracts.ts', 'mantis/config.ts', 'mantis/types.ts'].includes(path) ||
     path.startsWith('mantis/theme/') ||
     /^mantis\/layout\/(AppBarStyled|DrawerHeaderStyled|MiniDrawerStyled)\./.test(path)
   )

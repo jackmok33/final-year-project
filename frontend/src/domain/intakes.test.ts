@@ -1,3 +1,4 @@
+/** Tests for intakes.ts. */
 import { describe, expect, it } from 'vitest'
 import { application, otherProgramme, programme } from '../test/fixtures'
 import { applicationIntakeYear, intakeYears, normalizeIntakeYear } from './intakes'

@@ -1,3 +1,4 @@
+/** Display copy and accessibility labels for the UploadGuidance component. */
 export const uploadGuidanceContent = {
   beforeYouSubmit: 'Before you submit',
   documentGuidance:

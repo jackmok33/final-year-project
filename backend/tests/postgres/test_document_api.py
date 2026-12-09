@@ -1,3 +1,5 @@
+"""PostgreSQL tests for the document upload/list/download API and its permissions."""
+
 import hashlib
 from concurrent.futures import ThreadPoolExecutor
 from threading import Barrier

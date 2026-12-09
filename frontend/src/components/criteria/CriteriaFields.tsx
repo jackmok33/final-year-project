@@ -1,3 +1,4 @@
+/** Numeric weight and threshold inputs for admission criteria. */
 import {
   Accordion,
   AccordionDetails,
@@ -9,7 +10,7 @@ import {
   Typography,
 } from '@mui/material'
 import type { Rubric, SectionKey } from '../../domain/types'
-import { Card, Status } from '../common'
+import { Card, Status } from '../shared/common'
 import { useContent } from '../../hooks/useContent'
 
 export function CriteriaFields({

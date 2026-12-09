@@ -1,3 +1,4 @@
+/** Browser entry point: mounts <App> with the Redux store, MUI theme, fonts and router. */
 import React from 'react'
 import '@fontsource/public-sans/latin-400.css'
 import '@fontsource/public-sans/latin-500.css'

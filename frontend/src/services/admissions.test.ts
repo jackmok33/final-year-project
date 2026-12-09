@@ -1,13 +1,14 @@
+/** Tests for admissions.ts. */
 import { beforeEach, describe, expect, expectTypeOf, it, vi } from 'vitest'
 import type { ApplicationDetail } from './contracts'
 import { application, detail, tutor } from '../test/fixtures'
 import { admissionsService } from './admissions'
-import { httpAdmissionsService } from './httpAdmissions'
+import { httpAdmissionsService } from './http/httpAdmissions'
 const queryDemo = vi.mocked(httpAdmissionsService.query)
 const commandDemo = vi.mocked(httpAdmissionsService.command)
 const authorizedFile = vi.mocked(httpAdmissionsService.originalDocument)
 
-vi.mock('./httpAdmissions', () => ({
+vi.mock('./http/httpAdmissions', () => ({
   httpAdmissionsService: { query: vi.fn(), command: vi.fn(), originalDocument: vi.fn() },
 }))
 

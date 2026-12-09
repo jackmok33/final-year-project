@@ -1,3 +1,4 @@
+/** Normalises intake years (e.g. 2026-27) and lists the intakes of a programme. */
 import type { Application, Programme } from './types'
 
 export function normalizeIntakeYear(value: string): string | undefined {

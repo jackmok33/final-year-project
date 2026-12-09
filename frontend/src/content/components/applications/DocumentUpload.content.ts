@@ -1,3 +1,4 @@
+/** Display copy and accessibility labels for the DocumentUpload component. */
 import { domainLabelsContent } from '../../domain/types.content'
 
 export const documentUploadContent = {

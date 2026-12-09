@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+/** Tests for useIsMounted.ts. */
 import { renderHook } from '@testing-library/react'
 import { StrictMode, type ReactNode } from 'react'
 import { describe, expect, it } from 'vitest'

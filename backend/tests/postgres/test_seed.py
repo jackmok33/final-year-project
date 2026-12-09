@@ -1,3 +1,5 @@
+"""PostgreSQL tests that the demo seed is explicit, transactional and non-destructive."""
+
 import pytest
 from sqlalchemy import delete, func, select
 

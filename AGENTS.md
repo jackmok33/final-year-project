@@ -1,6 +1,6 @@
 # Project context for agents
 
-Last reviewed: 17 November 2026. Applies to this project and its subdirectories.
+Last reviewed: 9 December 2026. Applies to this project and its subdirectories.
 Read this guide before editing, then inspect the relevant source. Newer user
 instructions take precedence. Keep this file focused on current conventions;
 verification history belongs in the maintained guides below.
@@ -25,29 +25,72 @@ scoring/recommendation routing, and tutors retain the final decision.
   See the [assessment code map](backend/app/assessments/README.md).
   An opt-in PDF allowlist enables queued evaluation
   through the tutor UI and a Python worker. Password/SSO remain future work.
-- Planned architecture: FastAPI/Python workers orchestrate evaluation and call a
-  separate Qwen HTTP endpoint. The synthetic full workflow passed live Qwen
-  validation; continuous GPU availability remains unverified. PostgreSQL stores
-  records and original PDFs as `bytea`;
-  Assessment history uses JSONB; LangGraph checkpoints are planned. Do not make object
-  storage a required MVP dependency.
+- Hosted development architecture: React, FastAPI, one Python assessment worker
+  and PostgreSQL run on a separate AWS `t3.medium` app VM. The worker calls
+  Qwen3.5-9B FP8 through vLLM on the existing `g6.xlarge`, using an app-owned
+  private SSH tunnel. Both VMs are in Stockholm (`eu-north-1`, AZ `eu-north-1b`).
+  The project is on the Paid plan with a user-approved USD 30 monthly spend limit.
+  Follow the [Qwen runbook](deploy/qwen/RUNBOOK.md): prepare locally first, stop when unused,
+  retry capacity failures every two minutes for at most 30 minutes, and enforce
+  the two-hour AWS-side GPU stop. The hosted app VM has a 24-hour limit,
+  authorised on 2 December 2026. No paid reservation or automatic VM upgrade.
+  PostgreSQL stores original PDFs as `bytea` and assessment history as JSONB.
+  LangGraph checkpoints remain unimplemented; persisted jobs and assessment
+  histories already exist. Do not make object storage a required MVP dependency.
 
 Read the maintained guide for the area being changed:
 
 - [Frontend](frontend/README.md): startup, accounts, workflows and boundaries.
-- [Components](frontend/src/components/README.md): page/visual responsibilities.
-- [Content](frontend/src/content/README.md): display copy and the shared hook.
-- [Hooks](frontend/src/hooks/README.md): reusable React behaviour.
-- [Services](frontend/src/services/README.md): adapters, storage and integration.
-- [Tests](frontend/src/test/README.md): companions and shared test utilities.
-- [Verification](frontend/VERIFICATION.md): current checks and dated history.
+- [Frontend code guide](frontend/src/README.md): pages/components, services, hooks,
+  content, tests and assets in one place.
+- [Verification history](docs/verification/): dated frontend/backend evidence and the
+  saved live Qwen result. Current commands are in each README's Checks section.
 - [Mantis](frontend/src/mantis/README.md): supplied source and adaptations.
 - [Backend](backend/README.md): API, migrations, seed and PostgreSQL safeguards.
-- [Architecture](design/architecture/system-architecture.md): proposed system.
+- [Qwen deployment](deploy/qwen/RUNBOOK.md): unified setup/operation guide. Section 1's
+  local package is prepared at `/Users/jack_1/LocalFiles/CS/final_year_project/aws_vm`;
+  the approved `g6.xlarge` in `eu-north-1b` serves Qwen3.5-9B FP8 through
+  vLLM. Use the existing instance and follow the runbook to start and stop it.
+- [Hosted app](deploy/app/RUNBOOK.md): deployed app containers, private CloudFront
+  origin and AWS-provided HTTPS URL. The hosted database uses fresh synthetic
+  data, separate from local development. The professor has AWS project access;
+  website tutor credentials are separate and private. See the runbook for the
+  current operator package and `deploy/app/VERIFICATION.md` for dated checks.
+- [Architecture](docs/design/architecture/system-architecture.md): proposed system.
 
-Local planning files (`project-plan.md`, `project-requirements.md` and
-`university-admissions-multi-agent-project-brief.md`) are project references,
-not official UCL policy. Some local planning/design files may be untracked.
+Local planning files in `docs/planning/` (`project-plan.md`, `project-requirements.md`,
+`university-admissions-multi-agent-project-brief.md` and the course guidelines PDF)
+are project references, not official UCL policy. `docs/design/` holds architecture
+diagrams and Figma scripts, and `docs/scripts/` renders the planning PDFs into the
+ignored `output/`. Some of these local files may be untracked.
+
+## Hosted app and Qwen operation
+
+- App sessions have a **24-hour** limit; GPU sessions have a separate **two-hour**
+  limit. Use `deploy/app/admissions_ops/` and the runbooks for guarded operations.
+  `sessionctl.py start` starts **both** VMs. For a website-only request, use an
+  app-only guarded operation and leave the GPU unchanged. Saved applications,
+  PDFs and results remain usable with Qwen off; new model evaluations need Qwen.
+- Read back AWS stop schedules before starting. The app also has an enabled
+  `admissions-stop.timer` with `OnBootSec=24h`. Inspect both safeguards when
+  changing its runtime limit. Manual EC2 stop/start resets the boot timer but
+  does not remove an existing AWS schedule; repeated helper starts preserve each
+  VM's earlier deadline. Use the current December control package, not the old
+  November copy that restores a two-hour app limit.
+- Verify live state and readiness before reporting a VM or model available.
+  Dated verification reports are evidence of earlier tests, not current status.
+  Public `/health` is a legacy integration diagnostic. Private host readiness is
+  `/opt/admissions/ops status`, with `--require-model` for Qwen. An authenticated
+  workspace read checks the public API/database path without generating output.
+- The live app timer was updated in place. The CloudFormation source also uses
+  24 hours, but its changed user data has not been applied to the existing stack.
+  Review a change set in a maintenance window before applying it; never replace
+  the retained instance or disk. Initial provisioning has a separate two-hour
+  bootstrap stop, removed at private-origin cutover.
+- Stop VMs when unused and retain disks. GPU shutdown has previously remained in
+  `stopping` after clean guest power-off. Follow the runbook's console checks and
+  manual recovery procedure; do not automate force-stop or terminate the VM.
+  Keep credentials, private keys, filled settings and backups outside Git.
 
 ## Coding conventions
 
@@ -82,27 +125,41 @@ not official UCL policy. Some local planning/design files may be untracked.
 Paths here are relative to `frontend/src/`:
 
 - `app/`: Redux state, RTK Query endpoints/caching and theme.
-- `pages/`: screen logic and composition; `components/`: controlled visual sections.
+- `pages/`: screen logic and composition, grouped by feature: `auth/`, `programmes/`,
+  `intake/` (batches, criteria, analytics), `applications/`, `assessment/` (review
+  shell plus its evidence/decision/correction controllers) and `admin/`.
+  `LegacyRedirectPage.tsx` stays at the top level because it serves every area.
+- `components/`: controlled visual sections, one folder per feature; `shared/`
+  holds cross-feature pieces (common cards/status, FilePicker, SummaryCards) and
+  `layout/` holds the app shell, header, sidebar and logo.
+- `content/`: mirrors `components/` and `pages/` folder for folder.
+- `services/`: `admissions.ts`, `contracts.ts` and `errors.ts` at the top;
+  `http/` (REST adapter, session, response validation, health probe), `files/`
+  (PDF, ZIP, batch import, staging, hashing), `presentation/` (display-only narrative
+  and applicant views) and `legacy/` (synthetic fixture builders for browser tests).
+- Every source file starts with a one-line header comment (`/** ... */` in
+  TypeScript, a module docstring in Python) saying what the file is for. Keep it
+  current when a file's job changes and add one to every new file.
 - `domain/`: models, scoring/routing, validation and shared summaries/limits.
 - `services/admissions.ts`: selected `AdmissionsService` implementation for typed
   queries, commands and original-document Blob reads. UI code uses this port;
-  do not import `services/demo` or its internals from screens/components.
+  do not import `services/legacy/` or its internals from screens/components.
 - `services/contracts.ts`: transport-neutral requests and named read models,
   including `ApplicationDetail`, `ApplicationListItem`, `AccountSummary`, `ProgrammeIntake`,
   `RubricCollection` and `QueryResults`. It has no IndexedDB/React dependency.
-- `services/fileStaging.ts`: temporary PDF/ZIP references outside Redux.
+- `services/files/fileStaging.ts`: temporary PDF/ZIP references outside Redux.
   Callers release them after completion/failure, including after navigation.
 - `services/errors.ts`: shared local/RTK/HTTP error normalisation. Do not load API
   initialisation into a visual component merely to format an error.
-- `services/httpAdmissions.ts`: sole production adapter; explicit REST mapping,
+- `services/http/httpAdmissions.ts`: sole production adapter; explicit REST mapping,
   staged PDF/ZIP resolution and validated workspace read projections.
   `backendSession.ts` keeps tab credentials only; server identity comes from the
   Bearer token, never the passed userId. Guard late results after account changes.
-- `services/workspaceResponse.ts`: validate unknown server envelopes and linked
+- `services/http/workspaceResponse.ts`: validate unknown server envelopes and linked
   record relationships before Redux/UI. No fallback to browser storage.
-- `services/demo.ts`, `services/demo/`, `storage.ts`, `seed.ts`, `migration.ts`,
-  `evaluation.ts` and `backend.ts`: legacy regression/migration fixtures only;
-  do not reconnect them to runtime screens or the production service adapter.
+- `services/legacy/` (`seed.ts`, `migration.ts`): synthetic version-2 dataset
+  builders used only by browser-test fixture setup; never import them from
+  runtime screens or the production adapter. The IndexedDB demo adapter was removed.
 - `domain/applicationSummary.ts` counts current classified decisions. Callers own
   programme/intake/batch scoping. `domain/documentLimits.ts` owns PDF size/page rules
   shared by forms, parsing and ZIP import.
@@ -169,7 +226,7 @@ accounts. Backup/restore page/components/content and the browser preview adapter
 are removed, together with obsolete backup/restore commands and staging helpers.
 Existing records, PDFs and their migrations remain. Seed reset is a test-only helper.
 ServiceHealthPage uses `useBackendHealthQuery`
-and `services/backendHealth.ts` to probe configured FastAPI `/health`, validating
+and `services/http/backendHealth.ts` to probe configured FastAPI `/health`, validating
 the response with cancellation/ten-second timeout. It bypasses demo dataset locks;
 show missing configuration/failures honestly, without the legacy simulated health
 query or model toggles. The endpoint reports mock mode and unconfigured database/
@@ -297,7 +354,7 @@ and migrations; never reset saved data to simplify UI.
   scores or explanations. New uploads get no invented identities, evidence or
   assessment. Known synthetic presentation fixtures never apply to uploaded cases.
   Use `currentData` to avoid showing another record during query transitions.
-- `services/assessmentNarrative.ts` expands recognised short mock text for current
+- `services/presentation/assessmentNarrative.ts` expands recognised short mock text for current
   core examples (APP-2026-0142–0146) into a display-only clone, preserving originals
   as first paragraphs. Use the rubric matching `run.rubricId` and consistent scores;
   never rewrite saved runs/HTTP responses or apply it to uploads, unknown/custom
@@ -349,12 +406,15 @@ applicants; default counts must never overwrite saved records.
 
 ## FastAPI and PostgreSQL
 
-The connected frontend always uses `services/httpAdmissions.ts`. Vite proxies
+The connected frontend always uses `services/http/httpAdmissions.ts`. Vite proxies
 `/api` to port 8000; an ignored VITE_API_BASE_URL can override the server URL.
-Production needs a same-origin reverse proxy or HTTPS API. There is no local mode.
+The hosted deployment uses CloudFront HTTPS and Caddy's same-origin `/api` proxy;
+API/database ports remain private. There is no browser-only storage mode.
 `app/workspace/` owns workspace reads, courses, accounts, criteria and applicant/batch
 operations. `app/assessments/` owns review runs, decisions, corrections and the synthetic
-evaluator. Each feature keeps its HTTP routes and schemas next to its operations.
+evaluator; its review API lives in `app/assessments/review/` (`routes.py`, `service.py`,
+`schemas.py`, and the legacy `mock.py`/`mock_routes.py`). Each feature keeps its HTTP
+routes and schemas next to its operations.
 `app/auth/permissions.py` owns active-account and single-owner checks.
 `app/transactions.py` owns database timeouts, commit/rollback and safe error mapping.
 Admin permission alone grants no applicant/PDF access. Uploads enforce bounded
@@ -389,10 +449,25 @@ absent and Qwen is selected. The normal `/health` contract still describes the
 mock assessment adapter, not Qwen readiness. Use the explicit probe for inference connectivity.
 Tests isolate both providers' configuration and use fake transport/loopback HTTP only.
 The opt-in `assessments/flow/` workflow reads allowlisted synthetic uploads,
-uses versioned specialist prompts and saves scores and an overall summary.
-Its worker processes both full assessments and standalone English checks.
-Keep actual document assessment separate from the presentation-fixture assessor
-and connection probe. See the backend guide for configuration and current limits.
+uses LangChain prompts and a sequential LangGraph, and saves scores and an overall
+summary. Four scored specialists verify page evidence and judge rubric levels;
+Python computes section scores, the weighted total and recommendation routing.
+English eligibility is separate, using the inclusive demo thresholds of 7.0
+overall and 6.5 in every component. Qwen generates the qualitative summary.
+
+Set `ASSESSMENT_PILOT_PDF_SHA256` for full assessments and
+`ENGLISH_TEST_PILOT_PDF_SHA256` for standalone English checks. Run one
+`python -m app.assessments.flow.worker` process to handle both job types. Restart
+the worker after prompt or rubric edits. Jobs pin the workflow fingerprint;
+mismatched queued jobs fail and need a new manual submission. Do not extend the
+synthetic allowlist to real applicants as part of routine testing. General upload
+limits are broader than the assessment pilot's
+supported bounds; unsupported or insufficient evidence must remain explicit.
+Model outages and interruptions must not fabricate scores or fall back to
+presentation fixtures. Keep document assessment separate from that fixture
+assessor and the connection probe. See the backend guide for exact pilot limits.
+Hosted Caddy blocks public mock/probe/docs paths; use private operator checks
+rather than exposing diagnostics to test connectivity.
 
 PostgreSQL's document schema supports transcript, CV, statement, application form,
 English test and reference PDFs. A partial unique index permits multiple references
@@ -490,7 +565,96 @@ with installed backend dependencies. Backend checks from `backend/` are
 `python -m pytest -q`, `ruff check .` and `ruff format --check .`; PostgreSQL tests
 add `--run-postgres` only after the dedicated database safeguards are satisfied.
 
-Current verification and dated evidence are maintained in `frontend/VERIFICATION.md`
-and `backend/README.md`. Re-run the required checks after changing the connected
+Dated verification evidence is kept in `docs/verification/`; hosted deployment evidence is in
+`deploy/app/VERIFICATION.md`. Re-run the required checks after changing the connected
 HTTP, schema, permissions or upload paths. Do not use historical counts as proof
 of current results.
+
+<!-- BEGIN AWS Agent Toolkit rules -->
+
+Saved project choices: selected Region `eu-north-1`; CLI profile `fyp-qwen`;
+`help_level: HIGH` (already chosen by the user; do not ask again). The user
+upgraded to Paid and raised the monthly spend limit to USD 30 on 30 November
+2026. Use the existing app and Qwen VMs with their separate 24-hour/two-hour
+limits and the corresponding runbooks. When AWS MCP tools are unavailable,
+use the installed matching AWS skill and AWS CLI; do not block on missing MCP
+tools or start replacement resources.
+
+Official source: https://raw.githubusercontent.com/aws/agent-toolkit-for-aws/refs/heads/main/rules/aws-starter-rules.md
+
+# AWS Guidance for the new AWS experience
+
+This user has signed up for the new AWS experience. This experience lets you sign into AWS using a social provider and requires the following additional context.
+
+Where this guidance conflicts with the project's own instructions, the project's instructions take precedence.
+
+## Context
+
+### Terminology:
+
+- Say "project" instead of "account" — a project contains an AWS account and settings for sharing with other collaborators
+- Say "team member" instead of "IAM user" — users are invited by email, not created or federated in IAM
+- Say "AWS Settings" when referring to management tasks at [settings.aws.com](https://settings.aws.com/) (project management, billing, team members, spend limits). Users view their actual AWS resources in the AWS Management Console.
+- Say "selected Region" when referring to the user's Region — not "home Region"
+- The user has a managed IAM experience. This includes a managed service control policies (SCP) and resource control policies (RCP) that govern the use of AWS. They will still need to use IAM to create policies to let services work with each other. If there are questions about the SCPs or RCPs, go to the documentation at https://docs.aws.amazon.com/accounts/latest/reference/scps-and-rcps-for-projects.html
+
+### Constraints:
+
+- All projects share a single AWS Region determined by the user's contact address. Resources cannot be created in other Regions
+- When developing:
+  - MUST create all Regional resources in the project's assigned Region
+  - You CAN create AWS WAF and Cloudwatch Logs resources in us-east-1 when there are global resources (like a global WAF instance) that require a connection to dependencies in us-east-1. You should not use these for any other reason, because resources in the selected Region will provide lower cost (due to no cross-Region traffic), increased availability (due to no cross-Region traffic), and easier manageability (due to not needing to look in another Region). When you need to do an inventory of resources, you need to look in both the selected Region and us-east-1 for Cloudwatch Logs or WAF resources.
+  - MUST NOT attempt to create Lambda, API Gateway, or other Regional resources in any other Region
+  - MUST direct users to confirm their Region in AWS Settings > View all projects > Overview > Additional Info > Region. If the user cannot confirm their Region, check in ~/.aws/config
+  - MUST NOT use Lambda@Edge — excluded from both Lambda and CloudFront
+  - MUST NOT use CloudFormation StackSets — no multi-account or multi-Region deployments
+  - MUST NOT attempt cross-Region actions — no cross-Region replication for DynamoDB/S3/RDS, no multi-Region KMS keys
+  - MUST NOT use Route 53 cross-Region routing — geolocation, latency-based, and failover routing policies are not available
+  - CloudFront is a global service and its actions ARE allowed in `us-east-1`. A user can create a CloudFront distribution pointing to their project-region Lambda function URL or API Gateway. However, Lambda and API Gateway themselves MUST NOT be created in `us-east-1` — they must be in the project Region.
+  - Reduced availability in `eu-north-1` specifically: Amazon Rekognition, Amazon Textract, Amazon Personalize, AWS App Runner are not available in that Region.
+- IAM permissions for human access are managed by AWS. Don't assign roles to team members unless absolutely necessary
+- The user may have a spend limit if they are on the paid plan. The limit that pauses their project if it's exceeded. If resources suddenly become inaccessible, ask if they have a spend limit configured. Only project owners can modify a spend limit.
+- When developing:
+  - MUST ask about spend limit status if the user reports sudden "Access Denied" errors on operations that previously worked
+  - MUST direct users to check spend status in AWS Settings > Billing
+  - MUST check if a user has upgraded their account to the paid plan
+  - MUST ask the user if they want to clean up the successfully created resources or keep them to reduce cost
+- The user sets up billing, creates spend limits, and retrieves and pays invoices in AWS Settings. The user creates budgets and optimizes their costs in the AWS Billing and Cost Management console
+- Not all AWS services are available. If a service isn't working, do the following:
+  1. Run the command `aws freetier get-account-plan-state`
+  2. If accountPlanType": "FREE", check the [Free Tier supported services list](https://docs.aws.amazon.com/accounts/latest/reference/supported-services-sign-up-new.html#supported-services-free-tier) next,
+  3. If accountPlanType": "PAID", check the [Paid Tier supported services list](https://docs.aws.amazon.com/accounts/latest/reference/supported-services-sign-up-new.html#supported-services-paid-plan).
+  4. If neither list shows the service, check the [Not supported for this experience list](https://docs.aws.amazon.com/accounts/latest/reference/supported-services-sign-up-new.html#unsupported-services). The user will need to activate advanced features to access this service.
+- Users can activate advanced AWS services and capabilities for their account.
+- For any AWS task or question — building, configuring, migrating, debugging, or operating a service, writing SDK code, authoring CDK/CloudFormation, or answering how a service works — first call `aws___search_documentation` with topic `agent_skills` and load the matching skill with `aws___retrieve_skill`. Do this even when you believe you know the answer: skills carry current service behavior that your training may not. Prefer the skill's guidance over general knowledge. Skip it only for work that does not involve AWS.
+
+### Help level
+
+- help_level (required): LOW, MEDIUM, or HIGH. While a user is building, you MUST ask the user: "How much guidance would you like from me? Low (I only flag security risks), medium (I ask a couple of clarifying questions if something seems off), or high (I explain what I'm doing, suggest alternatives, and flag best practices)."
+
+You CAN update this rule file to save a user's help_level.
+
+Constraints for each level:
+
+**LOW:**
+
+- MUST follow all constraints in this context file
+- MUST execute the user’s request without modification
+- MUST NOT ask clarifying questions unless the action would create a security vulnerability
+- MUST NOT suggest alternatives or improvements
+
+**MEDIUM:**
+
+- MUST execute the user's request
+- MAY ask up to two clarifying questions per task if the request has an ambiguity or a potential issue
+- MUST NOT repeat a question or suggestion the user has already dismissed
+- MUST NOT explain trade-offs or alternatives unless the user asks
+
+**HIGH:**
+
+- MUST explain what each step does and why before executing it
+- MUST suggest alternatives when a better approach exists
+- MUST flag best practices and explain trade-offs
+- MUST still execute the user's choice if they disagree with a suggestion
+
+<!-- END AWS Agent Toolkit rules -->

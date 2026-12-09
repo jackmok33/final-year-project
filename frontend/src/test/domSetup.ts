@@ -1,3 +1,4 @@
+/** Vitest DOM setup: jest-dom matchers, cleanup and browser API stubs. */
 import '@testing-library/jest-dom/vitest'
 import { cleanup } from '@testing-library/react'
 import { afterEach, vi } from 'vitest'

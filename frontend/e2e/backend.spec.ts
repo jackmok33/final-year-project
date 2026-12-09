@@ -1,3 +1,4 @@
+/** Playwright tests against FastAPI + PostgreSQL: full assessment, English test and service health. */
 import {
   resetBackend,
   accountToken,

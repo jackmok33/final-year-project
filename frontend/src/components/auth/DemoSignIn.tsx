@@ -3,7 +3,7 @@ import EyeOutlined from '@ant-design/icons/EyeOutlined'
 import EyeInvisibleOutlined from '@ant-design/icons/EyeInvisibleOutlined'
 import { Box, Button, InputAdornment, Link, Stack, TextField, Typography } from '@mui/material'
 import IconButton from '../../mantis/components/IconButton'
-import { ErrorNotice, Loading } from '../common'
+import { ErrorNotice, Loading } from '../shared/common'
 import { useContent } from '../../hooks/useContent'
 
 export function DemoSignIn({

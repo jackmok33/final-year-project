@@ -1,5 +1,6 @@
+/** Tests for rules.ts. */
 import { describe, expect, it } from 'vitest'
-import { baseRubric } from '../services/seed'
+import { baseRubric } from '../services/legacy/seed'
 import { aggregate, csvCell, validateRubric } from './rules'
 import type { SectionScore } from './types'
 const sections = (values: (number | null)[]): SectionScore[] =>

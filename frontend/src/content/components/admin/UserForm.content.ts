@@ -1,3 +1,4 @@
+/** Display copy and accessibility labels for the UserForm component. */
 export const userFormContent = {
   createAccount: 'Create account',
   name: 'Name',

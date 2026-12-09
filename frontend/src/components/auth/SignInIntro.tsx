@@ -1,6 +1,7 @@
+/** Product title and intro text above the sign-in form. */
 import { useContent } from '../../hooks/useContent'
 import { Stack, Typography } from '@mui/material'
-import { UclLogo } from '../UclLogo'
+import { UclLogo } from '../layout/UclLogo'
 
 export function SignInIntro() {
   const content = useContent('signInIntro')

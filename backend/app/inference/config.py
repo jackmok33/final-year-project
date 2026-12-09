@@ -28,6 +28,7 @@ class InferenceSettings:
     model: str = "admissions-qwen"
     timeout_seconds: float = 90
     provider: Provider = "qwen"
+    judgement_thinking: bool = False
 
 
 @dataclass(frozen=True)
@@ -53,6 +54,9 @@ def load_inference_config() -> InferenceConfig:
     if enabled not in {"true", "false"}:
         raise InferenceConfigurationError(f"{flag} must be true or false.")
     prefix = "QWEN" if provider == "qwen" else "OPENAI"
+    thinking = get("QWEN_JUDGEMENT_THINKING", "false").lower() if provider == "qwen" else "false"
+    if thinking not in {"true", "false"}:
+        raise InferenceConfigurationError("QWEN_JUDGEMENT_THINKING must be true or false.")
     base_url = get("QWEN_BASE_URL") if provider == "qwen" else OPENAI_BASE_URL
     key = get(f"{prefix}_API_KEY")
     key_file = get(f"{prefix}_API_KEY_FILE")
@@ -114,6 +118,8 @@ def load_inference_config() -> InferenceConfig:
             f"{prefix}_TIMEOUT_SECONDS must be between 1 and 180."
         ) from None
     return InferenceConfig(
-        connection=InferenceSettings(base_url.rstrip("/"), key, model, timeout, provider),
+        connection=InferenceSettings(
+            base_url.rstrip("/"), key, model, timeout, provider, thinking == "true"
+        ),
         probe_enabled=enabled == "true",
     )

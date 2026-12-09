@@ -1,3 +1,5 @@
+"""Tests for the bounded chat-completions client: requests, limits and error handling."""
+
 import base64
 import json
 import struct
@@ -256,6 +258,8 @@ async def test_json_mode_preserves_finite_numbers():
         {"prompt": "Test", "system_prompt": ""},
         {"prompt": "Test", "max_tokens": 513},
         {"prompt": "Test", "max_tokens": True},
+        {"prompt": "Test", "json_schema": {"type": "object"}},
+        {"prompt": "Test", "json_output": True, "json_schema": {}},
         {"prompt": "Test", "image_png": b"not-an-image"},
         {"prompt": "Test", "image_png": b"x" * (inference.MAX_IMAGE_BYTES + 1)},
         {
@@ -322,3 +326,20 @@ async def test_only_openai_aliases_can_resolve_to_dated_snapshots(
             with pytest.raises(InferenceError) as error:
                 await client.generate("Test")
             assert error.value.code == "INFERENCE_INVALID_RESPONSE"
+
+
+@pytest.mark.anyio
+async def test_json_schema_constrains_decoding_and_the_reply_is_still_parsed():
+    schema = {"type": "object", "properties": {"ok": {"type": "boolean"}}, "required": ["ok"]}
+
+    def respond(request):
+        payload = json.loads(request.content)
+        assert payload["response_format"] == {
+            "type": "json_schema",
+            "json_schema": {"name": "response", "schema": schema},
+        }
+        return httpx.Response(200, json=completion('{"ok":true}'))
+
+    async with InferenceClient(SETTINGS, transport=httpx.MockTransport(respond)) as client:
+        result = await client.generate("Return JSON", json_output=True, json_schema=schema)
+    assert result.data == {"ok": True}

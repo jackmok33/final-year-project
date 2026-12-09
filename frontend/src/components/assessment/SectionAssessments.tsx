@@ -1,3 +1,4 @@
+/** Score breakdown tab: per-section scores and justifications. */
 import { Accordion, AccordionDetails, AccordionSummary, Stack, Typography } from '@mui/material'
 import { sectionKeys, type AssessmentRun } from '../../domain/types'
 import { useContent } from '../../hooks/useContent'

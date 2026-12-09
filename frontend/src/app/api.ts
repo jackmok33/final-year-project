@@ -1,8 +1,9 @@
+/** RTK Query API: every query/mutation endpoint, routed through the AdmissionsService port. */
 import { createApi, type BaseQueryFn } from '@reduxjs/toolkit/query/react'
 import type { Command, CommandResult, Query, QueryResults } from '../services/contracts'
 import { admissionsService } from '../services/admissions'
 import { errorMessage } from '../services/errors'
-import { probeBackendHealth, type BackendHealthReport } from '../services/backendHealth'
+import { probeBackendHealth, type BackendHealthReport } from '../services/http/backendHealth'
 
 export interface ApiError {
   status: string

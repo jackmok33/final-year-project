@@ -1,3 +1,4 @@
+/** Display copy and accessibility labels for the NewApplicationForm component. */
 import { textValue, type ContentValue } from '../../formatText'
 
 export const newApplicationFormContent = {

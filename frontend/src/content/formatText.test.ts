@@ -1,3 +1,4 @@
+/** Tests for formatText.ts. */
 import { describe, expect, it } from 'vitest'
 import { textValue } from './formatText'
 

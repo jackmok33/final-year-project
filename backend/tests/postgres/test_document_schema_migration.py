@@ -1,3 +1,5 @@
+"""PostgreSQL tests that the document-category migration preserves rows both ways."""
+
 import pytest
 from alembic.script import ScriptDirectory
 from sqlalchemy import inspect, text

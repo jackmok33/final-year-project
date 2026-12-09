@@ -19,13 +19,13 @@ def test_moving_assets_preserves_versions_and_every_active_asset_is_fingerprinte
     assert config.workflow_fingerprint() == original
 
     active = [
-        *(f"{key}/{key}-v1.md" for key in SECTION_KEYS),
+        *(f"{key}/{key}-v2.md" for key in SECTION_KEYS),
         *(f"{key}/rubric-v1.json" for key in SECTION_KEYS),
         "english_test/ielts-academic-v1.md",
         "shared/rubric-context-v1.json",
-        "shared/prompts/extract-v1.md",
-        "shared/prompts/judge-v1.md",
-        "flow/summary-v1.md",
+        "shared/prompts/extract-v2.md",
+        "shared/prompts/judge-v2.md",
+        "flow/summary-v2.md",
     ]
     for name in active:
         path = root / name
@@ -43,4 +43,15 @@ def test_moving_assets_preserves_versions_and_every_active_asset_is_fingerprinte
         assert config.workflow_fingerprint() != original, name
         path.write_text(contents)
 
+    assert config.workflow_fingerprint() == original
+
+
+def test_inactive_prompt_files_do_not_change_the_fingerprint(tmp_path, monkeypatch):
+    original = config.workflow_fingerprint()
+    root = tmp_path / "assessments"
+    shutil.copytree(rubrics.ASSESSMENTS_ROOT, root, ignore=shutil.ignore_patterns("__pycache__"))
+    monkeypatch.setattr(rubrics, "ASSESSMENTS_ROOT", root)
+    monkeypatch.setattr(config, "__file__", str(root / "flow/config.py"))
+    (root / "shared/prompts/judge-v1.md").write_text("Retired instructions.\n")
+    (root / "cv/cv-v1.md").write_text("Retired instructions.\n")
     assert config.workflow_fingerprint() == original

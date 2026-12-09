@@ -8,7 +8,7 @@ from pathlib import Path
 
 from sqlalchemy import func, select
 
-from app.assessments.mock import FIXTURES
+from app.assessments.review.mock import FIXTURES
 from app.db import create_db_engine, session_factory
 from app.documents.pdf_validation import validate_filename, validate_pdf
 from app.models import Application, AuditEvent, Document, Programme, StoredRubric, UploadBatch, User

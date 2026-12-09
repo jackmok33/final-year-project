@@ -1,3 +1,5 @@
+"""Tests for the five-agent assessment flow, Python scoring and recommendation routing."""
+
 import json
 from dataclasses import replace
 
@@ -50,7 +52,8 @@ async def test_agents_receive_separate_sources_and_keep_other_results_after_an_o
 
     async with InferenceClient(SETTINGS, transport=httpx.MockTransport(transport)) as client:
         result = await AssessmentWorkflow(client).evaluate(sources(), CRITERIA)
-    assert routed == ["academic", "academic", "cv", "statement", "references"]
+    # Specialists run in parallel, so only the routing, not the order, is fixed.
+    assert sorted(routed) == ["academic", "academic", "cv", "references", "statement"]
     assert all(section["score"] == 66.67 for section in result["sections"])
     assert result["overall"] == 66.67
     assert result["englishEligibility"]["outcome"] == (
@@ -59,7 +62,7 @@ async def test_agents_receive_separate_sources_and_keep_other_results_after_an_o
 
 
 @pytest.mark.anyio
-async def test_five_agents_produce_evidence_scores_and_summary_in_sequence():
+async def test_five_agents_produce_evidence_scores_and_summary():
     calls = []
 
     def transport(request):

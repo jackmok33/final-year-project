@@ -1,3 +1,4 @@
+/** useIsMounted(): guards state updates and navigation after an await. */
 import { useCallback, useEffect, useRef } from 'react'
 
 /** Let an async handler finish its work without updating a screen that has been left. */

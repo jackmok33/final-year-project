@@ -1,3 +1,4 @@
+/** App MUI theme composed from the Mantis theme factories, plus shell dimensions. */
 import { createTheme, type Theme } from '@mui/material/styles'
 import { deepmerge } from '@mui/utils'
 import buildPalette from '../mantis/theme/palette'

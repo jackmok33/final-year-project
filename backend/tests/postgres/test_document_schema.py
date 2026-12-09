@@ -1,3 +1,5 @@
+"""PostgreSQL tests for the six document categories and repeatable references."""
+
 import pytest
 from sqlalchemy import delete, inspect, select
 from sqlalchemy.exc import IntegrityError

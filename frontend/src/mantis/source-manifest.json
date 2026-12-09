@@ -340,8 +340,8 @@
       "source": "full-version/src/views/tables/mui-table/basic.tsx",
       "sourceSha256": "7dcefd7e2176b9d5d90b3da5eff17bce613a83c13314da50a45a6a92a2bc161f",
       "localFiles": [
-        "pages/ApplicationsPage.tsx",
-        "pages/UploadBatchesPage.tsx",
+        "pages/applications/ApplicationsPage.tsx",
+        "pages/intake/UploadBatchesPage.tsx",
         "components/admin/AccountsTable.tsx",
         "components/applications/ApplicationTable.tsx",
         "components/batches/BatchList.tsx"

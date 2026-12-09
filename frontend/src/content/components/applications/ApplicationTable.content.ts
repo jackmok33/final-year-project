@@ -1,3 +1,4 @@
+/** Display copy and accessibility labels for the ApplicationTable component. */
 import { domainLabelsContent } from '../../domain/types.content'
 import { workspaceLabels } from '../../domain/workspace.content'
 export const applicationTableContent = {

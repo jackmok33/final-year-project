@@ -1,3 +1,4 @@
+/** Vite and Vitest config: aliases, /api proxy, cache location and coverage thresholds. */
 import { defineConfig } from 'vitest/config'
 import react from '@vitejs/plugin-react'
 import { brandingContent } from './src/content/branding.content.ts'
@@ -60,7 +61,6 @@ export default defineConfig(({ mode }) => ({
     // so lazy-route waits and user typing complete reliably on local machines.
     maxWorkers: 2,
     env: { VITE_API_BASE_URL: '' },
-    setupFiles: ['src/test/setup.ts'],
     include: ['src/**/*.test.{ts,tsx}'],
     coverage: {
       provider: 'v8',

@@ -1,9 +1,10 @@
+/** Controlled form for correcting an extracted fact with a reason and source. */
 import FormActions from '../../mantis/components/FormActions'
 import { useId } from 'react'
 import { useContent } from '../../hooks/useContent'
 import { InputLabel, Alert, Box, Button, Stack, TextField } from '@mui/material'
 import { type AssessmentRun, type DocumentRecord } from '../../domain/types'
-import { ErrorNotice } from '../common'
+import { ErrorNotice } from '../shared/common'
 
 export function CorrectionForm({
   run,

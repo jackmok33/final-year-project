@@ -1,3 +1,4 @@
+/** Display copy and accessibility labels for the PdfViewer component. */
 import type { ContentValue } from '../../formatText'
 
 export const pdfViewerContent = {

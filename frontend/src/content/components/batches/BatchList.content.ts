@@ -1,3 +1,4 @@
+/** Display copy and accessibility labels for the BatchList component. */
 import { workspaceLabels } from '../../domain/workspace.content'
 export const batchListContent = {
   empty: 'No batches yet. Upload a ZIP to add applicants to this intake.',

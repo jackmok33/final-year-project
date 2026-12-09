@@ -5,6 +5,13 @@ business records and original PDFs. Per-account Bearer tokens establish server
 identity; active tutor ownership protects applications, evidence and decisions.
 The browser retains only tab credentials and interface preferences.
 
+For the separate AWS app VM, production containers, private Qwen tunnel,
+operator commands and cost checkpoint, see the
+[hosted demo runbook](../deploy/app/RUNBOOK.md). Its local acceptance suite uses
+an isolated PostgreSQL volume and a fake model. The deployed AWS workflow and
+independent app/GPU shutdown limits have separate dated evidence in the
+[deployment verification guide](../deploy/app/VERIFICATION.md).
+
 The database stores immutable criteria, batches, accounts, applications and review
 history alongside PDF `bytea`. Synthetic examples can be re-evaluated. The
 opt-in full assessment pilot reads approved synthetic PDFs through academic,
@@ -16,6 +23,43 @@ The live inference probe passed for text, JSON and a synthetic image against Qwe
 on AWS via the private SSH tunnel. The
 [inference configuration](#inference-client-and-provider-switch) describes the
 local endpoint and API key settings.
+
+## Where to find the code
+
+```text
+app/
+  main.py          FastAPI wiring, lifespan, CORS and error responses
+  auth/            Token loading and database permission checks
+  workspace/       Accounts, programmes, criteria, applications, batches and snapshot
+  documents/       Original PDF endpoints, storage and isolated validation
+  assessments/     AI specialists, flow/jobs/worker, and review/ (runs, decisions, corrections)
+  inference/       Model client, configuration and synthetic connection probe
+  models/          SQLAlchemy tables and relationships
+  dependencies.py  Bearer identity and lazy PostgreSQL sessions for HTTP routes
+  transactions.py Shared transaction boundaries, timeouts and safe database errors
+  api.py           Shared validation types and API errors
+  audit.py         Write audit entries in the caller's transaction
+  db.py            Database configuration, engine and ORM base
+  seed.py          Explicit empty-dataset demo bootstrap
+  import_browser.py  Explicit migration from a browser test-data export
+alembic/           Versioned schema migrations
+tests/             API/configuration tests and opt-in PostgreSQL integration tests
+```
+
+Start with the feature's `routes.py` and follow its call to the operation. For
+example, `workspace/routes.py` hands applicant uploads to `workspace/uploads.py`
+for multipart validation and to `workspace/applications.py` for the atomic save.
+`assessments/review/routes.py` sends decisions to `assessments/review/service.py`, which
+checks ownership and the current run before saving. The route modules load database
+operations on demand so FastAPI can start and serve diagnostics without PostgreSQL.
+
+Put assessment orchestration in `assessments/`. The model endpoint client
+belongs in `inference/` and original PDF handling belongs in `documents/`.
+The [assessment code map](app/assessments/README.md) lists the agent, shared and
+orchestration folders. Each specialist owns its active prompt and rubric.
+`assessments/flow/` owns the full graph and durable jobs; `assessments/shared/`
+owns common contracts, extraction, evidence validation and section scoring.
+The separate fixture evaluator remains available when the full pilot is disabled.
 
 ## Start
 
@@ -343,8 +387,10 @@ and a whole-request deadline bound waits. Context-length errors come from the
 selected provider; these client limits do not prove every request fits Qwen's
 8,192-token context. Qwen HTTP is restricted to a loopback tunnel; other hosts
 require verified HTTPS. OpenAI uses its fixed official HTTPS endpoint.
-Redirects and environment proxies are disabled. No generation request is retried
-automatically because a timed-out request might already have used GPU time.
+Redirects and environment proxies are disabled. The client never retries a
+generation request because a timed-out request might already have used GPU time.
+The assessment specialists retry only busy or unreachable responses (twice, after
+two and five seconds), never timeouts.
 Raw upstream errors, request bodies and credentials are not logged or returned.
 Truncated, empty, wrong-model or invalid-JSON results fail rather than falling back.
 
@@ -370,43 +416,6 @@ References: [vLLM chat API](https://docs.vllm.ai/en/latest/serving/online_servin
 [HTTPX async clients](https://www.python-httpx.org/async/),
 [HTTPX timeout semantics](https://www.python-httpx.org/advanced/timeouts/) and
 [FastAPI lifespan](https://fastapi.tiangolo.com/advanced/events/).
-
-## Where to find the code
-
-```text
-app/
-  main.py          FastAPI wiring, lifespan, CORS and error responses
-  auth/            Token loading and database permission checks
-  workspace/       Accounts, programmes, criteria, applications, batches and snapshot
-  documents/       Original PDF endpoints, storage and isolated validation
-  assessments/     Synthetic evaluator, persisted runs, decisions and corrections
-  inference/       Model client, configuration and synthetic connection probe
-  models/          SQLAlchemy tables and relationships
-  dependencies.py  Bearer identity and lazy PostgreSQL sessions for HTTP routes
-  transactions.py Shared transaction boundaries, timeouts and safe database errors
-  api.py           Shared validation types and API errors
-  audit.py         Write audit entries in the caller's transaction
-  db.py            Database configuration, engine and ORM base
-  seed.py          Explicit empty-dataset demo bootstrap
-  import_browser.py  Explicit migration from a browser test-data export
-alembic/           Versioned schema migrations
-tests/             API/configuration tests and opt-in PostgreSQL integration tests
-```
-
-Start with the feature's `routes.py` and follow its call to the operation. For
-example, `workspace/routes.py` hands applicant uploads to `workspace/uploads.py`
-for multipart validation and to `workspace/applications.py` for the atomic save.
-`assessments/review_routes.py` sends decisions to `assessments/review.py`, which
-checks ownership and the current run before saving. The route modules load database
-operations on demand so FastAPI can start and serve diagnostics without PostgreSQL.
-
-Put assessment orchestration in `assessments/`. The model endpoint client
-belongs in `inference/` and original PDF handling belongs in `documents/`.
-The [assessment code map](app/assessments/README.md) lists the agent, shared and
-orchestration folders. Each specialist owns its active prompt and rubric.
-`assessments/flow/` owns the full graph and durable jobs; `assessments/shared/`
-owns common contracts, extraction, evidence validation and section scoring.
-The separate fixture evaluator remains available when the full pilot is disabled.
 
 ## English-test pilot
 
@@ -441,30 +450,45 @@ synthetic upload through Qwen from `frontend/`:
 UCL_ENGLISH_TEST_LIVE=true npm run test:e2e:backend -- -g 'English test check'
 ```
 
-On 21 November 2026 the live test passed against the Stockholm Qwen endpoint.
-The synthetic report returned 7.0 overall with 7.5 listening, 7.0 reading,
-6.5 writing and 7.0 speaking. The saved result was **Meets requirement** under
-the demo rule. The browser reopened the result after refresh and reached the
-original page through its source link.
-
 ## Full assessment workflow
 
-`app/assessments/flow/orchestrator.py` runs academic, CV, statement, references,
-English, scoring and summary nodes sequentially. Each specialist receives its
+The academic node also has an opt-in image-based path:
+`ASSESSMENT_ACADEMIC_IMAGES=true` uses PDFium page images without PDF text
+extraction or quote-substring checks. It saves typed academic facts, page/region
+references and completion review notes, with crop retries for unreadable pages.
+The other agents are unchanged. Keep the setting consistent between API and
+worker and restart both after changing it; queued jobs pin the selected mode.
+See the [academic image pilot guide](app/assessments/README.md#academic-page-image-pilot)
+for the academic-only live preview and the limits of visual evidence validation.
+
+`app/assessments/flow/orchestrator.py` runs the academic, CV, statement,
+references and English nodes in parallel, then the scoring and summary nodes.
+Each specialist receives its
 relevant source pages and its own versioned LangChain prompt. Academic also
 reads the application form when present. All references are routed to the
 reference specialist. Model calls use the existing private Qwen client.
 
 The four scored specialists read page text and rendered PNGs, verify quoted
-evidence and assess their three demo rubric criteria. They then judge the full
-bounded section text with the verified sources. Python converts levels into
+evidence and assess their three demo rubric criteria. Extraction runs once per
+page. A quote that does not match its page after Unicode and whitespace
+normalisation is excluded and counted in the section's uncertainty note; the
+section needs review only when no quote survives. The judge sees each verified
+quote with up to 300 characters of surrounding page text, not the full pages.
+Requests use vLLM structured output (`json_schema`) that limits criteria and
+evidence IDs to valid values, and Pydantic still validates each reply. A rejected
+reply gets one repair request that states the problem; a second rejection
+becomes a review state. Absent evidence is level 0 and needs no citation; every
+positive level needs a verified evidence ID. Python converts levels into
 section scores, applies the saved course weights and evaluates its thresholds.
 English eligibility is separate. Missing required evidence makes the total
 unavailable and routes the application to review. The summary model sees the
-validated findings. Python appends the computed score and applicable rule.
+validated findings. Python appends the computed score and applicable rule. A
+summary that fails validation adds a non-critical flag and does not change the
+score-based recommendation.
 
 Each scored agent's demo criteria live in its own `rubric-v1.json`, alongside
-`academic-v1.md`, `cv-v1.md`, `statement-v1.md` or `references-v1.md`. Rubric levels
+`academic-v2.md`, `cv-v2.md`, `statement-v2.md` or `references-v2.md`. Version 2
+prompts (5 December 2026) replaced version 1; commit `b547f53` holds version 1. Rubric levels
 are explicitly numbered from zero through three. Shared capabilities and the
 bundle version live in `shared/rubric-context-v1.json`. Judgements use bounded
 explanations and verified source IDs. The stored programme name supplies course
@@ -502,9 +526,10 @@ job instead of a completed assessment. On SIGTERM, the worker cancels the curren
 assessment, records the interruption and closes its resources while PostgreSQL
 remains available. Abrupt termination still relies on lease expiry for recovery.
 
-This pilot supports up to twelve pages and 9,000 extracted characters per
-specialist. Pages without embedded text and sources exceeding the bounds
-receive explicit review states. General PDF upload limits still apply.
+This pilot supports up to twelve pages per document, sixteen pages per
+specialist and 8,000 extracted characters per page. Pages without embedded text
+are skipped and noted; a section with no such page, or a page over the text
+bound, receives an explicit review state. General PDF upload limits still apply.
 
 For a preview with simulated model responses:
 
@@ -531,45 +556,6 @@ UCL_FULL_ASSESSMENT_TEST=true UCL_FULL_ASSESSMENT_LIVE=true npm run test:e2e:bac
 
 Both modes save `assessment-response.json` in the browser test's output folder.
 The live test checks the returned scores against the saved course weights.
-
-Verified on 25 November 2026 with all 391 backend tests, including the complete
-PostgreSQL suite and targeted extraction and scoring checks. All 948 frontend
-unit tests and 26 simulated-model browser workflows passed. Both the direct
-preview and connected tutor workflow also passed against Qwen3.5-9B FP8 on the
-existing AWS instance. The direct run
-made eleven model calls in 74.15 seconds after model startup. The live browser
-workflow uploaded six PDFs, queued the worker, saved all four section scores and
-the overall summary, refreshed the result and opened the original English page.
-An independent database check verified all seven returned section quotes against
-the stored PDF pages, source hashes, workflow version, English bands and score
-arithmetic. See the [saved synthetic response and verification report](validation/2026-11-25-qwen-full-assessment.json).
-
-The live test exposed overlong model explanations and ambiguous rubric numbering;
-the prompt now states the schema limit and every level has an explicit number.
-Synthetic PDF lines are wrapped within the page bounds. These results establish
-functional integration on simple synthetic documents. Held-out assessment quality,
-scoring consistency and supervisor-approved rubrics remain to be evaluated.
-
-The agent-folder refactor on the same date preserved all eleven model request
-bodies, the complete fake-model result and the existing workflow fingerprint.
-All 256 non-database tests and 136 PostgreSQL tests passed, including source
-isolation, original CV page citations and active-asset versioning. The connected
-full-assessment and standalone English browser workflows also passed with a fake
-model and a disposable database. Ruff and whitespace checks passed. This refactor
-used local verification; the live Qwen result above remains the earlier run with
-the same prompt, rubric and request contents.
-
-## Earlier English and CV pilot
-
-The extraction-only two-agent workflow and its developer preview have been
-retired in favour of the full assessment workflow above. There is one active
-CV path, using `cv/cv-v1.md`, `cv/rubric-v1.json` and the shared specialist engine.
-
-On 22 November 2026 the earlier live preview finished in 13.7 seconds after
-Qwen was ready. All five IELTS bands matched and the result was Meets
-requirement. The CV specialist returned verified project and work-experience
-quotes from the two source pages. That result used `cv-evidence-v1`; it is a
-historical result, separate from the full-flow validation on 25 November.
 
 ## PostgreSQL: start, migrate and seed
 
@@ -759,67 +745,6 @@ Set distinct DATABASE_URL and TEST_DATABASE_URL values before either browser sui
 the latter must end in `_test`. Their CLI setup refuses development URLs before
 resetting/migrating the test database. Never run database suites concurrently.
 
-Verified on 5 December 2026 for worker and upload safeguards: **405 Python tests
-passed**, including all opt-in PostgreSQL tests in a disposable PostgreSQL 18.6
-container. Tests cover SIGTERM cleanup, interrupted-job persistence, unavailable
-Qwen preflight, inclusive upload deadlines, spool-file cleanup, invalid server
-configuration and non-destructive seeding. Ruff lint/format and whitespace checks
-passed. Model responses were fake; no live inference or development database
-changes were needed.
-
-Verified on 17 November 2026 for the document API: **330 Python tests passed**
-against the exact staged code, including all opt-in PostgreSQL integration tests
-in a disposable PostgreSQL 18.6 container. Coverage includes real upload/list/
-download round trips, all six categories, hashed-token identity, active tutor and
-ownership checks, immediate role/ownership changes, invalid/encrypted PDFs,
-streamed size limits, commit rollback, concurrent page/uniqueness enforcement,
-metadata-only reads, startup isolation and resource cleanup. All three existing
-FastAPI browser workflows and Ruff lint/format/whitespace checks passed. No model
-calls were made; development data and browser persistence were preserved.
-
-Verified on 17 November 2026 for the document schema: **254 Python tests passed**,
-including **80 PostgreSQL integration tests**, using a disposable PostgreSQL 18.6
-container and a dedicated test database. Checks cover all six document types,
-singleton uniqueness, multiple references, binary round trips, reference deletion
-cascades, full/partial indexes and schema/model parity. Legacy rows survive
-downgrade/upgrade unchanged; downgrades with new document categories fail without
-changing rows or the schema. Ruff lint/format and whitespace checks passed.
-Development data and browser storage were not modified; upload/download endpoints
-and frontend database integration remain unimplemented.
-
-Verified on 16 November 2026 for the provider switch: **174 Python tests passed**,
-with **57 opt-in PostgreSQL tests skipped**. The suite covers both request formats,
-separate keys and configuration, provider-identifying probe responses, OpenAI
-snapshot aliases, exhausted-credit/spend-limit errors and absence of automatic
-provider fallback. All model responses came from fake transports or the loopback
-fake server; **no paid OpenAI API calls were made**. Ruff lint/format and whitespace
-checks and all three existing FastAPI browser workflows passed. Actual OpenAI
-responses still require a funded API account. The later AWS pilot verified Qwen
-through the FastAPI probe.
-
-Verified on 13 November 2026 for the Qwen client milestone: **144 Python tests
-passed**, with **57 opt-in PostgreSQL tests skipped**. The suite includes actual
-loopback HTTP requests to a fake vLLM server, independent message contexts,
-text/image/JSON serialization, configuration/key handling, model alias checks,
-HTTP/timeout/oversize/truncated/invalid-result failures and client cleanup. Real
-Qwen inference and PostgreSQL were not exercised. The existing three FastAPI
-browser workflows passed on desktop/mobile, including service-health recovery,
-assessment persistence and disconnection. Ruff lint/format and whitespace checks
-passed using the committed Python dependencies. A matching Playwright headless
-browser was installed in the temporary cache; no dependency pins were changed.
-The pinned Starlette TestClient emits one upstream HTTPX deprecation warning.
-
-Verified on 15 October 2026: 102 Python tests passed with real PostgreSQL 18.6,
-including the existing API tests. Migrations upgraded/downgraded in the test DB;
-`alembic check` found no model/schema differences. Container recreation preserved
-PDF bytes and all development row counts. Ruff lint/format and dependency checks
-passed. At that milestone, the default suite ran 45 tests and skipped the 57
-opt-in PostgreSQL tests.
-
-The frontend is unchanged in this milestone. Its previous 14 October checks
-covered 337 unit tests, eight demo browser workflows and two HTTP browser checks;
-see the [frontend verification record](../frontend/VERIFICATION.md).
-
 The scaffold uses FastAPI's documented [response models](https://fastapi.tiangolo.com/tutorial/response-model/),
 [dependencies](https://fastapi.tiangolo.com/tutorial/dependencies/),
 [CORS middleware](https://fastapi.tiangolo.com/tutorial/cors/) and
@@ -828,19 +753,12 @@ The storage foundation follows the [SQLAlchemy ORM guide](https://docs.sqlalchem
 [Alembic migration tutorial](https://alembic.sqlalchemy.org/en/latest/tutorial.html)
 and [official PostgreSQL image layout](https://github.com/docker-library/docs/blob/master/postgres/README.md#pgdata).
 
-## Connected PostgreSQL verification — 17 November 2026
+## Specialist thinking experiment
 
-The frontend now uses PostgreSQL through the authenticated workspace API. The
-existing browser test data was explicitly migrated after a database backup:
-four accounts, three programmes, nine applications, 25 original PDFs, three
-rubrics, four batches and 19 audit events. All PDF hashes and application
-histories matched the source; the browser database was left untouched. Private
-backup files and token credentials are outside Git.
+Set `QWEN_JUDGEMENT_THINKING=true` to opt in to bounded specialist judgement
+thinking. See [the assessment code guide](app/assessments/README.md#optional-judgement-thinking)
+for the required vLLM parser, generation limits, provenance and restart behavior.
+Extraction and eligibility rules are unchanged.
 
-All 343 backend tests pass, including isolated PostgreSQL migration/model parity,
-atomic upload/batch rollback, ownership isolation, original-byte round trips,
-criteria concurrency, last-admin protection, import idempotence/conflict rollback
-and persisted correction/decision histories. Ruff lint/format pass. The frontend
-passes 942 unit tests plus 21 main and three API-recovery browser workflows using
-disposable PostgreSQL with IndexedDB disabled. New uploads remain unassessed;
-no Qwen/OpenAI calls or AWS resources were used.
+Dated verification results and retired pilots are kept in
+[docs/verification/backend-history.md](../docs/verification/backend-history.md).

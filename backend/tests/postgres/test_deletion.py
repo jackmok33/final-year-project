@@ -1,3 +1,5 @@
+"""PostgreSQL tests for delete cascades and attribution-preserving restrictions."""
+
 import pytest
 from sqlalchemy import delete, func, select
 from sqlalchemy.exc import IntegrityError

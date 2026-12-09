@@ -1,3 +1,5 @@
+"""Fixtures for destructive PostgreSQL tests: migrated test database, sessions and sample rows."""
+
 import pytest
 from alembic.config import Config
 from sqlalchemy import text

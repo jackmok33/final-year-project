@@ -1,3 +1,4 @@
+/** Display copy and accessibility labels for the CreateWorkspaceDialog component. */
 export const createWorkspaceDialogContent = {
   title: 'Add Programme',
   description: 'Enter the course name.',

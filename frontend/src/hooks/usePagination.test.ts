@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+/** Tests for usePagination.ts. */
 import '../test/domSetup'
 import { act, renderHook } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'

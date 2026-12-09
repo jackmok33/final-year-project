@@ -1,3 +1,4 @@
+/** Batch numbering and per-batch applicant/outcome summaries. */
 import type { Application, Dataset, UploadBatch } from './types'
 import { applicationIntakeYear } from './intakes'
 import { summarizeApplications } from './applicationSummary'

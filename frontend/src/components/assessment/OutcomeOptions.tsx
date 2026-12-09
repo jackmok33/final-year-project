@@ -1,3 +1,4 @@
+/** Radio group for Unconditional / Conditional / Reject outcomes. */
 import { useContent } from '../../hooks/useContent'
 import { FormControlLabel, Radio, RadioGroup, Typography } from '@mui/material'
 import { tutorOutcomes, type TutorOutcome } from '../../domain/types'

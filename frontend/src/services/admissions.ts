@@ -1,5 +1,6 @@
+/** AdmissionsService port and the selected implementation (the HTTP adapter). */
 import type { Command, CommandResult, Query, QueryResult } from './contracts'
-import { httpAdmissionsService } from './httpAdmissions'
+import { httpAdmissionsService } from './http/httpAdmissions'
 
 /** The frontend service port; implementations own transport and permission checks.
  * userId guards late UI results; the Bearer token establishes server identity.

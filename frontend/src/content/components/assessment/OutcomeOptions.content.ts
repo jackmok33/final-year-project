@@ -1,3 +1,4 @@
+/** Display copy and accessibility labels for the OutcomeOptions component. */
 import { domainLabelsContent } from '../../domain/types.content'
 export const outcomeOptionsContent = {
   hints: {

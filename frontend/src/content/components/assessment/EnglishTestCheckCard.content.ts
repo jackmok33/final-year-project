@@ -1,3 +1,4 @@
+/** Display copy and accessibility labels for the EnglishTestCheckCard component. */
 export const englishTestCheckCardContent = {
   heading: 'English test',
   demoRule: 'The demo rule requires at least 7.0 overall and 6.5 in each component.',

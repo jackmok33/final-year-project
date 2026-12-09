@@ -1,3 +1,5 @@
+"""Tests for the opt-in inference probe endpoint and provider switching."""
+
 import json
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer

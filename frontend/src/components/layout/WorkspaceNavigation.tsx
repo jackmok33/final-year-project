@@ -1,3 +1,4 @@
+/** Sidebar navigation listing programme/intake links or admin links. */
 import { Box, Link as MuiLink, List, Stack, Typography } from '@mui/material'
 import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
@@ -7,7 +8,7 @@ import { useContent } from '../../hooks/useContent'
 import SimpleBarScroll from '../../mantis/components/SimpleBarScroll'
 import DrawerHeaderStyled from '../../mantis/layout/DrawerHeaderStyled'
 import NavItem from '../../mantis/layout/NavItem'
-import { UclLogo } from '../UclLogo'
+import { UclLogo } from './UclLogo'
 
 export interface NavigationItem {
   id: string

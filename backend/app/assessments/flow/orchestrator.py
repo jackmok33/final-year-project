@@ -1,20 +1,20 @@
-"""Run the five specialists, score their findings and generate a tutor summary."""
+"""Run the five specialists in parallel, score their findings and summarise them."""
 
 import asyncio
 import json
 import re
 from decimal import Decimal
-from pathlib import Path
-from typing import TypedDict
+from typing import Annotated, TypedDict
 
 from langchain_core.prompts import ChatPromptTemplate
 from langgraph.graph import END, START, StateGraph
 from langsmith import tracing_context
 from pydantic import ValidationError
 
+from app.assessments.academic.workflow import AcademicImageWorkflow
 from app.assessments.english_test.graph import EnglishTestWorkflow
-from app.assessments.flow.config import workflow_fingerprint
-from app.assessments.flow.schemas import SummaryResponse
+from app.assessments.flow.config import academic_images_enabled, workflow_fingerprint
+from app.assessments.flow.schemas import SummaryResponse, summary_schema
 from app.assessments.shared.contracts import (
     SECTION_DOCUMENTS,
     SECTION_KEYS,
@@ -22,14 +22,28 @@ from app.assessments.shared.contracts import (
     SectionResult,
 )
 from app.assessments.shared.documents import SourceDocument
-from app.assessments.shared.specialist import RUBRICS, SectionWorkflow, rounded
+from app.assessments.shared.rubrics import summary_prompt
+from app.assessments.shared.specialist import (
+    RUBRICS,
+    SectionWorkflow,
+    generate_validated,
+    rounded,
+    template_literal,
+)
 from app.inference.client import InferenceClient, InferenceError
+
+
+def merge_sections(
+    current: dict[str, SectionResult] | None, update: dict[str, SectionResult] | None
+) -> dict[str, SectionResult]:
+    """Combine results written by specialists that run in the same graph step."""
+    return {**(current or {}), **(update or {})}
 
 
 class FlowState(TypedDict, total=False):
     documents: dict[str, list[SourceDocument]]
     criteria: CourseCriteria
-    sections: dict[str, SectionResult]
+    sections: Annotated[dict[str, SectionResult], merge_sections]
     english: dict
     flags: list[dict]
     overall: float | None
@@ -40,21 +54,39 @@ class FlowState(TypedDict, total=False):
 
 
 class AssessmentWorkflow:
-    def __init__(self, client: InferenceClient):
+    def __init__(self, client: InferenceClient, *, academic_images: bool | None = None):
         if client.settings.provider != "qwen":
             raise ValueError("The assessment workflow requires the configured Qwen endpoint.")
         self.client = client
-        self.fingerprint = workflow_fingerprint()
+        self.academic_images = (
+            academic_images_enabled() if academic_images is None else academic_images
+        )
+        self.fingerprint = workflow_fingerprint(
+            judgement_thinking=getattr(client.settings, "judgement_thinking", False),
+            academic_images=self.academic_images,
+        )
         self.english_agent = EnglishTestWorkflow(client)
         self.summary_prompt = ChatPromptTemplate.from_messages(
             [
-                ("system", Path(__file__).with_name("summary-v1.md").read_text()),
+                ("system", template_literal(summary_prompt().read_text())),
                 ("human", "Validated findings:\n{findings}"),
             ]
         )
         graph = StateGraph(FlowState)
 
         def specialist_node(key):
+            if key == "academic" and self.academic_images:
+                image_agent = AcademicImageWorkflow(client)
+
+                async def image_academic(state):
+                    result = await image_agent.evaluate(
+                        state["documents"].get("transcript", []),
+                        state["criteria"],
+                        state["documents"].get("application_form", []),
+                    )
+                    return {"sections": {"academic": result}}
+
+                return image_academic
             agent = SectionWorkflow(client, key)
 
             async def evaluate(state):
@@ -63,28 +95,22 @@ class AssessmentWorkflow:
                 if key == "academic" and documents:
                     documents.extend(state["documents"].get("application_form", []))
                 result = await agent.evaluate(documents, state["criteria"])
-                return {"sections": {**state["sections"], key: result}}
+                return {"sections": {key: result}}
 
             return evaluate
 
+        # The specialists read separate documents, so they run in parallel and
+        # scoring waits for all five before the summary is written.
         for key in SECTION_KEYS:
             graph.add_node(key, specialist_node(key))
+            graph.add_edge(START, key)
         graph.add_node("english", self.english)
+        graph.add_edge(START, "english")
         graph.add_node("score", self.score)
         graph.add_node("summary", self.summarise)
-        stages = [
-            START,
-            "academic",
-            "cv",
-            "statement",
-            "references",
-            "english",
-            "score",
-            "summary",
-            END,
-        ]
-        for source, target in zip(stages, stages[1:]):
-            graph.add_edge(source, target)
+        graph.add_edge([*SECTION_KEYS, "english"], "score")
+        graph.add_edge("score", "summary")
+        graph.add_edge("summary", END)
         self.graph = graph.compile()
 
     async def english(self, state: FlowState) -> dict:
@@ -125,8 +151,8 @@ class AssessmentWorkflow:
                 "message": section.uncertainty,
                 "critical": True,
             }
-            for key, section in sections.items()
-            if key in required and section.score is None
+            for key in SECTION_KEYS
+            if key in required and (section := sections[key]).score is None
         ]
         if sections["academic"].academic_requirement != "met":
             flags.append(
@@ -178,28 +204,38 @@ class AssessmentWorkflow:
 
     async def summarise(self, state: FlowState) -> dict:
         sections = state["sections"]
-        evidence_ids = {e.id for section in sections.values() for e in section.citations}
+        evidence_ids = [e.id for key in SECTION_KEYS for e in sections[key].citations]
         narrative = ""
         summary_evidence = []
         flags = list(state["flags"])
         if evidence_ids:
             system, user = self.summary_prompt.format_messages(
                 findings=json.dumps(
-                    {key: value.model_dump(by_alias=True) for key, value in sections.items()}
+                    {key: sections[key].model_dump(by_alias=True) for key in SECTION_KEYS}
                 )
             )
+
+            def check(data: dict) -> SummaryResponse:
+                response = SummaryResponse.model_validate(data)
+                if not set(response.evidence) <= set(evidence_ids):
+                    raise ValueError("the summary cites evidence ids that were not supplied")
+                if re.search(r"\d", response.summary):
+                    raise ValueError("the summary contains digits; describe results in words")
+                return response
+
             try:
-                completion = await self.client.generate(
-                    user.content, system_prompt=system.content, json_output=True
+                response = await generate_validated(
+                    self.client,
+                    user.content,
+                    check,
+                    system_prompt=system.content,
+                    json_schema=summary_schema(evidence_ids),
                 )
-                response = SummaryResponse.model_validate(completion.data)
-                if not set(response.evidence) <= evidence_ids or re.search(r"\d", response.summary):
-                    raise ValueError(
-                        "The summary contains unsupported references or numeric claims."
-                    )
                 narrative = response.summary + "\n\n"
                 summary_evidence = response.evidence
             except (InferenceError, ValidationError, ValueError):
+                # The summary is qualitative, so its failure is shown but does not
+                # change the score-based recommendation.
                 flags.append(
                     {
                         "code": "SUMMARY_NEEDS_REVIEW",
@@ -207,7 +243,7 @@ class AssessmentWorkflow:
                             "The generated summary could not be validated. "
                             "Review the saved specialist findings."
                         ),
-                        "critical": True,
+                        "critical": False,
                     }
                 )
         total = (
@@ -219,7 +255,7 @@ class AssessmentWorkflow:
             "summary": narrative + total + " " + state["rules"][0],
             "summary_evidence": summary_evidence,
             "flags": flags,
-            "recommendation": "Further review" if flags else state["recommendation"],
+            "recommendation": state["recommendation"],
         }
 
     async def evaluate(
@@ -239,8 +275,8 @@ class AssessmentWorkflow:
                 "rules": state["rules"],
                 "citations": [
                     e.model_dump(by_alias=True)
-                    for section in state["sections"].values()
-                    for e in section.citations
+                    for key in SECTION_KEYS
+                    for e in state["sections"][key].citations
                     if e.id in state["summary_evidence"]
                 ],
             },

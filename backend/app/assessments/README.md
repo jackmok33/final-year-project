@@ -6,16 +6,20 @@ used by several specialists, and `flow/` owns the complete workflow and its jobs
 ```text
 assessments/
   academic/
-    academic-v1.md                Academic instructions
+    academic-v2.md                Academic instructions
     rubric-v1.json                Academic criterion weights and levels
+    image-extract-v1.md           Opt-in visual fact-reading instructions
+    image-judge-v1.md             Visual academic judgement instructions
+    schemas.py, pdf_images.py     Typed facts and text-free page rendering
+    workflow.py, preview.py       Image graph and explicit academic-only experiment
   cv/
-    cv-v1.md                      Active CV instructions
+    cv-v2.md                      Active CV instructions
     rubric-v1.json                Active CV criterion weights and levels
   statement/
-    statement-v1.md               Personal-statement instructions
+    statement-v2.md               Personal-statement instructions
     rubric-v1.json                Statement criterion weights and levels
   references/
-    references-v1.md              Reference instructions
+    references-v2.md              Reference instructions
     rubric-v1.json                Reference criterion weights and levels
   english_test/
     ielts-academic-v1.md          IELTS extraction instructions
@@ -34,20 +38,21 @@ assessments/
     pdf_pages.py                  Bounded page preparation for scored specialists
     prompts/                      Shared extraction and judgement instructions
   flow/
-    orchestrator.py               Sequential LangGraph and aggregate scoring/routing
-    summary-v1.md                 Overall qualitative summary instructions
+    orchestrator.py               Parallel LangGraph and aggregate scoring/routing
+    summary-v2.md                 Overall qualitative summary instructions
     schemas.py                    Workflow version and summary response schema
     config.py                     Synthetic allowlist and workflow fingerprint
     jobs.py                       Owned queue, leases and atomic result persistence
     worker.py                     Process full assessments and standalone English checks
-  review.py, review_routes.py     Saved assessments, corrections and tutor decisions
-  mock.py, routes.py,
-  schemas.py                      Separate legacy presentation-fixture API
+  review/
+    routes.py, service.py         Saved assessments, corrections and tutor decisions
+    schemas.py                    Assessment run, decision and correction contracts
+    mock.py, mock_routes.py       Separate legacy presentation-fixture API (/health, mock)
 ```
 
 ## Following an assessment
 
-`review_routes.py` queues a full assessment through `flow/jobs.py`. The worker
+`review/routes.py` queues a full assessment through `flow/jobs.py`. The worker
 loads its pinned documents and course criteria, then invokes the orchestrator.
 Academic, CV, statement and references each use `SectionWorkflow` in
 `shared/specialist.py` with their own prompt and rubric. This keeps evidence
@@ -62,6 +67,13 @@ version and general capability list. Programme weights and admission thresholds
 remain versioned course criteria in PostgreSQL; they are separate from the
 weights within an agent's rubric.
 
+Scored-agent prompts share one version (`PROMPT_VERSION` in `shared/rubrics.py`,
+currently v2); rubrics keep their own version. Each request carries a JSON schema
+that vLLM enforces while decoding, and Pydantic validates the reply afterwards.
+A rejected reply gets one repair request; busy or unreachable endpoints are retried
+twice. Unmatched quotes and pages without text are excluded and noted rather than
+discarding the section. The judge sees verified quotes with nearby page text.
+
 The orchestrator collects section results and the separate English eligibility
 check. Python calculates the overall score and routes the recommendation. Qwen
 generates the qualitative summary. The job saves the completed result with source,
@@ -69,7 +81,7 @@ model, rubric and prompt provenance before the frontend reads it.
 
 ## Active agent assets
 
-The full workflow has one active CV implementation. Edit `cv/cv-v1.md` and
+The full workflow has one active CV implementation. Edit `cv/cv-v2.md` and
 `cv/rubric-v1.json` to change its specialist instructions and rubric.
 
 The earlier two-agent Python workflow and its developer preview were retired.
@@ -82,3 +94,68 @@ bundle. Moving these assets between folders preserves the fingerprint; changing
 an active prompt or rubric changes it. Restart the worker after editing active
 assets so queued inputs and the loaded workflow agree. Original PDFs, prior
 assessment histories and database/API contracts are unaffected by this layout.
+
+## Academic page-image pilot
+
+`ASSESSMENT_ACADEMIC_IMAGES=true` selects `academic/workflow.py` for the academic
+node only. Default false preserves the existing route for comparison. Restart
+API and worker together; the input mode and image prompts enter the job fingerprint.
+The existing synthetic PDF allowlist and ownership checks still apply.
+
+The pilot renders pages with PDFium at at most 1,536 pixels per edge, with no
+embedded-text extraction. It sends one page image per Qwen request. If the
+model reports unreadable fields, it reads overlapping top/bottom crops before
+judging. Every reply has typed result kind, value, scale, scope and source wording;
+Python supplies document ID, page, region and evidence IDs. GPA, WAM/AAM, stage
+averages and classifications stay distinct in the saved `section.academic` record.
+There is no text-substring or percentage-regex gate. These are visual model
+readings, not independently verified transcriptions: page citations enable tutor
+checking, and schema validation cannot prove that a printed number was read correctly.
+
+Incomplete, conflicting or unknown completion routes eligibility to review while
+a supported section score may still be calculated. Only an unambiguous explicit
+final percentage can populate the legacy `extractedGrade` projection; GPA is never
+converted. Facts survive a rejected judgement. The final judge sees the extracted
+facts, not all source page images; an erroneous visual reading can therefore still
+affect scoring. Inspect field accuracy before interpreting scores. Python retains
+score arithmetic and the existing illustrative rubric; no course policy is invented.
+
+For an academic-only experiment, supply a saved CourseCriteria JSON and an unused
+private output directory (no database is read or written):
+
+```sh
+python -m app.assessments.academic.preview --live \
+  --transcript /path/to/transcript.pdf --form /path/to/application-form.pdf \
+  --criteria /path/to/course-criteria.json --output /path/to/new-private-results
+```
+
+The explicit `--live` flag is required. The output records structured facts,
+judgements, per-call responses, usage and source/version hashes. It must remain
+outside Git. Generation uses the existing private Qwen connection. Image reads
+are non-thinking, with at most 1,536 output tokens and a 2 MiB PNG. The higher
+resolution/output allowance is explicit `document_mode`; other requests retain
+the 1,024-pixel/512-token defaults. Optional judgement thinking remains independent.
+
+## Optional judgement thinking
+
+`QWEN_JUDGEMENT_THINKING=true` enables thinking only for scored specialist
+judgements. Extraction, IELTS and the summary remain non-thinking. Defaults stay
+false. The vLLM service needs `--reasoning-parser qwen3`; restart its container
+when changing this server flag, and restart backend workers after changing the
+client setting. The generation profile is part of the workflow fingerprint, so
+queued jobs from a different mode are rejected instead of silently mixed.
+
+The initial profile allows 1,024 thinking tokens and 2,048 total generated tokens,
+with temperature 0.6, top-p 0.95, top-k 20 and seed 0. It must fit the deployed
+8,192-token context together with the input. These settings change sampling as
+well as enable thinking; comparisons are profile comparisons, not proof that
+thinking alone caused a score difference. Final JSON still passes schema and
+evidence checks; missing separate reasoning or truncated output is a failure.
+Raw reasoning is not included in the normal HTTP assessment result.
+
+When the thinking profile is enabled, the client queues Qwen generation requests
+one at a time before starting each HTTP deadline. This avoids parallel graph
+nodes consuming their timeouts while waiting for the single GPU. The experiment
+recording client already used the same serial scheduling. Configure
+`QWEN_TIMEOUT_SECONDS=180` when allowing longer thinking responses; generation
+and workflow deadlines remain bounded.

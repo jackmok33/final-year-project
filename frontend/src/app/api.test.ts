@@ -1,8 +1,9 @@
+/** Tests for api.ts. */
 import { configureStore } from '@reduxjs/toolkit'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Command, Query, QueryResult } from '../services/contracts'
 import { admissionsService } from '../services/admissions'
-import { probeBackendHealth, type BackendHealthReport } from '../services/backendHealth'
+import { probeBackendHealth, type BackendHealthReport } from '../services/http/backendHealth'
 import {
   application,
   applicationListItem,
@@ -15,7 +16,7 @@ import { admissionsApi } from './api'
 vi.mock('../services/admissions', () => ({
   admissionsService: { query: vi.fn(), command: vi.fn(), originalDocument: vi.fn() },
 }))
-vi.mock('../services/backendHealth', () => ({ probeBackendHealth: vi.fn() }))
+vi.mock('../services/http/backendHealth', () => ({ probeBackendHealth: vi.fn() }))
 const makeStore = () =>
   configureStore({
     reducer: {
