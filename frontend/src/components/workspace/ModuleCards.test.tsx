@@ -38,6 +38,10 @@ describe('ModuleCards', () => {
     expect(screen.queryByText('—')).not.toBeInTheDocument()
     view.rerender(<ModuleCard module={programme} years={years} />)
     expect(screen.getAllByText('—')).toHaveLength(6)
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    view.rerender(<ModuleCard module={programme} years={years} error="Sign in again." />)
+    expect(screen.getByRole('alert')).toHaveTextContent('Sign in again.')
+    expect(row('26/27')).toBeInTheDocument()
   })
   it('keeps descriptive saved intakes and internal programme identifiers encoded in links', () => {
     renderPage(

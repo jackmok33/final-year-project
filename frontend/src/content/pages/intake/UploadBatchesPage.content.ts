@@ -18,6 +18,7 @@ export const uploadBatchesPageContent = {
   criteriaVersion: 'Criteria version',
   intakeYear: 'Intake year',
   exportFilename: 'course-results.csv',
+  analyticsUnavailable: 'The charts could not be loaded. Reload the page to try again.',
   importError: 'The ZIP could not be imported. No applicants were added.',
   totalHint: 'Applications for this intake',
   tabs: 'Programme workspace',

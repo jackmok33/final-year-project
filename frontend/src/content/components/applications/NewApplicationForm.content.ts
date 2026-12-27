@@ -5,7 +5,7 @@ export const newApplicationFormContent = {
   intakeYear: 'Intake year',
   applicationDetails: 'Application details',
   candidateReference: 'Candidate reference',
-  candidateHint: 'Enter the applicant’s name or student ID.',
+  candidateHint: 'Enter the applicant’s student ID or application reference.',
   assignedProgramme: 'Course',
   applicationDocuments: 'Application documents',
   pageTotal: (total: ContentValue) => `${textValue(total)} / 100 pages per application`,

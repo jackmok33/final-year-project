@@ -15,6 +15,7 @@ import type { Programme } from '../../domain/types'
 import { useContent } from '../../hooks/useContent'
 import Avatar from '../../mantis/components/Avatar'
 import MainCard from '../../mantis/components/MainCard'
+import { ErrorNotice } from '../shared/common'
 
 /** Responsive grid that holds one ModuleCard per programme. */
 export function ModuleCards({ children }: { children: ReactNode }) {
@@ -49,12 +50,15 @@ export function ModuleCard({
   years,
   summaries = {},
   loading = false,
+  error,
 }: {
   module: Programme
   years: string[]
   /** Counts per intake year; a year without an entry could not be read. */
   summaries?: Record<string, ApplicationSummary>
   loading?: boolean
+  /** Why the counts are missing or out of date. */
+  error?: unknown
 }) {
   const content = useContent('moduleCards')
   const id = useId()
@@ -77,6 +81,11 @@ export function ModuleCard({
         </Box>
       </Stack>
       <Divider />
+      {!!error && (
+        <Box sx={{ p: 2.5 }}>
+          <ErrorNotice error={error} />
+        </Box>
+      )}
       <Box
         aria-hidden="true"
         sx={{ ...columns, py: 1, bgcolor: 'grey.50', borderBottom: 1, borderColor: 'divider' }}

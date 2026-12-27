@@ -39,9 +39,17 @@ import { summarizeApplications } from '../../domain/applicationSummary'
 import { releaseArchive, stageArchive } from '../../services/files/fileStaging'
 
 // The chart library is large, so it loads only when Analytics is opened.
-const CourseAnalytics = lazy(async () => ({
-  default: (await import('../../components/batches/CourseAnalytics')).CourseAnalytics,
-}))
+const CourseAnalytics = lazy(() =>
+  import('../../components/batches/CourseAnalytics').then(
+    (m) => ({ default: m.CourseAnalytics }),
+    // A failed download must not take the rest of the page, or a selected ZIP, with it.
+    () => ({ default: AnalyticsUnavailable }),
+  ),
+)
+
+function AnalyticsUnavailable() {
+  return <ErrorNotice error={useContent('uploadBatchesPage').analyticsUnavailable} />
+}
 
 export function UploadBatchesPage() {
   const source = useWorkspace()
@@ -262,20 +270,21 @@ function BatchUploadController({ workspace }: { workspace: ReturnType<typeof use
             value: 'analytics',
             label: content.analytics,
             icon: <BarChartOutlined aria-hidden="true" />,
-            content: applications.error ? (
-              <ErrorNotice error={applications.error} />
-            ) : intakeApplications ? (
-              <Suspense fallback={<Loading />}>
-                <CourseAnalytics
-                  counts={summary}
-                  total={summary.total}
-                  batches={batches.currentData ?? []}
-                  scores={intakeApplications.map(assessmentScore)}
-                />
-              </Suspense>
-            ) : (
-              <Loading />
-            ),
+            content:
+              applications.error || batches.error ? (
+                <ErrorNotice error={applications.error ?? batches.error} />
+              ) : intakeApplications && batches.currentData ? (
+                <Suspense fallback={<Loading />}>
+                  <CourseAnalytics
+                    counts={summary}
+                    total={summary.total}
+                    batches={batches.currentData}
+                    scores={intakeApplications.map(assessmentScore)}
+                  />
+                </Suspense>
+              ) : (
+                <Loading />
+              ),
           },
         ]}
       />

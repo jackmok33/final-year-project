@@ -96,7 +96,7 @@ export function ModulesPage() {
 
 // Each card reads its own programme so one unavailable programme cannot blank the others.
 function ProgrammeCard({ programme, years }: { programme: Programme; years?: string[] }) {
-  const { currentData, isLoading } = useApplicationsQuery(programme.id)
+  const { currentData, isLoading, error } = useApplicationsQuery(programme.id)
   const applications = currentData?.filter((item) => item.programmeId === programme.id)
   const visibleYears = years ?? intakeYears(programme, [])
   return (
@@ -104,6 +104,7 @@ function ProgrammeCard({ programme, years }: { programme: Programme; years?: str
       module={programme}
       years={visibleYears}
       loading={isLoading}
+      error={error}
       summaries={
         applications &&
         Object.fromEntries(

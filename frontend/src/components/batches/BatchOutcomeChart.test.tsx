@@ -61,6 +61,7 @@ describe('BatchOutcomeChart', () => {
     const data = chart.mock.lastCall![0].xAxis[0].data
     expect(data).toHaveLength(12)
     expect(data[0]).toBe('Batch 3')
+    expect(screen.getByText(/newest 12 of 14 upload batches/)).toBeInTheDocument()
     view.rerender(<BatchOutcomeChart batches={[]} />)
     expect(screen.queryByTestId('chart')).not.toBeInTheDocument()
     expect(screen.getByText('No upload batches in this intake yet.')).toBeInTheDocument()

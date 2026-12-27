@@ -11,7 +11,10 @@ export function BatchOutcomeChart({ batches }: { batches: BatchSummary[] }) {
   // The newest twelve batches keep the axis labels readable.
   const shown = [...batches].sort((a, b) => a.sequence - b.sequence).slice(-12)
   return (
-    <MainCard title={content.batchTitle} subheader={content.batchDescription}>
+    <MainCard
+      title={content.batchTitle}
+      subheader={content.batchDescription(shown.length, batches.length)}
+    >
       {shown.length ? (
         <BarChart
           aria-label={content.batchTitle}

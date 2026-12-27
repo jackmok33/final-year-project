@@ -18,7 +18,10 @@ export const courseAnalyticsContent = {
   applicantCount,
   share: (value: number) => `${Math.round(value * 100)}%`,
   batchTitle: 'Decisions by batch',
-  batchDescription: 'Applicants in each upload batch, split by tutor decision.',
+  batchDescription: (shown: number, total: number) =>
+    shown < total
+      ? `Applicants in the newest ${shown} of ${total} upload batches, split by tutor decision.`
+      : 'Applicants in each upload batch, split by tutor decision.',
   batchName: batchListContent.batchName,
   noBatches: 'No upload batches in this intake yet.',
   scoreTitle: 'Overall score distribution',

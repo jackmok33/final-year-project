@@ -491,4 +491,46 @@ describe('intake upload batches', () => {
     expect(screen.getByText('Batch lookup failed')).toBeInTheDocument()
     expect(screen.queryByText(/No batches yet/)).not.toBeInTheDocument()
   })
+  it('does not describe unread batches as an empty intake in Analytics', async () => {
+    workspaceMock.mockReturnValue({
+      user: tutor,
+      programme,
+      programmes: [programme],
+      intakeYear: programme.year,
+    })
+    apiMocks.useApplicationsQuery.mockReturnValue(queryResult([application]))
+    apiMocks.useBatchesQuery.mockReturnValue({ ...queryResult(undefined), isLoading: true })
+    const view = renderPage(<UploadBatchesPage />, '/batches?tab=analytics', '*')
+    expect(screen.getByRole('progressbar')).toBeInTheDocument()
+    expect(screen.queryByText(/No upload batches/)).not.toBeInTheDocument()
+    apiMocks.useBatchesQuery.mockReturnValue({
+      ...queryResult(undefined),
+      error: { data: 'Batches unavailable' },
+    })
+    view.rerender(<UploadBatchesPage />)
+    expect(await screen.findByRole('alert')).toHaveTextContent('Batches unavailable')
+    expect(screen.queryByText(/No upload batches/)).not.toBeInTheDocument()
+  })
+  it('keeps the page open when the charts cannot be downloaded', async () => {
+    vi.resetModules()
+    vi.doMock('../../components/batches/CourseAnalytics', () => {
+      throw new Error('Chunk unavailable')
+    })
+    const mocks = await import('../../test/pageMocks')
+    const fresh = await import('./UploadBatchesPage')
+    const { renderPage: render } = await import('../../test/renderPage')
+    mocks.resetPageMocks()
+    mocks.workspaceMock.mockReturnValue({
+      user: tutor,
+      programme,
+      programmes: [programme],
+      intakeYear: programme.year,
+    })
+    mocks.apiMocks.useApplicationsQuery.mockReturnValue(queryResult([application]))
+    mocks.apiMocks.useBatchesQuery.mockReturnValue(queryResult([batch]))
+    render(<fresh.UploadBatchesPage />, '/batches?tab=analytics', '*')
+    expect(await screen.findByRole('alert')).toHaveTextContent('The charts could not be loaded')
+    expect(screen.getByRole('tab', { name: 'Batches' })).toBeInTheDocument()
+    vi.doUnmock('../../components/batches/CourseAnalytics')
+  })
 })
