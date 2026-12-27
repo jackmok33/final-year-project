@@ -60,12 +60,19 @@ export function clearBackendSession() {
   }
 }
 
+/** The server did not accept the credential sent with a request. */
+export class SignInRequiredError extends Error {
+  constructor() {
+    super('Your session has ended. Sign in again.')
+  }
+}
+
 export async function backendRequest(
   path: string,
   init: RequestInit = {},
   token = backendSession()?.token,
 ) {
-  if (!token) throw new Error('Sign in with your account access token.')
+  if (!token) throw new Error('Sign in to continue.')
   const base = backendApiBase()
   let response: Response
   try {
@@ -79,6 +86,7 @@ export async function backendRequest(
   } catch {
     throw new Error('Cannot reach the application backend. Check the connection and retry.')
   }
+  if (response.status === 401) throw new SignInRequiredError()
   if (!response.ok) {
     const error: unknown = await response.json().catch(() => undefined)
     const detail =

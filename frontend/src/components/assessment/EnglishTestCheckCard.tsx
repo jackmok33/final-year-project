@@ -26,7 +26,7 @@ export function EnglishTestCheckCard({
   return (
     <MainCard title={content.heading}>
       <Stack spacing={2} sx={{ alignItems: 'flex-start' }}>
-        <Typography color="text.secondary">{content.demoRule}</Typography>
+        <Typography color="text.secondary">{content.requirement}</Typography>
         {busy && (
           <Alert severity="info" role="status">
             {content[status]}

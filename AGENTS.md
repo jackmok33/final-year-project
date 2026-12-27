@@ -174,12 +174,14 @@ never creates sample records, imports browser data or resets PostgreSQL.
 
 Use actual supplied **Mantis React Next TypeScript 4.0.1** source under
 `src/mantis/`, sourced from `/Users/jack_1/Downloads/mantis-react-next-ts-4.0.1`.
-The manifest records 63 original source/asset mappings and five layout references.
+The manifest records 76 original source/asset mappings and 14 layout references.
 Check supplied components/examples before creating generic UI. Mantis itself uses
 MUI, so `@mui/material` imports are expected. Keep admissions logic outside Mantis;
 do not import demo routes/authentication or migrate the app to Next.js.
 
-Shared source includes MainCard, AuthCard, statistics, shell/navigation, tabs,
+The supervisor asked for visible use of the template (27 December 2026): the shell,
+login, welcome banner, programme cards, analytics charts and applicant profile layout
+follow its dashboard pages. Shared source includes MainCard, AuthCard, statistics, shell/navigation, tabs,
 pagination, dropzone, icon buttons, avatar, loaders and theme factories.
 CustomizedDialog is a controlled adaptation of the supplied stateful dialog
 example, shared by decisions, fact correction, password forms and login help. Preserve source/hash records,
@@ -187,7 +189,7 @@ unique accessible titles, focus restoration and busy-safe dismissal.
 
 Keep the neutral white/light-grey Mantis theme, accessible blue actions and
 labelled statuses. `app/theme.ts` composes theme factories; shell dimensions come
-from Mantis config (260px sidebar, 64px header). Public Sans is self-hosted. Keep
+from Mantis config (260px sidebar, 60px when collapsed, 64px header). Public Sans is self-hosted. Keep
 typed Ant Design per-icon imports and the Vite/Vitest ESM alias; root wrappers
 otherwise cause production React element-type errors. Use the bundled UCL logo;
 do not hotlink or use watermarked previews. Product text is Admission Review System;
@@ -236,14 +238,17 @@ model/delete/backup/restore/reset commands and simulated health/audit queries ar
 removed. Keep recordAudit and stored audit/model fields used by current workflows
 and migrations; never reset saved data to simplify UI.
 
-- Login uses the active database email and its issued access token. A prototype
-  password no longer signs in. Tokens are private account credentials, kept in
+- Login uses the active database email and its issued access token, which the screen
+  calls Password. Interface copy should read as a production system: no demo, prototype,
+  project or token wording. Do not present saved sample results as real AI output. Tokens are private account credentials, kept in
   per-tab sessionStorage and cleared on logout. Help does not enumerate accounts.
   Password reset/SSO are unimplemented. Test emails remain tutor@demo.ucl.local,
   tutor.b@demo.ucl.local and admin@demo.ucl.local; issue tokens separately for new users.
-- Programme (`/programmes`) shows direct programme/intake cards such as CSML 26/27.
-  Stored full course names/IDs remain. The sidebar lists compact programme/intake
-  links; account, role, Change password and Logout are in the header avatar menu.
+- Programme (`/programmes`) shows a welcome banner and one card per programme, with a
+  linked row per intake year showing that year's own application, offer and pending counts.
+  Never add counts across years. Stored full course names/IDs remain.
+  The collapsible sidebar has Dashboard and one group per programme holding its intake
+  years; the current group starts open. Account, role, Change password and Logout are in the header avatar menu.
   All programmes is removed. The password form validates its fields but cannot
   save until real authentication is connected; never persist/transmit its values
   or claim a password changed. Layout owns the temporary draft.
@@ -251,7 +256,7 @@ and migrations; never reset saved data to simplify UI.
   or course-management/deletion command remain. Old `/modules/:id` links fall back
   to Programme; historical deletion markers remain stored.
 - The nested intake workspace has page-level Batches / Admission criteria / Analytics tabs. The
-  Batches tab contains Applications, Offers and Pending reviews,
+  Batches tab contains Applications, Offers, Rejected and Pending reviews,
   then ZIP upload and numbered batch rows with date/time and outcome counts.
   Other tabs show their own content. URL selection survives refresh; `/criteria`
   selects the criteria tab. A selected ZIP survives tab switching within the intake.
@@ -267,7 +272,7 @@ and migrations; never reset saved data to simplify UI.
   Tutor decisions and AI processing do not change document readiness. Legacy
   three-document samples remain Missing until the extra categories are present.
 - Assessment has four tabs: AI recommendation, Review flag, Score breakdown and
-  View documents. The summary contains blue Re-run AI evaluation and green Decision
+  View documents. An applicant profile card beside them holds the review summary, with blue Re-run AI evaluation and green Decision
   buttons. Decision opens the recording popup; it is not a tab. Rationale/evidence
   remain in AI recommendation. Saving closes the popup; Cancel/close/Escape return
   to the underlying tab/document context without saving. Busy saves block edits/
@@ -301,16 +306,13 @@ and migrations; never reset saved data to simplify UI.
 - No criteria/assessment history picker is rendered. Keep old records and historic
   run/citation bookmarks read-only, with return to latest. Re-evaluation clears the
   current-run bookmark so a new result cannot strand the user on an older run.
-- Page headings use the actual Mantis Breadcrumbs custom-links adaptation. Every
-  segment is clickable, including the current page with `aria-current="page"`
-  and the sole semantic h1. Back buttons are removed.
-  Keep the supplied custom-links appearance: h6 secondary-text grey for every
-  linked item, no text decoration, MainCard mb:3, Grid spacing:1 and default
-  eight-item collapse. Do not add custom typography, hover/focus, current-colour
-  or wrapping overrides. Use MUI 9's `color="textSecondary"` prop to preserve the
-  original grey; the old dotted colour prop is unsupported. Keep only routing,
-  MUI API and semantic/ARIA compatibility changes. Global keyboard focus remains.
-  Pages validate actual programme/intake/batch ancestry before showing review/evidence/mutation controls;
+- Page headings use the adapted Mantis Breadcrumbs: a trail with a home icon, then the
+  page title as the sole semantic h1. Every segment is clickable, including the current
+  page with `aria-current="page"`. Back buttons are removed. Keep the default
+  eight-item collapse and the global keyboard focus.
+- Analytics uses `@mui/x-charts` with `outcomeColors` from `app/theme.ts`. Keep visible
+  counts beside chart colours, and leave applicants without a score out of the chart.
+- Pages validate actual programme/intake/batch ancestry before showing review/evidence/mutation controls;
   explicit URL scope takes precedence over saved preferences. Export course
   results lives only in the intake workspace and covers
   the whole course across intakes/batches, with intake in each CSV row; filters do

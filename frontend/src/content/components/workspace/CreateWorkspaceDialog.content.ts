@@ -5,6 +5,7 @@ export const createWorkspaceDialogContent = {
   name: 'Programme name',
   nameHint: 'For example, Artificial Intelligence MSc.',
   invalidName: 'Use a course name of up to 100 characters.',
+  close: 'Close Add Programme',
   cancel: 'Cancel',
   addCourse: 'Add Programme',
   adding: 'Adding…',

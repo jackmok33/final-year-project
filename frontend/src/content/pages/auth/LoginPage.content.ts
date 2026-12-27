@@ -4,16 +4,16 @@ import { brandingContent } from '../../branding.content'
 export const loginPageContent = {
   accountsTitle: 'Account access',
   passwordTitle: 'Access your account',
-  accountsDescription: 'Ask your administrator for an account and its access token.',
+  accountsDescription: 'Contact your administrator to request an account.',
   passwordDescription:
-    'Use the access token issued for your account. Contact your administrator if it is unavailable.',
+    'Use the password issued for your account. Contact your administrator if you need a new one.',
   invalidAccount: 'No active account matches this email.',
   close: 'Close',
   closeHelp: 'Close help',
-  copyright: 'Copyright 2026 · UCL Computer Science project',
+  copyright: brandingContent.copyright,
   terms: 'Terms and Conditions',
   about: 'About Us',
-  aboutDescription: `${brandingContent.workspaceName} is a final-year project for admissions decision support.`,
+  aboutDescription: `${brandingContent.workspaceName} helps tutors review postgraduate applications. It brings together each applicant’s documents, scores and recommendation, and tutors make every final decision.`,
   termsDescription:
-    'This is a project prototype. University deployment terms have not been configured.',
+    'Access is limited to authorised staff. Treat applicant records as confidential and use them only for admissions review. Do not share your password.',
 } as const

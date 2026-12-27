@@ -1,6 +1,6 @@
 /** Display copy and accessibility labels for the EnglishTestFacts component. */
 export const englishTestFactsContent = {
-  demoEligibility: 'Demo eligibility',
+  eligibility: 'Eligibility',
   unavailableValue: 'Unavailable',
   labels: {
     overall: 'Overall',

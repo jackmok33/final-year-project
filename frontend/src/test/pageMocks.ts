@@ -41,6 +41,7 @@ export const state = {
   session: { userId: 'tutor-a' as string | null },
   ui: {
     navigationOpen: false,
+    navigationCollapsed: false,
     programmeByUser: {} as Record<string, string>,
     intakeByUser: {} as Record<string, Record<string, string>>,
   },
@@ -53,6 +54,7 @@ export const storeMocks = {
   signIn: (id: string) => ({ type: 'session/signIn', payload: id }),
   signOut: () => ({ type: 'session/signOut' }),
   selectProgramme: (payload: unknown) => ({ type: 'ui/selectProgramme', payload }),
+  setNavigationCollapsed: (payload: boolean) => ({ type: 'ui/setNavigationCollapsed', payload }),
   setNavigationOpen: (payload: boolean) => ({ type: 'ui/setNavigationOpen', payload }),
 }
 export function resetPageMocks() {
@@ -85,6 +87,7 @@ export function resetPageMocks() {
   })
   state.session.userId = tutor.id
   state.ui.navigationOpen = false
+  state.ui.navigationCollapsed = false
   state.ui.programmeByUser = {}
   state.ui.intakeByUser = {}
 }

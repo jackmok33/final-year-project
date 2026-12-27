@@ -1,17 +1,8 @@
 /** Small shared building blocks: Card, Page, Status chip, Loading, ErrorNotice, TwoColumns, Confirm. */
+import DeleteFilled from '@ant-design/icons/DeleteFilled'
+import Avatar from '../../mantis/components/Avatar'
 import { useContent } from '../../hooks/useContent'
-import {
-  Alert,
-  Box,
-  Button,
-  Chip,
-  Dialog,
-  DialogActions,
-  DialogContent,
-  DialogTitle,
-  Stack,
-  Typography,
-} from '@mui/material'
+import { Alert, Box, Button, Chip, Dialog, DialogContent, Stack, Typography } from '@mui/material'
 import type { ReactNode } from 'react'
 import { errorMessage } from '../../services/errors'
 import MainCard, { type MainCardProps } from '../../mantis/components/MainCard'
@@ -51,7 +42,7 @@ export function Page({
       <Box
         sx={{
           display: 'flex',
-          alignItems: { xs: 'stretch', md: 'center' },
+          alignItems: { xs: 'stretch', md: 'flex-end' },
           justifyContent: 'space-between',
           flexDirection: { xs: 'column', md: 'row' },
           gap: 2,
@@ -61,7 +52,7 @@ export function Page({
           {breadcrumbs?.length ? (
             <Breadcrumbs links={breadcrumbs} label={content.breadcrumbNavigation} />
           ) : (
-            <Typography variant="h1" component="h1">
+            <Typography variant="h2" component="h1">
               {title}
             </Typography>
           )}
@@ -89,7 +80,7 @@ export function Status({ label }: { label: string }) {
   const labels = content.statusLabels
   const displayLabel = Object.hasOwn(labels, label) ? labels[label as keyof typeof labels] : label
   const color =
-    /Offer|Unconditional|completed|Available|Active|Valid/i.test(label) &&
+    /Offer|Unconditional|completed|Available|Active|Valid|^Ready$/i.test(label) &&
     !/Unavailable|Inactive|Invalid/i.test(label)
       ? 'success'
       : /Reject|failed|Unavailable|Critical|Invalid/i.test(label)
@@ -132,6 +123,7 @@ export function TwoColumns({ children, equal = false }: { children: ReactNode; e
     </Box>
   )
 }
+/** The template's centred delete alert (AlertCustomerDelete). */
 export function Confirm({
   open,
   title,
@@ -139,7 +131,6 @@ export function Confirm({
   onClose,
   onConfirm,
   busy,
-  destructive,
   disabled,
 }: {
   open: boolean
@@ -148,7 +139,6 @@ export function Confirm({
   onClose: () => void
   onConfirm: () => void
   busy?: boolean
-  destructive?: boolean
   disabled?: boolean
 }) {
   const content = useContent('common')
@@ -158,25 +148,45 @@ export function Confirm({
       onClose={busy ? undefined : onClose}
       aria-labelledby="confirm-title"
       fullWidth
-      maxWidth="sm"
+      maxWidth="xs"
     >
-      <DialogTitle id="confirm-title">{title}</DialogTitle>
-      <DialogContent>
-        <Box sx={{ pt: 1 }}>{children}</Box>
+      <DialogContent sx={{ mt: 2, my: 1 }}>
+        <Stack sx={{ gap: 3.5, alignItems: 'center' }}>
+          <Avatar
+            aria-hidden="true"
+            color="error"
+            sx={{ width: 72, height: 72, fontSize: '1.75rem' }}
+          >
+            <DeleteFilled />
+          </Avatar>
+          <Stack sx={{ gap: 2, textAlign: 'center' }}>
+            <Typography id="confirm-title" variant="h4" component="h2">
+              {title}
+            </Typography>
+            {children}
+          </Stack>
+          <Stack direction="row" sx={{ gap: 2, width: 1 }}>
+            <Button
+              fullWidth
+              color="secondary"
+              variant="outlined"
+              onClick={onClose}
+              disabled={busy}
+            >
+              {content.cancel}
+            </Button>
+            <Button
+              fullWidth
+              color="error"
+              variant="contained"
+              onClick={onConfirm}
+              disabled={busy || disabled}
+            >
+              {busy ? content.saving : content.confirm}
+            </Button>
+          </Stack>
+        </Stack>
       </DialogContent>
-      <DialogActions sx={{ p: 2 }}>
-        <Button onClick={onClose} disabled={busy}>
-          {content.cancel}
-        </Button>
-        <Button
-          variant="contained"
-          color={destructive ? 'error' : 'primary'}
-          onClick={onConfirm}
-          disabled={busy || disabled}
-        >
-          {busy ? content.saving : content.confirm}
-        </Button>
-      </DialogActions>
     </Dialog>
   )
 }

@@ -1,6 +1,10 @@
-/** Analytics tab: offer, reject and pending counts for an intake. */
-import { Box, LinearProgress, List, ListItem, ListItemText, Stack, Typography } from '@mui/material'
+/** Analytics tab: decision donut, decisions per batch and the score distribution. */
+import { Alert, Box, Stack } from '@mui/material'
+import type { BatchSummary } from '../../domain/types'
 import { useContent } from '../../hooks/useContent'
+import { BatchOutcomeChart } from './BatchOutcomeChart'
+import { OutcomeDonut } from './OutcomeDonut'
+import { ScoreDistributionChart } from './ScoreDistributionChart'
 
 export interface AnalyticsCounts {
   unconditional: number
@@ -9,43 +13,32 @@ export interface AnalyticsCounts {
   pending: number
 }
 
-export function CourseAnalytics({ counts, total }: { counts: AnalyticsCounts; total: number }) {
+export function CourseAnalytics({
+  counts,
+  total,
+  batches,
+  scores,
+}: {
+  counts: AnalyticsCounts
+  total: number
+  batches: BatchSummary[]
+  scores: (number | null)[]
+}) {
   const content = useContent('courseAnalytics')
-  const groups = [
-    { label: content.unconditional, count: counts.unconditional },
-    { label: content.conditional, count: counts.conditional },
-    { label: content.reject, count: counts.reject },
-    { label: content.pendingDecision, count: counts.pending },
-  ]
+  if (!total) return <Alert severity="info">{content.noData}</Alert>
   return (
-    <Box sx={{ p: 3 }}>
-      <Typography variant="h5" component="h2">
-        {content.analyticsTitle}
-      </Typography>
-      <Typography color="text.secondary" sx={{ mt: 1 }}>
-        {content.analyticsDescription}
-      </Typography>
-      {!total ? (
-        <Typography sx={{ py: 3 }}>{content.noData}</Typography>
-      ) : (
-        <List sx={{ maxWidth: 760 }}>
-          {groups.map((group) => (
-            <ListItem key={group.label} disableGutters divider>
-              <Stack sx={{ width: '100%', gap: 1, py: 1 }}>
-                <Stack direction="row" sx={{ justifyContent: 'space-between' }}>
-                  <ListItemText primary={group.label} />
-                  <Typography>{group.count}</Typography>
-                </Stack>
-                <LinearProgress
-                  variant="determinate"
-                  value={(group.count / total) * 100}
-                  aria-label={group.label}
-                />
-              </Stack>
-            </ListItem>
-          ))}
-        </List>
-      )}
+    <Box
+      sx={{
+        display: 'grid',
+        gridTemplateColumns: { xs: 'minmax(0,1fr)', lg: 'minmax(0,5fr) minmax(0,7fr)' },
+        gap: { xs: 2, md: 2.75 },
+      }}
+    >
+      <OutcomeDonut counts={counts} total={total} />
+      <Stack sx={{ gap: { xs: 2, md: 2.75 }, minWidth: 0 }}>
+        <BatchOutcomeChart batches={batches} />
+        <ScoreDistributionChart scores={scores} />
+      </Stack>
     </Box>
   )
 }

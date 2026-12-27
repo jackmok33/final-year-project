@@ -83,22 +83,21 @@ describe('module sidebar', () => {
     renderPage(<Layout />, '/applications', '*')
     expect(screen.getByRole('img', { name: 'UCL' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'UCL' })).toHaveAttribute('href', '/programmes')
-    expect(screen.queryByText('Admission Review System')).not.toBeInTheDocument()
+    expect(screen.getByText('Admission Review System')).toBeInTheDocument()
     expect(screen.getByText('Programme', { exact: true })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Dashboard' })).toHaveAttribute('href', '/programmes')
     expect(screen.queryByText('Demo environment')).not.toBeInTheDocument()
     expect(screen.queryByText('Modules', { exact: true })).not.toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Open course CSML 26/27' })).toHaveAttribute(
       'href',
       '/programmes/programme-1/intakes/2026-27',
     )
-    expect(
-      screen.getByRole('link', {
-        name: 'Open course ML 26/27',
-      }),
-    ).toBeInTheDocument()
-    expect(screen.queryByText('Admissions tutor')).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Open course ML 26/27' })).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: /^ML/ }))
+    expect(screen.getByRole('link', { name: 'Open course ML 26/27' })).toBeInTheDocument()
+    expect(screen.getAllByText('Admissions tutor')).toHaveLength(1)
     await userEvent.click(await screen.findByRole('button', { name: 'Account menu' }))
-    expect(screen.getByText('Admissions tutor')).toBeInTheDocument()
+    expect(screen.getAllByText('Admissions tutor')).toHaveLength(2)
     expect(screen.queryByRole('combobox')).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Add course' })).not.toBeInTheDocument()
     expect(screen.queryByRole('link', { name: 'Admission criteria' })).not.toBeInTheDocument()
@@ -110,6 +109,7 @@ describe('module sidebar', () => {
   })
   it('opens the canonical intake workspace when a sidebar programme is clicked and closes navigation', async () => {
     renderPage(<Layout />, '/applications', '*')
+    await userEvent.click(screen.getByRole('button', { name: /^ML/ }))
     await userEvent.click(
       screen.getByRole('link', {
         name: 'Open course ML 26/27',
@@ -237,6 +237,11 @@ describe('module sidebar', () => {
     )
     expect(screen.queryByRole('link', { name: 'Open course CSML 26/27' })).not.toBeInTheDocument()
   })
+  it('collapses the desktop sidebar from the header button', async () => {
+    renderPage(<Layout />, '/applications', '*')
+    await userEvent.click(screen.getByRole('button', { name: 'Collapse sidebar' }))
+    expect(dispatch).toHaveBeenCalledWith({ type: 'ui/setNavigationCollapsed', payload: true })
+  })
   it('opens the password form without navigation and clears cancelled values', async () => {
     renderPage(<Layout />, '/applications', '*')
     await userEvent.click(await screen.findByRole('button', { name: 'Account menu' }))
@@ -272,9 +277,7 @@ describe('module sidebar', () => {
     await userEvent.type(screen.getByLabelText(/Confirm new password/), 'new-password')
     await userEvent.click(screen.getByRole('button', { name: 'Change password' }))
     expect(
-      screen.getByText(
-        'Password changes will be available when account authentication is connected.',
-      ),
+      screen.getByText('Your password was not changed. Contact your administrator for a new one.'),
     ).toBeInTheDocument()
     expect(apiMocks.useCommandMutation).not.toHaveBeenCalled()
     expect(dispatch).not.toHaveBeenCalledWith(expect.objectContaining({ type: 'session/signOut' }))

@@ -1,11 +1,13 @@
 /** Intake workspace: Batches / Admission criteria / Analytics tabs, ZIP upload and export. */
 import { CriteriaPage } from './CriteriaPage'
-import { CourseAnalytics } from '../../components/batches/CourseAnalytics'
 import TabsCard from '../../mantis/components/TabsCard'
 import { programmeIntakeLabel } from '../../domain/programmeDisplay'
+import BarChartOutlined from '@ant-design/icons/BarChartOutlined'
 import DownloadOutlined from '@ant-design/icons/DownloadOutlined'
+import FolderOpenOutlined from '@ant-design/icons/FolderOpenOutlined'
+import SlidersOutlined from '@ant-design/icons/SlidersOutlined'
 import { Alert, Box, Button, Stack } from '@mui/material'
-import { useState } from 'react'
+import { lazy, Suspense, useState } from 'react'
 import { useNavigate, useSearchParams, useLocation, useParams } from 'react-router-dom'
 import { PROGRAMMES_PATH, batchPath, intakePath, intakeYearFromSegment } from '../../app/paths'
 import {
@@ -18,7 +20,7 @@ import { useWorkspace } from '../../hooks/useWorkspace'
 import { BatchList } from '../../components/batches/BatchList'
 import { ZipUploadPanel } from '../../components/batches/ZipUploadPanel'
 import { ErrorNotice, Loading, Page } from '../../components/shared/common'
-import { SummaryCards } from '../../components/shared/SummaryCards'
+import { ApplicationSummaryCards } from '../../components/shared/ApplicationSummaryCards'
 import { applicationIntakeYear, intakeYears, normalizeIntakeYear } from '../../domain/intakes'
 import {
   applicantReadiness,
@@ -35,6 +37,19 @@ import { usePagination } from '../../hooks/usePagination'
 import { useIsMounted } from '../../hooks/useIsMounted'
 import { summarizeApplications } from '../../domain/applicationSummary'
 import { releaseArchive, stageArchive } from '../../services/files/fileStaging'
+
+// The chart library is large, so it loads only when Analytics is opened.
+const CourseAnalytics = lazy(() =>
+  import('../../components/batches/CourseAnalytics').then(
+    (m) => ({ default: m.CourseAnalytics }),
+    // A failed download must not take the rest of the page, or a selected ZIP, with it.
+    () => ({ default: AnalyticsUnavailable }),
+  ),
+)
+
+function AnalyticsUnavailable() {
+  return <ErrorNotice error={useContent('uploadBatchesPage').analyticsUnavailable} />
+}
 
 export function UploadBatchesPage() {
   const source = useWorkspace()
@@ -179,6 +194,23 @@ function BatchUploadController({ workspace }: { workspace: ReturnType<typeof use
           to: intakePath({ programmeId: programme.id, intakeYear: year }),
         },
       ]}
+      actions={
+        <Button
+          variant="outlined"
+          startIcon={<DownloadOutlined aria-hidden="true" />}
+          onClick={exportCsv}
+          disabled={
+            !courseApplications?.length ||
+            applications.isFetching ||
+            !!applications.error ||
+            !criteria.currentData ||
+            criteria.isFetching ||
+            !!criteria.error
+          }
+        >
+          {content.export}
+        </Button>
+      }
     >
       <ErrorNotice error={criteria.error} />
       <TabsCard
@@ -189,50 +221,20 @@ function BatchUploadController({ workspace }: { workspace: ReturnType<typeof use
           )
         }
         label={content.tabs}
-        action={
-          <Button
-            variant="outlined"
-            startIcon={<DownloadOutlined aria-hidden="true" />}
-            onClick={exportCsv}
-            disabled={
-              !courseApplications?.length ||
-              applications.isFetching ||
-              !!applications.error ||
-              !criteria.currentData ||
-              criteria.isFetching ||
-              !!criteria.error
-            }
-          >
-            {content.export}
-          </Button>
-        }
         tabs={[
           {
             value: 'batches',
             label: content.batches,
+            icon: <FolderOpenOutlined aria-hidden="true" />,
             content: (
-              <Stack spacing={2.5} sx={{ p: 2.5 }}>
+              <Stack spacing={2.75}>
                 <Box component="section" aria-label={content.overview}>
                   {applications.error ? (
                     <ErrorNotice error={applications.error} />
                   ) : applications.isLoading || !intakeApplications ? (
                     <Loading />
                   ) : (
-                    <SummaryCards
-                      items={[
-                        {
-                          label: content.total,
-                          value: summary.total,
-                          hint: content.totalHint,
-                        },
-                        { label: content.offers, value: summary.offers, hint: content.offersHint },
-                        {
-                          label: content.pending,
-                          value: summary.pending,
-                          hint: content.pendingHint,
-                        },
-                      ]}
-                    />
+                    <ApplicationSummaryCards summary={summary} totalHint={content.totalHint} />
                   )}
                 </Box>
                 <ZipUploadPanel
@@ -245,40 +247,44 @@ function BatchUploadController({ workspace }: { workspace: ReturnType<typeof use
                   }}
                   onImport={() => void importBatch()}
                 />
-                <Box>
-                  <BatchList
-                    batches={batches.currentData ? pagedBatches : undefined}
-                    isLoading={batches.isLoading}
-                    error={batches.error}
-                    page={pagination.page}
-                    pageSize={pagination.pageSize}
-                    total={sortedBatches.length}
-                    onPageChange={pagination.setPage}
-                    onPageSizeChange={pagination.setPageSize}
-                  />
-                </Box>
+                <BatchList
+                  batches={batches.currentData ? pagedBatches : undefined}
+                  isLoading={batches.isLoading}
+                  error={batches.error}
+                  page={pagination.page}
+                  pageSize={pagination.pageSize}
+                  total={sortedBatches.length}
+                  onPageChange={pagination.setPage}
+                  onPageSizeChange={pagination.setPageSize}
+                />
               </Stack>
             ),
           },
           {
             value: 'criteria',
             label: content.criteria,
-            content: (
-              <Box sx={{ p: 2.5 }}>
-                <CriteriaPage programmeId={programme.id} />
-              </Box>
-            ),
+            icon: <SlidersOutlined aria-hidden="true" />,
+            content: <CriteriaPage programmeId={programme.id} />,
           },
           {
             value: 'analytics',
             label: content.analytics,
-            content: applications.error ? (
-              <ErrorNotice error={applications.error} />
-            ) : intakeApplications ? (
-              <CourseAnalytics counts={summary} total={summary.total} />
-            ) : (
-              <Loading />
-            ),
+            icon: <BarChartOutlined aria-hidden="true" />,
+            content:
+              applications.error || batches.error ? (
+                <ErrorNotice error={applications.error ?? batches.error} />
+              ) : intakeApplications && batches.currentData ? (
+                <Suspense fallback={<Loading />}>
+                  <CourseAnalytics
+                    counts={summary}
+                    total={summary.total}
+                    batches={batches.currentData}
+                    scores={intakeApplications.map(assessmentScore)}
+                  />
+                </Suspense>
+              ) : (
+                <Loading />
+              ),
           },
         ]}
       />

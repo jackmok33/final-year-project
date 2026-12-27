@@ -1,4 +1,4 @@
-/** Header card with applicant summary, AI result and Re-run / Decision buttons. */
+/** Review summary: overall score, AI result, tutor decision and the Re-run / Decision buttons. */
 import { Box, Stack, Typography } from '@mui/material'
 import type { ReactNode } from 'react'
 import {
@@ -9,7 +9,7 @@ import {
   type Decision,
 } from '../../domain/types'
 import { useContent } from '../../hooks/useContent'
-import MainCard from '../../mantis/components/MainCard'
+import CircularWithLabel from '../../mantis/components/CircularWithLabel'
 import { Status } from '../shared/common'
 
 export function RecommendationSummary({
@@ -24,45 +24,39 @@ export function RecommendationSummary({
   const content = useContent('recommendationSummary')
   const ready = isAssessmentReady(run)
   const recommendation = aiRecommendation(run)
+  const score = ready ? run.overall : null
+  const row = { justifyContent: 'space-between', alignItems: 'center', gap: 2 }
   return (
-    <MainCard>
-      <Box
-        component="section"
-        aria-label={content.reviewTabs}
-        sx={{
-          display: 'grid',
-          gridTemplateColumns: {
-            xs: 'repeat(2,minmax(0,1fr))',
-            md: actions ? 'repeat(3,minmax(0,1fr)) auto' : 'repeat(3,minmax(0,1fr))',
-          },
-          gap: 3,
-          alignItems: 'center',
-        }}
-      >
-        <Stack spacing={1}>
-          <Typography>{content.overall}</Typography>
-          <Typography variant="h2" component="p">
-            {ready ? content.scoreValue(run.overall) : content.notAvailable}
+    <Box component="section" aria-label={content.reviewTabs}>
+      <Stack spacing={2.5}>
+        <Stack sx={{ alignItems: 'center', gap: 1 }}>
+          <CircularWithLabel
+            value={score}
+            label={ready ? content.scoreValue(score) : content.notAvailable}
+            ariaLabel={content.overall}
+          />
+          <Typography variant="body2" color="text.secondary">
+            {content.overall}
           </Typography>
         </Stack>
-        <Stack spacing={1}>
-          <Typography>{content.ai}</Typography>
-          {recommendation ? (
-            <Status label={recommendation} />
-          ) : (
-            <Typography>{content.notAvailable}</Typography>
-          )}
+        <Stack spacing={1.5}>
+          <Stack direction="row" sx={row}>
+            <Typography>{content.ai}</Typography>
+            {recommendation ? (
+              <Status label={recommendation} />
+            ) : (
+              <Typography>{content.notAvailable}</Typography>
+            )}
+          </Stack>
+          <Stack direction="row" sx={row}>
+            <Typography>{content.decision}</Typography>
+            <Status
+              label={decisionOutcome(decision?.runId === run.id ? decision.outcome : undefined)}
+            />
+          </Stack>
         </Stack>
-        <Stack spacing={1}>
-          <Typography>{content.decision}</Typography>
-          <Status
-            label={decisionOutcome(decision?.runId === run.id ? decision.outcome : undefined)}
-          />
-        </Stack>
-        {actions && (
-          <Box sx={{ gridColumn: { xs: '1 / -1', md: 'auto' }, justifySelf: 'end' }}>{actions}</Box>
-        )}
-      </Box>
-    </MainCard>
+        {actions}
+      </Stack>
+    </Box>
   )
 }

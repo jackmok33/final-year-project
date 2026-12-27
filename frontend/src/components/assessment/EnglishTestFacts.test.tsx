@@ -27,7 +27,7 @@ describe('EnglishTestFacts', () => {
     expect(screen.getByText('Listening').nextElementSibling).toHaveTextContent('7.5')
     expect(screen.getByText('Writing').nextElementSibling).toHaveTextContent('Unavailable')
     const status = screen.getByRole('status', { name: '' })
-    expect(status).toHaveTextContent('Demo eligibility')
+    expect(status).toHaveTextContent('Eligibility')
     expect(status).toHaveTextContent('Needs review')
     expect(status).toHaveTextContent('One or more bands could not be read.')
   })

@@ -13,12 +13,21 @@ describe('WorkspaceNavigation', () => {
     renderPage(
       <WorkspaceNavigation
         admin={false}
-        items={[
+        items={[]}
+        programmes={[
           {
             id: 'one',
-            label: 'CSML 26/27',
-            path: '/programmes/one/intakes/2026-27',
-            selected: true,
+            label: 'CSML',
+            caption: 'Computational Statistics and Machine Learning MSc',
+            intakes: [
+              {
+                id: 'one-2026',
+                label: 'CSML 26/27',
+                year: '26/27',
+                path: '/programmes/one/intakes/2026-27',
+                selected: true,
+              },
+            ],
           },
         ]}
         onNavigate={onNavigate}

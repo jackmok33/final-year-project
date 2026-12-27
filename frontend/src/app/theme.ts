@@ -5,13 +5,23 @@ import buildPalette from '../mantis/theme/palette'
 import Typography from '../mantis/theme/typography'
 import CustomShadows from '../mantis/theme/customShadows'
 import componentsOverride from '../mantis/theme/overrides'
-import { DRAWER_WIDTH, HEADER_HEIGHT } from '../mantis/config'
+import { DRAWER_WIDTH, HEADER_HEIGHT, MINI_DRAWER_WIDTH } from '../mantis/config'
 
 // Use the supplied Mantis theme factories, then apply workspace accessibility defaults.
 // The darker action blue retains AA contrast for small white button labels.
 const primary = '#0958D9'
 export const sidebarWidth = DRAWER_WIDTH
+export const miniSidebarWidth = MINI_DRAWER_WIDTH
 export const headerHeight = HEADER_HEIGHT
+
+// Tutor outcomes keep one Ant Design colour each in every chart. Charts also label
+// each value because these fills alone are not enough to identify an outcome.
+export const outcomeColors = {
+  unconditional: '#389E0D',
+  conditional: '#4096FF',
+  reject: '#CF1322',
+  pending: '#D48806',
+} as const
 
 const palette = deepmerge(buildPalette(), {
   primary: { main: primary, light: '#E6F4FF', dark: '#003EB3', contrastText: '#FFFFFF' },

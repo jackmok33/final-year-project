@@ -7,6 +7,7 @@ import { applicationTableContent } from './components/applications/ApplicationTa
 import { documentUploadContent } from './components/applications/DocumentUpload.content'
 import { newApplicationFormContent } from './components/applications/NewApplicationForm.content'
 import { uploadGuidanceContent } from './components/applications/UploadGuidance.content'
+import { applicantProfileCardContent } from './components/assessment/ApplicantProfileCard.content'
 import { correctionFormContent } from './components/assessment/CorrectionForm.content'
 import { decisionFormContent } from './components/assessment/DecisionForm.content'
 import { englishTestCheckCardContent } from './components/assessment/EnglishTestCheckCard.content'
@@ -24,6 +25,7 @@ import { signInIntroContent } from './components/auth/SignInIntro.content'
 import { batchListContent } from './components/batches/BatchList.content'
 import { courseAnalyticsContent } from './components/batches/CourseAnalytics.content'
 import { zipUploadPanelContent } from './components/batches/ZipUploadPanel.content'
+import { applicationSummaryCardsContent } from './components/shared/ApplicationSummaryCards.content'
 import { commonContent } from './components/shared/common.content'
 import { criteriaFieldsContent } from './components/criteria/CriteriaFields.content'
 import { criteriaFormContent } from './components/criteria/CriteriaForm.content'
@@ -50,8 +52,10 @@ import { serviceHealthPageContent } from './pages/admin/ServiceHealthPage.conten
 
 export const content = {
   accountsTable: accountsTableContent,
+  applicantProfileCard: applicantProfileCardContent,
   applicationFilters: applicationFiltersContent,
   applicationsPage: applicationsPageContent,
+  applicationSummaryCards: applicationSummaryCardsContent,
   applicationTable: applicationTableContent,
   assessmentPage: assessmentPageContent,
   batchList: batchListContent,

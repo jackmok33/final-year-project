@@ -1,7 +1,8 @@
 /** Authenticated app shell: sidebar, header, account menu and the routed page outlet. */
 import TeamOutlined from '@ant-design/icons/TeamOutlined'
 import HeartOutlined from '@ant-design/icons/HeartOutlined'
-import { Box, Drawer, Toolbar } from '@mui/material'
+import DashboardOutlined from '@ant-design/icons/DashboardOutlined'
+import { Box, Container, Drawer, Toolbar } from '@mui/material'
 import { useEffect, useState } from 'react'
 import { Outlet, useLocation, useMatch, useSearchParams } from 'react-router-dom'
 import {
@@ -16,18 +17,32 @@ import {
   useBatchQuery,
   useProgrammeIntakesQuery,
 } from '../../app/api'
-import { headerHeight, sidebarWidth } from '../../app/theme'
-import { selectProgramme, setNavigationOpen, signOut } from '../../app/store'
+import { headerHeight, miniSidebarWidth, sidebarWidth } from '../../app/theme'
+import {
+  selectProgramme,
+  setNavigationCollapsed,
+  setNavigationOpen,
+  signOut,
+} from '../../app/store'
 import { useAppDispatch, useAppSelector } from '../../hooks/redux'
 import { useWorkspace } from '../../hooks/useWorkspace'
-import { programmeIntakeLabel } from '../../domain/programmeDisplay'
+import {
+  compactIntakeYear,
+  programmeIntakeLabel,
+  programmeName,
+} from '../../domain/programmeDisplay'
 import { intakeYears, normalizeIntakeYear, applicationIntakeYear } from '../../domain/intakes'
 import { useContent } from '../../hooks/useContent'
+import Footer from '../../mantis/layout/Footer'
 import MiniDrawerStyled from '../../mantis/layout/MiniDrawerStyled'
 import CustomizedDialog from '../../mantis/components/CustomizedDialog'
 import { ChangePasswordForm, type PasswordDraft } from '../auth/ChangePasswordForm'
 import { WorkspaceHeader } from './WorkspaceHeader'
-import { WorkspaceNavigation, type NavigationItem } from './WorkspaceNavigation'
+import {
+  WorkspaceNavigation,
+  type NavigationItem,
+  type NavigationProgramme,
+} from './WorkspaceNavigation'
 
 export function Layout() {
   const content = useContent('layout')
@@ -47,6 +62,7 @@ export function Layout() {
   })
   const dispatch = useAppDispatch()
   const open = useAppSelector((s) => s.ui.navigationOpen)
+  const sidebarOpen = !useAppSelector((s) => s.ui.navigationCollapsed)
   const intakeRoute = useMatch('/programmes/:programmeId/intakes/:intake/*')
   const nestedBatch = useMatch('/programmes/:programmeId/intakes/:intake/batches/:batchId/*')
   const legacyBatch = useMatch('/batches/:batchId')
@@ -148,18 +164,34 @@ export function Layout() {
       selected: location.pathname === '/admin/health',
     },
   ]
-  const navigationItems = isAdmin
-    ? adminItems
-    : programmes.flatMap((programme) => {
+  const tutorItems: NavigationItem[] = [
+    {
+      id: PROGRAMMES_PATH,
+      label: content.dashboard,
+      path: PROGRAMMES_PATH,
+      icon: <DashboardOutlined aria-hidden="true" />,
+      selected: location.pathname === PROGRAMMES_PATH,
+    },
+  ]
+  const navigationProgrammes: NavigationProgramme[] = isAdmin
+    ? []
+    : programmes.map((item) => {
         const years =
-          programmeIntakes?.find((row) => row.programmeId === programme.id)?.years ??
-          intakeYears(programme, [])
-        return years.map((year) => ({
-          id: programme.id + ':' + year,
-          label: programmeIntakeLabel(programme, year),
-          path: intakePath({ programmeId: programme.id, intakeYear: year }),
-          selected: currentProgramme?.id === programme.id && selectedYear === year,
-        }))
+          programmeIntakes?.find((row) => row.programmeId === item.id)?.years ??
+          intakeYears(item, [])
+        const label = programmeName(item)
+        return {
+          id: item.id,
+          label,
+          caption: label === item.name ? undefined : item.name,
+          intakes: years.map((year) => ({
+            id: item.id + ':' + year,
+            label: programmeIntakeLabel(item, year),
+            year: compactIntakeYear(year),
+            path: intakePath({ programmeId: item.id, intakeYear: year }),
+            selected: currentProgramme?.id === item.id && selectedYear === year,
+          })),
+        }
       })
   function closeNavigation() {
     dispatch(setNavigationOpen(false))
@@ -184,23 +216,36 @@ export function Layout() {
       setPasswordMessage(content.passwordUnavailable)
     }
   }
-  const navigation = (
-    <WorkspaceNavigation admin={isAdmin} items={navigationItems} onNavigate={closeNavigation} />
+  const navigation = (drawerOpen: boolean) => (
+    <WorkspaceNavigation
+      admin={isAdmin}
+      items={isAdmin ? adminItems : tutorItems}
+      programmes={navigationProgrammes}
+      user={user}
+      drawerOpen={drawerOpen}
+      onNavigate={closeNavigation}
+    />
   )
   return (
     <Box sx={{ display: 'flex', minHeight: '100vh' }}>
       <a className="skip-link" href="#main-content">
         {content.skipToMainContent}
       </a>
-      <Box sx={{ width: { md: sidebarWidth }, flexShrink: { md: 0 } }}>
+      <Box
+        sx={{
+          width: { md: sidebarOpen ? sidebarWidth : miniSidebarWidth },
+          flexShrink: { md: 0 },
+          transition: 'width 0.2s',
+        }}
+      >
         <MiniDrawerStyled
-          open
+          open={sidebarOpen}
           variant="permanent"
           sx={{
             display: { xs: 'none', md: 'block' },
           }}
         >
-          {navigation}
+          {navigation(sidebarOpen)}
         </MiniDrawerStyled>
         <Drawer
           variant="temporary"
@@ -209,7 +254,7 @@ export function Layout() {
           onClose={closeNavigation}
           sx={{ display: { md: 'none' }, '& .MuiDrawer-paper': { width: sidebarWidth } }}
         >
-          {navigation}
+          {navigation(true)}
         </Drawer>
       </Box>
       <Box sx={{ minWidth: 0, flex: 1 }}>
@@ -220,6 +265,8 @@ export function Layout() {
           onOpenAccount={setAccountAnchor}
           onCloseAccount={() => setAccountAnchor(null)}
           onOpenNavigation={() => dispatch(setNavigationOpen(true))}
+          sidebarOpen={sidebarOpen}
+          onToggleSidebar={() => dispatch(setNavigationCollapsed(sidebarOpen))}
           onChangePassword={() => {
             setAccountAnchor(null)
             setPasswordOpen(true)
@@ -227,20 +274,27 @@ export function Layout() {
           onSignOut={logout}
         />
         <Toolbar aria-hidden="true" sx={{ minHeight: `${headerHeight}px !important` }} />
-        <Box
-          component="main"
-          id="main-content"
-          tabIndex={-1}
-          sx={{ p: { xs: 2, md: 4.5 }, maxWidth: 1500, mx: 'auto' }}
+        <Container
+          maxWidth="xl"
+          sx={{
+            px: { xs: 2, sm: 3 },
+            py: { xs: 2, sm: 3 },
+            minHeight: `calc(100vh - ${headerHeight}px)`,
+            display: 'flex',
+            flexDirection: 'column',
+          }}
         >
-          <Outlet
-            key={
-              location.pathname === '/applications/new'
-                ? `${programme?.id}:${intakeYear}:${params.get('batch') ?? ''}`
-                : undefined
-            }
-          />
-        </Box>
+          <Box component="main" id="main-content" tabIndex={-1} sx={{ minWidth: 0 }}>
+            <Outlet
+              key={
+                location.pathname === '/applications/new'
+                  ? `${programme?.id}:${intakeYear}:${params.get('batch') ?? ''}`
+                  : undefined
+              }
+            />
+          </Box>
+          <Footer copyright={content.copyright} note={content.footerNote} />
+        </Container>
       </Box>
       <CustomizedDialog
         open={passwordOpen}

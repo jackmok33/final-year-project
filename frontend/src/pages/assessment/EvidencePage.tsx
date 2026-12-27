@@ -1,5 +1,7 @@
 /** View documents tab rendered by AssessmentPage: document/page selection and PDF viewer. */
 import { Button, Box, Stack, Typography } from '@mui/material'
+import LeftOutlined from '@ant-design/icons/LeftOutlined'
+import RightOutlined from '@ant-design/icons/RightOutlined'
 import DownloadOutlined from '@ant-design/icons/DownloadOutlined'
 import { useState } from 'react'
 import { useParams, useSearchParams } from 'react-router-dom'
@@ -65,7 +67,7 @@ export function EvidencePage() {
     }
   }
   return (
-    <Box sx={{ p: 3, maxWidth: 820, mx: 'auto' }}>
+    <Box sx={{ minWidth: 0 }}>
       <ErrorNotice error={downloadError} />
       {!valid ? (
         <ErrorNotice error={content.invalidCitationMessage} />
@@ -74,6 +76,7 @@ export function EvidencePage() {
           title={doc.name}
           secondary={
             <Button
+              variant="outlined"
               onClick={() => void download()}
               aria-label={content.downloadOriginal}
               startIcon={<DownloadOutlined aria-hidden="true" />}
@@ -93,11 +96,23 @@ export function EvidencePage() {
               changePage={changePage}
             />
             <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center' }}>
-              <Button disabled={page <= 1} onClick={() => changePage(page - 1)}>
+              <Button
+                variant="outlined"
+                color="secondary"
+                startIcon={<LeftOutlined aria-hidden="true" />}
+                disabled={page <= 1}
+                onClick={() => changePage(page - 1)}
+              >
                 {content.previousPage}
               </Button>
               <Typography variant="body2">{content.pagePosition(page, doc.pages)}</Typography>
-              <Button disabled={page >= doc.pages} onClick={() => changePage(page + 1)}>
+              <Button
+                variant="outlined"
+                color="secondary"
+                endIcon={<RightOutlined aria-hidden="true" />}
+                disabled={page >= doc.pages}
+                onClick={() => changePage(page + 1)}
+              >
                 {content.nextPage}
               </Button>
             </Stack>

@@ -312,13 +312,86 @@
       "source": "full-version/src/components/@extended/Breadcrumbs.tsx",
       "local": "components/Breadcrumbs.tsx",
       "sourceSha256": "1c66bff91a80532d17d8644acbe4042a77da639f56c05f2e9a5402ef734651ce",
-      "scope": "Controlled custom-links branch with React Router destinations; the current linked segment is the page heading"
+      "scope": "Trail with home icon and a separate page heading; every segment is a React Router link"
     },
     {
       "source": "full-version/src/sections/components-overview/dialogs/CustomizedDialog.tsx",
       "local": "components/CustomizedDialog.tsx",
       "sourceSha256": "f493bd4eadaaaf461785df62224a6feaee8eb919bfc22f5087d90e3da9be30aa",
       "scope": "Controlled extraction of the supplied dialog styling, title and close control; callers own content and state"
+    },
+    {
+      "source": "full-version/src/layout/DashboardLayout/Drawer/DrawerContent/Navigation/NavCollapse.tsx",
+      "local": "layout/NavCollapse.tsx",
+      "sourceSha256": "4a1ffdace9918badf9541b4ecd883ba3c35081c3d6461f2b4967a04c99b2acb9",
+      "scope": "Controlled groups with React Router links; the mini drawer uses a menu"
+    },
+    {
+      "source": "full-version/src/layout/DashboardLayout/Drawer/DrawerContent/NavUser.tsx",
+      "local": "layout/NavUser.tsx",
+      "sourceSha256": "c5cda46814b8d2d91e96e89ced4acea82dc9e93ef9da0f25ff0829b9a86ce6e1",
+      "scope": "Presentation only; account actions stay in the header menu"
+    },
+    {
+      "source": "full-version/src/layout/DashboardLayout/Footer.tsx",
+      "local": "layout/Footer.tsx",
+      "sourceSha256": "da1a2d0da385888ed39311a3b605fdf7cc5bde03d8a1cde532f8f9d026c3e5dd",
+      "scope": "Supplied text replaces vendor links"
+    },
+    {
+      "source": "full-version/src/components/@extended/Dot.tsx",
+      "local": "components/Dot.tsx",
+      "sourceSha256": "89608a8ef3c6eeb2a07df9d51595f416e0a2a67a3bbf828a5c57ea5227fd9f56",
+      "scope": "Adds an exact fill for chart legends"
+    },
+    {
+      "source": "full-version/src/components/@extended/progress/CircularWithLabel.tsx",
+      "local": "components/CircularWithLabel.tsx",
+      "sourceSha256": "03029bcd01988031b785ea7afb92d24b322569fbee64c18b5a7a2b0a5b434553",
+      "scope": "Score gauge announced as a meter"
+    },
+    {
+      "source": "full-version/src/components/third-party/react-table/HeaderSort.tsx",
+      "local": "components/HeaderSort.tsx",
+      "sourceSha256": "b0316c89e69bb1bcd408cf870b0e18b75c96563da571eb635204199746374767",
+      "scope": "Caret pair only; the table owns sorting"
+    },
+    {
+      "source": "full-version/src/sections/auth/AuthBackground.tsx",
+      "local": "components/AuthBackground.tsx",
+      "sourceSha256": "89ddab714822641b47c92b0ec68922347fbbfdcc01231b3089c65dbeec8e13ef",
+      "scope": "Light theme only"
+    },
+    {
+      "source": "full-version/src/sections/dashboard/analytics/WelcomeBanner.tsx",
+      "local": "components/WelcomeBanner.tsx",
+      "sourceSha256": "63548ba95ace300fd62447c57eb1d95e3b9c8e4fce7eb9674a0e9ece3c4f7ad0",
+      "scope": "Text and action supplied by the page"
+    },
+    {
+      "source": "full-version/public/assets/images/analytics/welcome-banner.png",
+      "local": "assets/welcome-banner.png",
+      "sourceSha256": "4b8de1515458d0fe7c2519540b61275f5193d6c01d4674dd40ade18edcb0b840"
+    },
+    {
+      "source": "full-version/public/assets/images/analytics/welcome-arrow.png",
+      "local": "assets/welcome-arrow.png",
+      "sourceSha256": "724ad54fa5634e64b93dd447b40e7e47b8e55423f195172ff5e6cb23429c1a0f"
+    },
+    {
+      "source": "full-version/src/components/third-party/react-table/EmptyTable.tsx",
+      "local": "components/EmptyTable.tsx",
+      "sourceSha256": "dd37024881bf731942bc7574af99a4bd814b743c78e16d272c516490a3b66e4c"
+    },
+    {
+      "source": "full-version/src/components/@extended/progress/LinearWithLabel.tsx",
+      "local": "components/LinearWithLabel.tsx",
+      "sourceSha256": "6a8e2360ea510b71c03c50a2013b39598ced9a66b99095bc06d82d90bd52516b"
+    },
+    {
+      "source": "full-version/src/components/third-party/dropzone/FilesPreview.tsx",
+      "local": "components/FilesPreview.tsx",
+      "sourceSha256": "a32ad9def0d8b1a8ea0f47a4cfdb49e4f5097b46973f522c96f7626f529903f8"
     }
   ],
   "layoutPatterns": [
@@ -360,7 +433,58 @@
     {
       "source": "full-version/src/sections/components-overview/lists/BasicList.tsx",
       "sourceSha256": "293bea69332fd380eb35dafd342fa9cca0d25e8ea951cfc55c7a50d6d15b41c4",
-      "localFiles": ["components/batches/CourseAnalytics.tsx"]
+      "localFiles": ["components/batches/OutcomeDonut.tsx"]
+    },
+    {
+      "source": "full-version/src/sections/apps/profiles/user/ProfileTabs.tsx",
+      "sourceSha256": "5a8fd86f468ddba6d846d2fa39fd45210197d14efff0b90ef2cf0f5f0b2511f9",
+      "localFiles": [
+        "pages/assessment/AssessmentPage.tsx",
+        "components/assessment/ApplicantProfileCard.tsx"
+      ]
+    },
+    {
+      "source": "full-version/src/sections/apps/customer/CustomerCard.tsx",
+      "sourceSha256": "d22c5ae1ef422a3f7d9fa9733b6d2a7635b40f9aeac096b777d93f7dbc0ca213",
+      "localFiles": ["components/workspace/ModuleCards.tsx"]
+    },
+    {
+      "source": "full-version/src/sections/apps/customer/AlertCustomerDelete.tsx",
+      "sourceSha256": "5e634bef73909e28bc35fec3145cf219a41d970b973d3c6fa92b6eb58faedb14",
+      "localFiles": ["components/shared/common.tsx"]
+    },
+    {
+      "source": "full-version/src/sections/apps/invoice/InvoicePieChart.tsx",
+      "sourceSha256": "dc2b65a308807cc16c39ea95e461fb59dd5fccd77ea16da2c63f945307007289",
+      "localFiles": ["components/batches/OutcomeDonut.tsx"]
+    },
+    {
+      "source": "full-version/src/components/cards/statistics/RoundIconCard.tsx",
+      "sourceSha256": "84d59087f5173974d82e810f8f0f2a41b373a1479797fa79e0814d35b860cc86",
+      "localFiles": ["mantis/components/AnalyticEcommerce.tsx"]
+    },
+    {
+      "source": "full-version/src/layout/DashboardLayout/Drawer/index.tsx",
+      "sourceSha256": "67919a825197530392a5a23f7d2621a9f2f924c6ff30a128883f7588aff02531",
+      "localFiles": ["components/layout/Layout.tsx"]
+    },
+    {
+      "source": "full-version/src/layout/DashboardLayout/Drawer/DrawerContent/Navigation/NavGroup.tsx",
+      "sourceSha256": "c5c69dc2890a777eb3636128620fbe027a063e94d287aaf9570c99a6e4b15b04",
+      "localFiles": ["components/layout/WorkspaceNavigation.tsx"]
+    },
+    {
+      "source": "full-version/src/layout/DashboardLayout/Header/HeaderContent/Profile/index.tsx",
+      "sourceSha256": "2b5c0b181c881f51b96ba5c59cd2b93ff48e75e61e87c5386df47fdd8f38e8f3",
+      "localFiles": ["components/layout/WorkspaceHeader.tsx"]
+    },
+    {
+      "source": "full-version/src/sections/dashboard/SalesChart.tsx",
+      "sourceSha256": "af9c83c77e5fd030e63690911463dee67a03906e45533a566052166d689e6062",
+      "localFiles": [
+        "components/batches/ScoreDistributionChart.tsx",
+        "components/batches/BatchOutcomeChart.tsx"
+      ]
     }
   ]
 }

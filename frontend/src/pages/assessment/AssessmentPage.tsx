@@ -1,4 +1,10 @@
 /** Applicant review screen: AI recommendation, review flags, score breakdown and documents tabs. */
+import AuditOutlined from '@ant-design/icons/AuditOutlined'
+import BarChartOutlined from '@ant-design/icons/BarChartOutlined'
+import BulbOutlined from '@ant-design/icons/BulbOutlined'
+import FilePdfOutlined from '@ant-design/icons/FilePdfOutlined'
+import FlagOutlined from '@ant-design/icons/FlagOutlined'
+import ReloadOutlined from '@ant-design/icons/ReloadOutlined'
 import { Alert, Box, Button, Stack, Typography } from '@mui/material'
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import {
@@ -15,6 +21,7 @@ import {
   PROGRAMMES_PATH,
 } from '../../app/paths'
 import { useWorkspace } from '../../hooks/useWorkspace'
+import { ApplicantProfileCard } from '../../components/assessment/ApplicantProfileCard'
 import { RecommendationSummary } from '../../components/assessment/RecommendationSummary'
 import { ReviewFlags } from '../../components/assessment/ReviewFlags'
 import { EnglishTestCheckCard } from '../../components/assessment/EnglishTestCheckCard'
@@ -22,7 +29,6 @@ import { SectionAssessments } from '../../components/assessment/SectionAssessmen
 import { RecommendationPanel } from '../../components/assessment/RecommendationPanel'
 import { ErrorNotice, Loading, Page } from '../../components/shared/common'
 import TabsCard from '../../mantis/components/TabsCard'
-import MainCard from '../../mantis/components/MainCard'
 import {
   applicantEvidence,
   applicantProfile,
@@ -223,102 +229,139 @@ function AssessmentReview({
           {content.historicRunNotice}
         </Alert>
       )}
-      {run ? (
-        <RecommendationSummary
-          run={run}
-          decision={
-            historic ? app.decisions.findLast((d) => d.runId === run.id) : latestDecision(app)
-          }
-          actions={
-            <Stack direction="row" sx={{ gap: 2, flexWrap: 'wrap' }}>
+      <Box
+        sx={{
+          display: 'grid',
+          gridTemplateColumns: { xs: 'minmax(0,1fr)', lg: '300px minmax(0,1fr)' },
+          gap: { xs: 2, md: 2.75 },
+          alignItems: 'start',
+        }}
+      >
+        <ApplicantProfileCard
+          applicationId={app.id}
+          name={profile.name}
+          studentId={profile.studentId}
+          university={profile.university}
+          submittedAt={app.submittedAt}
+          documentCount={app.documentIds.length}
+        >
+          {run ? (
+            <RecommendationSummary
+              run={run}
+              decision={
+                historic ? app.decisions.findLast((d) => d.runId === run.id) : latestDecision(app)
+              }
+              actions={
+                <Stack sx={{ gap: 1.25 }}>
+                  <Button
+                    fullWidth
+                    variant="contained"
+                    color="success"
+                    startIcon={<AuditOutlined aria-hidden="true" />}
+                    onClick={openDecision}
+                    disabled={!assessed || busy || historic || mutation.isLoading}
+                  >
+                    {content.decision}
+                  </Button>
+                  <Button
+                    fullWidth
+                    variant="outlined"
+                    startIcon={<ReloadOutlined aria-hidden="true" />}
+                    onClick={evaluate}
+                    disabled={mutation.isLoading || busy || historic}
+                  >
+                    {content.reEvaluate}
+                  </Button>
+                </Stack>
+              }
+            />
+          ) : (
+            <Stack spacing={2} sx={{ alignItems: 'center' }}>
+              <Typography>{content.readyForReview}</Typography>
               <Button
+                fullWidth
                 variant="contained"
                 onClick={evaluate}
-                disabled={mutation.isLoading || busy || historic}
+                disabled={mutation.isLoading}
               >
-                {content.reEvaluate}
-              </Button>
-              <Button
-                variant="contained"
-                color="success"
-                onClick={openDecision}
-                disabled={!assessed || busy || historic || mutation.isLoading}
-              >
-                {content.decision}
+                {content.requestEvaluation}
               </Button>
             </Stack>
-          }
-        />
-      ) : (
-        <MainCard>
-          <Typography>{content.readyForReview}</Typography>
-          <Button onClick={evaluate} disabled={mutation.isLoading}>
-            {content.requestEvaluation}
-          </Button>
-        </MainCard>
-      )}
-      <TabsCard
-        value={validTab}
-        onChange={selectTab}
-        label={content.reviewTabs}
-        minHeight={560}
-        tabs={[
-          {
-            value: 'recommendation',
-            label: content.aiRecommendation,
-            content: (
-              <RecommendationPanel
-                run={assessed ? displayRun : undefined}
-                groups={run ? applicantEvidence(app, run) : []}
-                englishResult={
-                  !historic && englishCheck?.status === 'completed'
-                    ? (englishCheck.result ?? undefined)
-                    : undefined
-                }
-              />
-            ),
-          },
-          {
-            value: 'flags',
-            label: content.reviewFlags,
-            content: (
-              <Stack spacing={2} sx={{ p: 2.5 }}>
-                {run ? (
-                  <ReviewFlags run={run} canCorrect={canCorrect} onCorrect={openCorrection} />
-                ) : englishCheck === undefined ? (
-                  <Box sx={{ p: 1.5 }}>{content.noFlags}</Box>
-                ) : null}
-                {!historic && englishCheck !== undefined && (
-                  <>
-                    {englishMutation.error && <ErrorNotice error={englishMutation.error} />}
-                    <EnglishTestCheckCard
-                      check={englishCheck}
-                      submitting={englishMutation.isLoading}
-                      sourcePath={englishSource}
-                      onRun={() => {
-                        void checkEnglish({ op: 'checkEnglishTest', id: app.id })
-                      }}
-                    />
-                  </>
-                )}
-              </Stack>
-            ),
-          },
-          {
-            value: 'scores',
-            label: content.scoreBreakdown,
-            content:
-              assessed && run ? (
-                <Box sx={{ p: 3 }}>
-                  <SectionAssessments run={displayRun ?? run} />
-                </Box>
-              ) : (
-                <Box sx={{ p: 4 }}>{content.noEvidence}</Box>
+          )}
+        </ApplicantProfileCard>
+        <TabsCard
+          value={validTab}
+          onChange={selectTab}
+          label={content.reviewTabs}
+          minHeight={560}
+          tabs={[
+            {
+              value: 'recommendation',
+              label: content.aiRecommendation,
+              icon: <BulbOutlined aria-hidden="true" />,
+              content: (
+                <RecommendationPanel
+                  run={assessed ? displayRun : undefined}
+                  groups={run ? applicantEvidence(app, run) : []}
+                  englishResult={
+                    !historic && englishCheck?.status === 'completed'
+                      ? (englishCheck.result ?? undefined)
+                      : undefined
+                  }
+                />
               ),
-          },
-          { value: 'documents', label: content.documents, content: <EvidencePage /> },
-        ]}
-      />
+            },
+            {
+              value: 'flags',
+              label: content.reviewFlags,
+              icon: <FlagOutlined aria-hidden="true" />,
+              content: (
+                <Stack spacing={2.75}>
+                  {run ? (
+                    <ReviewFlags run={run} canCorrect={canCorrect} onCorrect={openCorrection} />
+                  ) : englishCheck === undefined ? (
+                    <Alert role="status" severity="info">
+                      {content.noFlags}
+                    </Alert>
+                  ) : null}
+                  {!historic && englishCheck !== undefined && (
+                    <>
+                      {englishMutation.error && <ErrorNotice error={englishMutation.error} />}
+                      <EnglishTestCheckCard
+                        check={englishCheck}
+                        submitting={englishMutation.isLoading}
+                        sourcePath={englishSource}
+                        onRun={() => {
+                          void checkEnglish({ op: 'checkEnglishTest', id: app.id })
+                        }}
+                      />
+                    </>
+                  )}
+                </Stack>
+              ),
+            },
+            {
+              value: 'scores',
+              label: content.scoreBreakdown,
+              icon: <BarChartOutlined aria-hidden="true" />,
+              content:
+                assessed && run ? (
+                  <SectionAssessments run={displayRun ?? run} />
+                ) : (
+                  <Alert role="status" severity="info">
+                    {content.noEvidence}
+                  </Alert>
+                ),
+            },
+            {
+              value: 'documents',
+              label: content.documents,
+              icon: <FilePdfOutlined aria-hidden="true" />,
+              content: <EvidencePage />,
+            },
+          ]}
+        />
+      </Box>
       {correctionOpen && (
         <CorrectionPage
           onClose={() => closeCorrection()}

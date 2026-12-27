@@ -61,6 +61,6 @@ describe('BatchList', () => {
     expect(screen.getByRole('alert')).toHaveTextContent('Storage unavailable')
     expect(screen.queryByRole('table')).not.toBeInTheDocument()
     view.rerender(<BatchList {...props} isLoading={false} batches={[]} />)
-    expect(screen.getByRole('alert')).toBeInTheDocument()
+    expect(screen.getByText(/No batches yet/)).toBeInTheDocument()
   })
 })

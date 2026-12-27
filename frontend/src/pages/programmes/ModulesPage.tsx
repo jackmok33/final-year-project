@@ -4,18 +4,22 @@ import { Alert, Button } from '@mui/material'
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { PROGRAMMES_PATH, programmePath } from '../../app/paths'
-import { useCommandMutation, useProgrammeIntakesQuery } from '../../app/api'
+import { useApplicationsQuery, useCommandMutation, useProgrammeIntakesQuery } from '../../app/api'
 import { useWorkspace } from '../../hooks/useWorkspace'
 import { ErrorNotice, Loading, Page } from '../../components/shared/common'
 import { CreateWorkspaceDialog } from '../../components/workspace/CreateWorkspaceDialog'
-import { ModuleCards } from '../../components/workspace/ModuleCards'
+import { ModuleCard, ModuleCards } from '../../components/workspace/ModuleCards'
 import { useContent } from '../../hooks/useContent'
+import WelcomeBanner from '../../mantis/components/WelcomeBanner'
+import { summarizeApplications } from '../../domain/applicationSummary'
+import { applicationIntakeYear, intakeYears } from '../../domain/intakes'
+import type { Programme } from '../../domain/types'
 import { normalizeCourseName } from '../../domain/courseName'
 import { useIsMounted } from '../../hooks/useIsMounted'
 
 export function ModulesPage() {
   const content = useContent('modulesPage')
-  const { programmes, isLoading, error } = useWorkspace()
+  const { user, programmes, isLoading, error } = useWorkspace()
   const { data: intakes } = useProgrammeIntakesQuery()
   const [open, setOpen] = useState(false)
   const [name, setName] = useState('')
@@ -57,8 +61,22 @@ export function ModulesPage() {
       }
     >
       <ErrorNotice error={error} />
+      {!error && (
+        <WelcomeBanner
+          title={content.welcome(user?.name ?? '')}
+          description={content.welcomeDescription}
+        />
+      )}
       {!error && !programmes.length && <Alert severity="info">{content.empty}</Alert>}
-      <ModuleCards modules={programmes} intakes={intakes} />
+      <ModuleCards>
+        {programmes.map((programme) => (
+          <ProgrammeCard
+            key={programme.id}
+            programme={programme}
+            years={intakes?.find((item) => item.programmeId === programme.id)?.years}
+          />
+        ))}
+      </ModuleCards>
       <CreateWorkspaceDialog
         open={open}
         name={name}
@@ -73,5 +91,31 @@ export function ModulesPage() {
         onSubmit={() => void createWorkspace()}
       />
     </Page>
+  )
+}
+
+// Each card reads its own programme so one unavailable programme cannot blank the others.
+function ProgrammeCard({ programme, years }: { programme: Programme; years?: string[] }) {
+  const { currentData, isLoading, error } = useApplicationsQuery(programme.id)
+  const applications = currentData?.filter((item) => item.programmeId === programme.id)
+  const visibleYears = years ?? intakeYears(programme, [])
+  return (
+    <ModuleCard
+      module={programme}
+      years={visibleYears}
+      loading={isLoading}
+      error={error}
+      summaries={
+        applications &&
+        Object.fromEntries(
+          visibleYears.map((year) => [
+            year,
+            summarizeApplications(
+              applications.filter((item) => applicationIntakeYear(item, programme) === year),
+            ),
+          ]),
+        )
+      }
+    />
   )
 }

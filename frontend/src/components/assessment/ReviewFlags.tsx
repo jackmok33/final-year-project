@@ -1,5 +1,8 @@
 /** Review flag list with severity and an Update detail action. */
-import { Alert, AlertTitle, Button, Stack, Typography } from '@mui/material'
+import CheckCircleFilled from '@ant-design/icons/CheckCircleFilled'
+import InfoCircleFilled from '@ant-design/icons/InfoCircleFilled'
+import WarningFilled from '@ant-design/icons/WarningFilled'
+import { Alert, AlertTitle, Button, Stack } from '@mui/material'
 import type { AssessmentRun } from '../../domain/types'
 import { useContent } from '../../hooks/useContent'
 
@@ -15,16 +18,33 @@ export function ReviewFlags({
   const content = useContent('reviewFlags')
   const flags = run.flags.filter((flag) => flag.code !== 'BACKEND_UNAVAILABLE')
   return (
-    <Stack spacing={3} sx={{ p: 2 }}>
-      {!flags.length && <Typography color="text.secondary">{content.noFlags}</Typography>}
+    <Stack spacing={2}>
+      {!flags.length && (
+        <Alert role="status" severity="success" icon={<CheckCircleFilled aria-hidden="true" />}>
+          {content.noFlags}
+        </Alert>
+      )}
       {flags.map((flag) => (
         <Alert
           key={flag.code}
           severity={flag.critical ? 'warning' : 'info'}
-          icon={false}
+          icon={
+            flag.critical ? (
+              <WarningFilled aria-hidden="true" />
+            ) : (
+              <InfoCircleFilled aria-hidden="true" />
+            )
+          }
           action={
             canCorrect && flag.code === 'GRADE_MISMATCH' ? (
-              <Button variant="outlined" color="secondary" onClick={onCorrect}>
+              <Button
+                variant="outlined"
+                color="secondary"
+                size="small"
+                onClick={onCorrect}
+                // The theme squeezes buttons inside alerts to 2px of padding.
+                sx={{ whiteSpace: 'nowrap', '&&&&': { px: 1.25, py: 0.5 } }}
+              >
                 {content.updateDetail}
               </Button>
             ) : undefined

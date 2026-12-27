@@ -32,11 +32,14 @@ async function expectBreadcrumbs(page: Page, labels: string[]) {
   const navigation = page.getByRole('navigation', { name: 'Breadcrumb', exact: true })
   await expect(navigation.getByRole('link')).toHaveText(labels)
   for (let index = 0; index < labels.length; index++)
-    await expect(navigation.getByRole('link').nth(index)).toHaveCSS('color', 'rgb(89, 89, 89)')
+    await expect(navigation.getByRole('link').nth(index)).toHaveCSS(
+      'color',
+      index === labels.length - 1 ? 'rgb(38, 38, 38)' : 'rgb(89, 89, 89)',
+    )
   await expect(page.locator('main h1')).toHaveCount(1)
   await expect(page.locator('main h1')).toHaveText(labels.at(-1)!)
   await expect(navigation.getByRole('link').last()).toHaveAttribute('aria-current', 'page')
-  await expect(page.locator('main h1 a')).toHaveAttribute('aria-current', 'page')
+  await expect(page.locator('main h1 a')).toHaveCount(0)
   await expect(page.locator('main').getByRole('link', { name: 'Back', exact: true })).toHaveCount(0)
   await expect(page.locator('main').getByRole('button', { name: 'Back', exact: true })).toHaveCount(
     0,
@@ -55,7 +58,7 @@ async function login(page: Page, role = 'tutor-a') {
           ? 'tutor.b@demo.ucl.local'
           : 'tutor@demo.ucl.local',
     )
-  await page.getByLabel('Access token', { exact: true }).fill(accountToken(role))
+  await page.getByLabel('Password', { exact: true }).fill(accountToken(role))
   await page.getByRole('button', { name: 'Sign In', exact: true }).click()
   await expect(page.locator('main h1')).toHaveText(role === 'admin-a' ? 'Users' : 'Programme')
 }
@@ -191,7 +194,7 @@ test('clickable breadcrumbs follow every ancestor and keep the current applicant
   )
   await expect(breadcrumbs.getByRole('link').last()).toHaveAttribute('href', applicationPath)
   await expect(breadcrumbs.getByRole('link').first()).toHaveCSS('font-size', '14px')
-  await expect(breadcrumbs.getByRole('link').last()).toHaveCSS('font-weight', '400')
+  await expect(breadcrumbs.getByRole('link').last()).toHaveCSS('font-weight', '600')
   await breadcrumbs.getByRole('link').first().hover()
   await expect(breadcrumbs.getByRole('link').first()).toHaveCSS('color', 'rgb(89, 89, 89)')
   await expect(breadcrumbs.getByRole('link').first()).toHaveCSS('text-decoration-line', 'none')
@@ -364,6 +367,10 @@ test('programme cards and sidebar intake links keep records separated through re
   await expect(page.getByRole('link', { name: /^Batch / })).toHaveCount(0)
   await page.reload()
   await expect(page.locator('main h1')).toHaveText('CSML 25/26')
+  await page
+    .getByRole('navigation', { name: 'Workspace navigation' })
+    .getByRole('button', { name: /^ML/ })
+    .click()
   await page.getByRole('link', { name: 'Open course ML 26/27', exact: true }).click()
   await expect(page.locator('main h1')).toHaveText('ML 26/27')
 })
@@ -387,7 +394,7 @@ test('account menu opens the password form and logs out without changing account
   await expect(dialog.getByRole('alert')).toBeVisible()
   await dialog.getByLabel(/^Confirm new password/).fill('temporary-password')
   await dialog.getByRole('button', { name: 'Change password', exact: true }).click()
-  await expect(dialog.getByRole('alert')).toContainText(/authentication|password service/i)
+  await expect(dialog.getByRole('alert')).toContainText(/password was not changed/i)
   expect(await dataset(page)).toEqual(original)
   await audit(page)
   await page.screenshot({ path: info.outputPath('change-password-popup.png'), fullPage: true })
@@ -647,7 +654,7 @@ test('an individual applicant joins the selected batch without fabricated assess
   expect(app.runs).toEqual([])
   await page.getByRole('button', { name: 'Request evaluation', exact: true }).click()
   await expect(page.getByRole('alert')).toContainText(
-    'Real document assessment is not connected yet.',
+    'AI assessment is not available for this application.',
   )
   await expect(page.getByRole('region', { name: 'Application review' })).toHaveCount(0)
   await expect(page.getByRole('button', { name: 'Decision', exact: true })).toHaveCount(0)

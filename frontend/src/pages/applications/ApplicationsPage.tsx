@@ -19,9 +19,10 @@ import {
   type ApplicantSort,
   type ApplicantSortColumn,
 } from '../../components/applications/ApplicationTable'
-import { SummaryCards } from '../../components/shared/SummaryCards'
+import { ApplicationSummaryCards } from '../../components/shared/ApplicationSummaryCards'
 import { Confirm, ErrorNotice, Loading, Page } from '../../components/shared/common'
 import MainCard from '../../mantis/components/MainCard'
+import EmptyTable from '../../mantis/components/EmptyTable'
 import TablePagination from '../../mantis/components/TablePagination'
 import { applicantProfile } from '../../services/presentation/applicantPresentation'
 import { programmeIntakeLabel } from '../../domain/programmeDisplay'
@@ -178,13 +179,7 @@ export function ApplicationsPage() {
     >
       <ErrorNotice error={applications.error} />
       {applications.currentData && (
-        <SummaryCards
-          items={[
-            { label: content.total, value: summary.total, hint: content.batchHint },
-            { label: content.offers, value: summary.offers, hint: content.offersHint },
-            { label: content.pending, value: summary.pending, hint: content.pendingHint },
-          ]}
-        />
+        <ApplicationSummaryCards summary={summary} totalHint={content.batchHint} />
       )}
       <MainCard content={false}>
         <Box sx={{ p: 2.5 }}>
@@ -209,7 +204,7 @@ export function ApplicationsPage() {
           onSort={toggleSort}
           onDelete={setDeleting}
         />
-        {!rows.length && <Typography sx={{ p: 3 }}>{content.noMatches}</Typography>}
+        {!rows.length && <EmptyTable msg={content.noMatches} />}
         <TablePagination
           page={pagination.page}
           pageSize={pagination.pageSize}
@@ -222,12 +217,13 @@ export function ApplicationsPage() {
       <Confirm
         open={!!deleting}
         title={content.deleteTitle}
-        destructive
         onClose={() => setDeleting(undefined)}
         onConfirm={() => void deleteApplicant()}
         busy={mutation.isLoading}
       >
-        <Typography>{deleting ? applicantProfile(deleting).name : ''}</Typography>
+        <Typography variant="subtitle1">
+          {deleting ? applicantProfile(deleting).name : ''}
+        </Typography>
         <Typography>{content.deleteDescription}</Typography>
         <ErrorNotice error={mutation.error} />
       </Confirm>

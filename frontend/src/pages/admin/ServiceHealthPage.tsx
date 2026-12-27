@@ -1,9 +1,14 @@
 /** Admin service health: probes the FastAPI /health endpoint and shows the result. */
 import ReloadOutlined from '@ant-design/icons/ReloadOutlined'
-import { Alert, Box, Button, Chip, Typography } from '@mui/material'
+import ApiOutlined from '@ant-design/icons/ApiOutlined'
+import DatabaseOutlined from '@ant-design/icons/DatabaseOutlined'
+import ExperimentOutlined from '@ant-design/icons/ExperimentOutlined'
+import RobotOutlined from '@ant-design/icons/RobotOutlined'
+import { Alert, Box, Button, Chip, Stack, Typography } from '@mui/material'
 import { useBackendHealthQuery } from '../../app/api'
 import { ErrorNotice, Loading, Page } from '../../components/shared/common'
 import { useContent } from '../../hooks/useContent'
+import Avatar from '../../mantis/components/Avatar'
 import MainCard from '../../mantis/components/MainCard'
 
 export function ServiceHealthPage() {
@@ -60,27 +65,35 @@ export function ServiceHealthPage() {
           {report.state === 'unavailable' && <Alert severity="error">{report.error}</Alert>}
           {report.state === 'available' && (
             <Box
-              component="dl"
               sx={{
                 display: 'grid',
-                gridTemplateColumns: { xs: '1fr', sm: '180px 1fr' },
+                gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' },
                 gap: 2,
-                m: 0,
-                '& dd': { m: 0 },
               }}
             >
-              {[
-                [content.service, report.health.service],
-                [content.mode, content.mockMode],
-                [content.database, content.notConfigured],
-                [content.inference, content.notConfigured],
-              ].map(([label, value]) => (
-                <Box key={label} sx={{ display: 'contents' }}>
-                  <Typography component="dt" color="text.secondary">
-                    {label}
-                  </Typography>
-                  <Typography component="dd">{value}</Typography>
-                </Box>
+              {(
+                [
+                  [content.service, report.health.service, <ApiOutlined key="service" />],
+                  [content.mode, content.mockMode, <ExperimentOutlined key="mode" />],
+                  [content.database, content.notConfigured, <DatabaseOutlined key="database" />],
+                  [content.inference, content.notConfigured, <RobotOutlined key="inference" />],
+                ] as const
+              ).map(([label, value, icon]) => (
+                <MainCard key={label} content={false} sx={{ p: 2 }}>
+                  <Stack direction="row" sx={{ gap: 1.5, alignItems: 'center' }}>
+                    <Avatar aria-hidden="true" variant="rounded">
+                      {icon}
+                    </Avatar>
+                    <Box component="dl" sx={{ minWidth: 0, m: 0 }}>
+                      <Typography component="dt" variant="body2" color="text.secondary">
+                        {label}
+                      </Typography>
+                      <Typography component="dd" variant="subtitle1" sx={{ m: 0 }}>
+                        {value}
+                      </Typography>
+                    </Box>
+                  </Stack>
+                </MainCard>
               ))}
             </Box>
           )}

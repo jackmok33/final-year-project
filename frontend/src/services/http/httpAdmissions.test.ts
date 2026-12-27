@@ -51,10 +51,22 @@ describe('HTTP admissions adapter', () => {
     expect(await authenticateBackend(' TUTOR@example.test ', 'a'.repeat(40))).toEqual(tutor)
     expect(backendSession()).toBeUndefined()
     await expect(authenticateBackend('other@test', 'a'.repeat(40))).rejects.toThrow(
-      'does not match',
+      'The email or password is incorrect.',
     )
     await expect(authenticateBackend(tutor.email, 'short')).rejects.toThrow(
-      'Enter the access token',
+      'The email or password is incorrect.',
+    )
+  })
+  it('reports a refused credential as an incorrect sign-in and later as an ended session', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response('{}', { status: 401 })),
+    )
+    await expect(authenticateBackend(tutor.email, 'b'.repeat(40))).rejects.toThrow(
+      'The email or password is incorrect.',
+    )
+    await expect(service.originalDocument('doc', tutor.id)).rejects.toThrow(
+      'Your session has ended. Sign in again.',
     )
   })
   it('projects read models and coalesces concurrent reads', async () => {

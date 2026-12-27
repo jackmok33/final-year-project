@@ -55,7 +55,7 @@ def _evaluate_fixture(session: Session, application: Application, grade: float |
         raise ApiError(
             503,
             "ASSESSMENT_UNAVAILABLE",
-            "Real document assessment is not connected yet. No scores have been generated.",
+            "AI assessment is not available for this application. No scores have been generated.",
         )
     criteria = {
         **rubric.criteria,
@@ -92,7 +92,7 @@ def _evaluate_fixture(session: Session, application: Application, grade: float |
         )
     except UnsupportedMockCase:
         raise ApiError(
-            503, "ASSESSMENT_UNAVAILABLE", "This case has no supported synthetic assessment."
+            503, "ASSESSMENT_UNAVAILABLE", "AI assessment is not available for this application."
         ) from None
 
 

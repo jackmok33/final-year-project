@@ -1,9 +1,13 @@
 /** One labelled PDF slot (transcript, CV, references, ...) in the add-applicant form. */
 import { useContent } from '../../hooks/useContent'
+import CheckOutlined from '@ant-design/icons/CheckOutlined'
+import FilePdfOutlined from '@ant-design/icons/FilePdfOutlined'
 import UploadOutlined from '@ant-design/icons/UploadOutlined'
-import { Box, Button, Stack, Typography } from '@mui/material'
+import { Box, Stack, Typography } from '@mui/material'
 import { type DocumentType } from '../../domain/types'
 import { FilePicker } from '../shared/FilePicker'
+import Avatar from '../../mantis/components/Avatar'
+import FilesPreview from '../../mantis/components/FilesPreview'
 import MainCard from '../../mantis/components/MainCard'
 export function DocumentUpload({
   type,
@@ -36,8 +40,15 @@ export function DocumentUpload({
       }}
     >
       <Stack direction="row" sx={{ alignItems: 'center', justifyContent: 'space-between', gap: 2 }}>
-        <Box>
-          <Typography sx={{ fontWeight: 600 }}>{content.documentNames[type]}</Typography>
+        <Avatar
+          aria-hidden="true"
+          variant="rounded"
+          color={documents.length ? 'success' : 'primary'}
+        >
+          {documents.length ? <CheckOutlined /> : <FilePdfOutlined />}
+        </Avatar>
+        <Box sx={{ flex: 1, minWidth: 0 }}>
+          <Typography variant="subtitle1">{content.documentNames[type]}</Typography>
           <Typography variant="body2" color="text.secondary">
             {content.pdfMaximum20Mb}
           </Typography>
@@ -59,25 +70,17 @@ export function DocumentUpload({
           {...picker}
         />
       </Stack>
-      {documents.map((document, index) => (
-        <Stack
-          key={index}
-          direction="row"
-          sx={{ alignItems: 'center', justifyContent: 'space-between', gap: 2, mt: 1 }}
-        >
-          <Typography variant="body2" sx={{ overflowWrap: 'anywhere' }}>
-            {content.documentSummary(document.file.name, document.pages)}
-          </Typography>
-          <Button
-            size="small"
-            onClick={() => onRemove(index)}
-            disabled={disabled}
-            aria-label={multiple ? content.removeReference(document.file.name, index) : undefined}
-          >
-            {content.remove(content.documentNames[type])}
-          </Button>
-        </Stack>
-      ))}
+      <FilesPreview
+        files={documents.map(({ file, pages }, index) => ({
+          name: file.name,
+          detail: content.pageCount(pages),
+          removeLabel: multiple
+            ? content.removeReference(file.name, index)
+            : content.remove(content.documentNames[type]),
+        }))}
+        disabled={disabled}
+        onRemove={onRemove}
+      />
     </MainCard>
   )
 }

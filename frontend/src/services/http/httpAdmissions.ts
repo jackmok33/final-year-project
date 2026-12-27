@@ -5,7 +5,7 @@ import type { Dataset } from '../../domain/types'
 import { batchSummaries } from '../../domain/batches'
 import { intakeYears, normalizeIntakeYear, applicationIntakeYear } from '../../domain/intakes'
 import { archives, uploads } from '../files/fileStaging'
-import { backendRequest, backendSession } from './backendSession'
+import { SignInRequiredError, backendRequest, backendSession } from './backendSession'
 import { workspaceResponse } from './workspaceResponse'
 
 let pending:
@@ -22,13 +22,17 @@ function snapshot() {
   pending = { token, promise }
   return promise
 }
+// One message for every rejected sign-in, so it never reveals which part was wrong.
+const incorrectSignIn = 'The email or password is incorrect.'
+
 export async function authenticateBackend(email: string, token: string) {
-  if (!/^[A-Za-z0-9_-]{32,256}$/.test(token))
-    throw new Error('Enter the access token issued for your account.')
-  const data = workspaceResponse(await (await backendRequest('/workspace', {}, token)).json())
+  if (!/^[A-Za-z0-9_-]{32,256}$/.test(token)) throw new Error(incorrectSignIn)
+  const response = await backendRequest('/workspace', {}, token).catch((error: unknown) => {
+    throw error instanceof SignInRequiredError ? new Error(incorrectSignIn) : error
+  })
+  const data = workspaceResponse(await response.json())
   const account = data.users.find((u) => u.id === data.subject)!
-  if (account.email.toLowerCase() !== email.trim().toLowerCase())
-    throw new Error('The access token does not match this email address.')
+  if (account.email.toLowerCase() !== email.trim().toLowerCase()) throw new Error(incorrectSignIn)
   return account
 }
 
@@ -235,8 +239,7 @@ async function mutate(command: Command, token: string) {
 }
 
 function requireSession(userId: string | null) {
-  if (!userId || backendSession()?.userId !== userId)
-    throw new Error('Sign in with your account access token.')
+  if (!userId || backendSession()?.userId !== userId) throw new Error('Sign in to continue.')
 }
 export const httpAdmissionsService: AdmissionsService = {
   async query<Q extends Query>(query: Q, userId: string | null): Promise<QueryResult<Q>> {

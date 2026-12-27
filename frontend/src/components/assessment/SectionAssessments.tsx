@@ -1,14 +1,17 @@
-/** Score breakdown tab: per-section scores and justifications. */
+/** Score breakdown tab: a score bar and justification for each assessed section. */
 import { Accordion, AccordionDetails, AccordionSummary, Stack, Typography } from '@mui/material'
 import { sectionKeys, type AssessmentRun } from '../../domain/types'
 import { useContent } from '../../hooks/useContent'
+import LinearWithLabel from '../../mantis/components/LinearWithLabel'
+import MainCard from '../../mantis/components/MainCard'
 
 export function SectionAssessments({ run }: { run: AssessmentRun }) {
   const content = useContent('sectionAssessments')
   return (
-    <Stack>
+    <MainCard title={content.title} subheader={content.description}>
       {sectionKeys.map((key, index) => {
         const section = run.sections.find((item) => item.key === key)
+        const score = section?.score ?? null
         return (
           <Accordion key={key} defaultExpanded={index === 0}>
             <AccordionSummary
@@ -16,13 +19,22 @@ export function SectionAssessments({ run }: { run: AssessmentRun }) {
               aria-controls={`section-${key}-details`}
             >
               <Stack
-                direction="row"
-                sx={{ justifyContent: 'space-between', width: 1, pr: 2, gap: 2 }}
+                direction={{ xs: 'column', sm: 'row' }}
+                sx={{ alignItems: { sm: 'center' }, width: 1, pr: 2, gap: { xs: 0.5, sm: 2 } }}
               >
-                <Typography component="span">{content.sectionNames[key]}</Typography>
-                <Typography component="span">
-                  {content.sectionScore(section?.score ?? null)}
+                <Typography variant="subtitle1" component="span" sx={{ flex: 1 }}>
+                  {content.sectionNames[key]}
                 </Typography>
+                {score === null ? (
+                  <Typography component="span">{content.sectionScore(score)}</Typography>
+                ) : (
+                  <LinearWithLabel
+                    value={score}
+                    label={content.sectionScore(score)}
+                    labelWidth={104}
+                    sx={{ width: { xs: 1, sm: 300 } }}
+                  />
+                )}
               </Stack>
             </AccordionSummary>
             <AccordionDetails>
@@ -36,6 +48,6 @@ export function SectionAssessments({ run }: { run: AssessmentRun }) {
           </Accordion>
         )
       })}
-    </Stack>
+    </MainCard>
   )
 }
