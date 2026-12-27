@@ -1,7 +1,6 @@
 /** Numbered upload batches with date/time and outcome counts. */
 import FolderOutlined from '@ant-design/icons/FolderOutlined'
 import {
-  Alert,
   Chip,
   Link as MuiLink,
   Stack,
@@ -18,6 +17,7 @@ import { Link } from 'react-router-dom'
 import { batchPath } from '../../app/paths'
 import type { BatchSummary } from '../../domain/types'
 import { useContent } from '../../hooks/useContent'
+import EmptyTable from '../../mantis/components/EmptyTable'
 import TablePagination from '../../mantis/components/TablePagination'
 import { ErrorNotice, Loading } from '../shared/common'
 import MainCard from '../../mantis/components/MainCard'
@@ -105,11 +105,7 @@ export function BatchList({
                 </TableBody>
               </Table>
             </TableContainer>
-            {!batches.length && (
-              <Alert severity="info" sx={{ m: 2.5 }}>
-                {content.empty}
-              </Alert>
-            )}
+            {!batches.length && <EmptyTable msg={content.empty} />}
             <TablePagination
               page={page}
               pageSize={pageSize}

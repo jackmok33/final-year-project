@@ -2,7 +2,6 @@
 import EyeOutlined from '@ant-design/icons/EyeOutlined'
 import DeleteOutlined from '@ant-design/icons/DeleteOutlined'
 import {
-  LinearProgress,
   Link as MuiLink,
   Stack,
   Table,
@@ -31,6 +30,7 @@ import { useContent } from '../../hooks/useContent'
 import Avatar from '../../mantis/components/Avatar'
 import HeaderSort from '../../mantis/components/HeaderSort'
 import IconButton from '../../mantis/components/IconButton'
+import LinearWithLabel from '../../mantis/components/LinearWithLabel'
 import { initials } from '../shared/initials'
 import { Status } from '../shared/common'
 
@@ -140,17 +140,13 @@ export function ApplicationTable({
                   <Status label={content.readinessLabels[state]} />
                 </TableCell>
                 <TableCell>{profile.university || content.notAvailable}</TableCell>
-                <TableCell sx={{ fontVariantNumeric: 'tabular-nums' }}>
+                <TableCell>
                   {ready && run.overall !== null ? (
-                    <Stack direction="row" sx={{ gap: 1.25, alignItems: 'center', minWidth: 110 }}>
-                      {run.overall}
-                      <LinearProgress
-                        aria-hidden="true"
-                        variant="determinate"
-                        value={run.overall}
-                        sx={{ flex: 1 }}
-                      />
-                    </Stack>
+                    <LinearWithLabel
+                      value={run.overall}
+                      label={run.overall}
+                      sx={{ minWidth: 110 }}
+                    />
                   ) : (
                     content.notAvailable
                   )}

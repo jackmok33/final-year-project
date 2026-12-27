@@ -22,6 +22,7 @@ import {
 import { ApplicationSummaryCards } from '../../components/shared/ApplicationSummaryCards'
 import { Confirm, ErrorNotice, Loading, Page } from '../../components/shared/common'
 import MainCard from '../../mantis/components/MainCard'
+import EmptyTable from '../../mantis/components/EmptyTable'
 import TablePagination from '../../mantis/components/TablePagination'
 import { applicantProfile } from '../../services/presentation/applicantPresentation'
 import { programmeIntakeLabel } from '../../domain/programmeDisplay'
@@ -203,11 +204,7 @@ export function ApplicationsPage() {
           onSort={toggleSort}
           onDelete={setDeleting}
         />
-        {!rows.length && (
-          <Alert role="status" severity="info" sx={{ m: 2.5 }}>
-            {content.noMatches}
-          </Alert>
-        )}
+        {!rows.length && <EmptyTable msg={content.noMatches} />}
         <TablePagination
           page={pagination.page}
           pageSize={pagination.pageSize}
@@ -220,7 +217,6 @@ export function ApplicationsPage() {
       <Confirm
         open={!!deleting}
         title={content.deleteTitle}
-        destructive
         onClose={() => setDeleting(undefined)}
         onConfirm={() => void deleteApplicant()}
         busy={mutation.isLoading}

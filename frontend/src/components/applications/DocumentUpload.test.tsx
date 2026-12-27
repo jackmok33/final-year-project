@@ -22,7 +22,7 @@ describe('DocumentUpload', () => {
         onRemove={onRemove}
       />,
     )
-    expect(screen.getByText(/transcript.pdf/)).toHaveTextContent('4 pages')
+    expect(screen.getByRole('listitem')).toHaveTextContent('transcript.pdf4 pages')
     await userEvent.upload(screen.getByLabelText('Upload Transcript'), file)
     expect(onSelect).toHaveBeenCalledWith([file])
     await userEvent.click(screen.getByRole('button', { name: 'Remove Transcript' }))

@@ -7,7 +7,7 @@ not a replacement npm component package. The app remains React/Vite with its
 existing router, Redux state, domain rules and FastAPI service.
 
 `source-manifest.json` records the original paths and SHA-256 hashes for the
-73 imported source/asset mappings. Most come from `seed/src`; the dashboard, profile
+76 imported source/asset mappings. Most come from `seed/src`; the dashboard, profile
 and form pieces come from `full-version`. The source retains its original licensing. `layoutPatterns` separately records the supplied form and
 table examples adapted directly in feature components; these are source patterns,
 not additional standalone Mantis packages.
@@ -24,6 +24,12 @@ not additional standalone Mantis packages.
 | Applicant review page                                                                             | User-profile layout: `ProfileTabs` card, `CircularWithLabel` score gauge                     |
 | Analytics                                                                                         | `InvoicePieChart` composition with `Dot` legend, drawn by `@mui/x-charts`                    |
 | Applicant table headings                                                                          | `components/HeaderSort` carets                                                               |
+| Empty applicant and batch tables                                                                  | `components/EmptyTable`                                                                      |
+| Score bars in the applicant table and score breakdown                                             | `components/LinearWithLabel`                                                                 |
+| PDFs chosen in Add applicant                                                                      | `components/FilesPreview` rows                                                               |
+| Analytics bar charts                                                                              | `SalesChart` axis and grid styling, drawn by `@mui/x-charts`                                 |
+| Sidebar group headings and mobile drawer                                                          | `NavGroup` caption and `Drawer/index` structure                                              |
+| Account menu                                                                                      | `Header/HeaderContent/Profile` card layout, using an accessible MUI `Menu`                   |
 | Delete confirmation                                                                               | `AlertCustomerDelete` layout in `components/shared/common.tsx`                               |
 | Shared panels, courses, intakes, outcome choices, upload panels and log cards                     | `components/MainCard`                                                                        |
 | Sign-in                                                                                           | `components/AuthBackground`, `components/AuthCard` and the supplied `AuthLogin` form pattern |
@@ -103,8 +109,8 @@ navigation, statistic cards and control overrides for dashboard screens.
 dialog styling, title spacing and Mantis close control. It is a controlled
 adaptation of that example, not an unchanged standalone component supplied by the
 template. Demo state, placeholder text and unused footer styling are omitted.
-DecisionPage, CorrectionPage, Layout's password form and LoginPage help use the
-same implementation; labels, content and open/close state stay with their callers.
+DecisionPage, CorrectionPage, UsersAccessPage, CreateWorkspaceDialog, Layout's password
+form and LoginPage help use the same implementation; labels, content and open/close state stay with their callers.
 
 The adaptation retains MUI focus restoration and adds unique accessible title IDs
 and a busy guard for close, Escape and backdrop dismissal. The close control stays

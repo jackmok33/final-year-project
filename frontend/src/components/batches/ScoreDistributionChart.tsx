@@ -16,6 +16,7 @@ export function ScoreDistributionChart({ scores }: { scores: (number | null)[] }
           aria-label={content.scoreTitle}
           height={240}
           hideLegend
+          sx={{ '& .MuiChartsGrid-line': { strokeDasharray: '4 4' } }}
           margin={{ top: 16, right: 8, bottom: 0, left: 0 }}
           grid={{ horizontal: true }}
           borderRadius={4}

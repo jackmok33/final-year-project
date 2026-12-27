@@ -79,30 +79,21 @@ export function ServiceHealthPage() {
                   [content.inference, content.notConfigured, <RobotOutlined key="inference" />],
                 ] as const
               ).map(([label, value, icon]) => (
-                <Stack
-                  key={label}
-                  direction="row"
-                  sx={{
-                    gap: 1.5,
-                    alignItems: 'center',
-                    p: 2,
-                    border: 1,
-                    borderColor: 'divider',
-                    borderRadius: 1,
-                  }}
-                >
-                  <Avatar aria-hidden="true" variant="rounded">
-                    {icon}
-                  </Avatar>
-                  <Box component="dl" sx={{ minWidth: 0, m: 0 }}>
-                    <Typography component="dt" variant="body2" color="text.secondary">
-                      {label}
-                    </Typography>
-                    <Typography component="dd" variant="subtitle1" sx={{ m: 0 }}>
-                      {value}
-                    </Typography>
-                  </Box>
-                </Stack>
+                <MainCard key={label} content={false} sx={{ p: 2 }}>
+                  <Stack direction="row" sx={{ gap: 1.5, alignItems: 'center' }}>
+                    <Avatar aria-hidden="true" variant="rounded">
+                      {icon}
+                    </Avatar>
+                    <Box component="dl" sx={{ minWidth: 0, m: 0 }}>
+                      <Typography component="dt" variant="body2" color="text.secondary">
+                        {label}
+                      </Typography>
+                      <Typography component="dd" variant="subtitle1" sx={{ m: 0 }}>
+                        {value}
+                      </Typography>
+                    </Box>
+                  </Stack>
+                </MainCard>
               ))}
             </Box>
           )}

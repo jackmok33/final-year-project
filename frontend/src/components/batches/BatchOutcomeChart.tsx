@@ -46,7 +46,10 @@ export function BatchOutcomeChart({ batches }: { batches: BatchSummary[] }) {
           slotProps={{
             legend: { position: { vertical: 'top', horizontal: 'start' }, sx: { mb: 1 } },
           }}
-          sx={{ '& .MuiBarElement-root': { stroke: '#FFFFFF', strokeWidth: 2 } }}
+          sx={{
+            '& .MuiChartsGrid-line': { strokeDasharray: '4 4' },
+            '& .MuiBarElement-root': { stroke: '#FFFFFF', strokeWidth: 2 },
+          }}
         />
       ) : (
         <Typography color="text.secondary">{content.noBatches}</Typography>

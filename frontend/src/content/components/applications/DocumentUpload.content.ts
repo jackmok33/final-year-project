@@ -3,7 +3,7 @@ import { domainLabelsContent } from '../../domain/types.content'
 
 export const documentUploadContent = {
   documentNames: domainLabelsContent.documentNames,
-  documentSummary: (name: string, pages: number) => `${name} · ${pages} pages`,
+  pageCount: (pages: number) => `${pages} ${pages === 1 ? 'page' : 'pages'}`,
   pdfMaximum20Mb: 'PDF · maximum 20 MB',
   checking: 'Checking…',
   replace: 'Replace',

@@ -377,6 +377,21 @@
       "source": "full-version/public/assets/images/analytics/welcome-arrow.png",
       "local": "assets/welcome-arrow.png",
       "sourceSha256": "724ad54fa5634e64b93dd447b40e7e47b8e55423f195172ff5e6cb23429c1a0f"
+    },
+    {
+      "source": "full-version/src/components/third-party/react-table/EmptyTable.tsx",
+      "local": "components/EmptyTable.tsx",
+      "sourceSha256": "dd37024881bf731942bc7574af99a4bd814b743c78e16d272c516490a3b66e4c"
+    },
+    {
+      "source": "full-version/src/components/@extended/progress/LinearWithLabel.tsx",
+      "local": "components/LinearWithLabel.tsx",
+      "sourceSha256": "6a8e2360ea510b71c03c50a2013b39598ced9a66b99095bc06d82d90bd52516b"
+    },
+    {
+      "source": "full-version/src/components/third-party/dropzone/FilesPreview.tsx",
+      "local": "components/FilesPreview.tsx",
+      "sourceSha256": "a32ad9def0d8b1a8ea0f47a4cfdb49e4f5097b46973f522c96f7626f529903f8"
     }
   ],
   "layoutPatterns": [
@@ -447,6 +462,29 @@
       "source": "full-version/src/components/cards/statistics/RoundIconCard.tsx",
       "sourceSha256": "84d59087f5173974d82e810f8f0f2a41b373a1479797fa79e0814d35b860cc86",
       "localFiles": ["mantis/components/AnalyticEcommerce.tsx"]
+    },
+    {
+      "source": "full-version/src/layout/DashboardLayout/Drawer/index.tsx",
+      "sourceSha256": "67919a825197530392a5a23f7d2621a9f2f924c6ff30a128883f7588aff02531",
+      "localFiles": ["components/layout/Layout.tsx"]
+    },
+    {
+      "source": "full-version/src/layout/DashboardLayout/Drawer/DrawerContent/Navigation/NavGroup.tsx",
+      "sourceSha256": "c5c69dc2890a777eb3636128620fbe027a063e94d287aaf9570c99a6e4b15b04",
+      "localFiles": ["components/layout/WorkspaceNavigation.tsx"]
+    },
+    {
+      "source": "full-version/src/layout/DashboardLayout/Header/HeaderContent/Profile/index.tsx",
+      "sourceSha256": "2b5c0b181c881f51b96ba5c59cd2b93ff48e75e61e87c5386df47fdd8f38e8f3",
+      "localFiles": ["components/layout/WorkspaceHeader.tsx"]
+    },
+    {
+      "source": "full-version/src/sections/dashboard/SalesChart.tsx",
+      "sourceSha256": "af9c83c77e5fd030e63690911463dee67a03906e45533a566052166d689e6062",
+      "localFiles": [
+        "components/batches/ScoreDistributionChart.tsx",
+        "components/batches/BatchOutcomeChart.tsx"
+      ]
     }
   ]
 }

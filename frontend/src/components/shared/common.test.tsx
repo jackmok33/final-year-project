@@ -50,7 +50,7 @@ describe('shared accessible controls', () => {
     const onClose = vi.fn(),
       onConfirm = vi.fn()
     render(
-      <Confirm open title="Delete application?" onClose={onClose} onConfirm={onConfirm} destructive>
+      <Confirm open title="Delete application?" onClose={onClose} onConfirm={onConfirm}>
         Review impact
       </Confirm>,
     )

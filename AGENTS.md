@@ -174,7 +174,7 @@ never creates sample records, imports browser data or resets PostgreSQL.
 
 Use actual supplied **Mantis React Next TypeScript 4.0.1** source under
 `src/mantis/`, sourced from `/Users/jack_1/Downloads/mantis-react-next-ts-4.0.1`.
-The manifest records 73 original source/asset mappings and ten layout references.
+The manifest records 76 original source/asset mappings and 14 layout references.
 Check supplied components/examples before creating generic UI. Mantis itself uses
 MUI, so `@mui/material` imports are expected. Keep admissions logic outside Mantis;
 do not import demo routes/authentication or migrate the app to Next.js.

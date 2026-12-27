@@ -1,14 +1,8 @@
 /** Score breakdown tab: a score bar and justification for each assessed section. */
-import {
-  Accordion,
-  AccordionDetails,
-  AccordionSummary,
-  LinearProgress,
-  Stack,
-  Typography,
-} from '@mui/material'
+import { Accordion, AccordionDetails, AccordionSummary, Stack, Typography } from '@mui/material'
 import { sectionKeys, type AssessmentRun } from '../../domain/types'
 import { useContent } from '../../hooks/useContent'
+import LinearWithLabel from '../../mantis/components/LinearWithLabel'
 import MainCard from '../../mantis/components/MainCard'
 
 export function SectionAssessments({ run }: { run: AssessmentRun }) {
@@ -31,18 +25,16 @@ export function SectionAssessments({ run }: { run: AssessmentRun }) {
                 <Typography variant="subtitle1" component="span" sx={{ flex: 1 }}>
                   {content.sectionNames[key]}
                 </Typography>
-                <LinearProgress
-                  aria-hidden="true"
-                  variant="determinate"
-                  value={score ?? 0}
-                  sx={{ width: { xs: 1, sm: 180 } }}
-                />
-                <Typography
-                  component="span"
-                  sx={{ width: { sm: 120 }, textAlign: { sm: 'right' } }}
-                >
-                  {content.sectionScore(score)}
-                </Typography>
+                {score === null ? (
+                  <Typography component="span">{content.sectionScore(score)}</Typography>
+                ) : (
+                  <LinearWithLabel
+                    value={score}
+                    label={content.sectionScore(score)}
+                    labelWidth={104}
+                    sx={{ width: { xs: 1, sm: 300 } }}
+                  />
+                )}
               </Stack>
             </AccordionSummary>
             <AccordionDetails>

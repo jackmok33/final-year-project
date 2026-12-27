@@ -2,18 +2,7 @@
 import DeleteFilled from '@ant-design/icons/DeleteFilled'
 import Avatar from '../../mantis/components/Avatar'
 import { useContent } from '../../hooks/useContent'
-import {
-  Alert,
-  Box,
-  Button,
-  Chip,
-  Dialog,
-  DialogActions,
-  DialogContent,
-  DialogTitle,
-  Stack,
-  Typography,
-} from '@mui/material'
+import { Alert, Box, Button, Chip, Dialog, DialogContent, Stack, Typography } from '@mui/material'
 import type { ReactNode } from 'react'
 import { errorMessage } from '../../services/errors'
 import MainCard, { type MainCardProps } from '../../mantis/components/MainCard'
@@ -134,6 +123,7 @@ export function TwoColumns({ children, equal = false }: { children: ReactNode; e
     </Box>
   )
 }
+/** The template's centred delete alert (AlertCustomerDelete). */
 export function Confirm({
   open,
   title,
@@ -141,7 +131,6 @@ export function Confirm({
   onClose,
   onConfirm,
   busy,
-  destructive,
   disabled,
 }: {
   open: boolean
@@ -150,79 +139,54 @@ export function Confirm({
   onClose: () => void
   onConfirm: () => void
   busy?: boolean
-  destructive?: boolean
   disabled?: boolean
 }) {
   const content = useContent('common')
-  // Destructive steps use the template's centred delete alert.
-  if (destructive)
-    return (
-      <Dialog
-        open={open}
-        onClose={busy ? undefined : onClose}
-        aria-labelledby="confirm-title"
-        fullWidth
-        maxWidth="xs"
-      >
-        <DialogContent sx={{ mt: 2, my: 1 }}>
-          <Stack sx={{ gap: 3.5, alignItems: 'center' }}>
-            <Avatar
-              aria-hidden="true"
-              color="error"
-              sx={{ width: 72, height: 72, fontSize: '1.75rem' }}
-            >
-              <DeleteFilled />
-            </Avatar>
-            <Stack sx={{ gap: 2, textAlign: 'center' }}>
-              <Typography id="confirm-title" variant="h4" component="h2">
-                {title}
-              </Typography>
-              {children}
-            </Stack>
-            <Stack direction="row" sx={{ gap: 2, width: 1 }}>
-              <Button
-                fullWidth
-                color="secondary"
-                variant="outlined"
-                onClick={onClose}
-                disabled={busy}
-              >
-                {content.cancel}
-              </Button>
-              <Button
-                fullWidth
-                color="error"
-                variant="contained"
-                onClick={onConfirm}
-                disabled={busy || disabled}
-              >
-                {busy ? content.saving : content.confirm}
-              </Button>
-            </Stack>
-          </Stack>
-        </DialogContent>
-      </Dialog>
-    )
   return (
     <Dialog
       open={open}
       onClose={busy ? undefined : onClose}
       aria-labelledby="confirm-title"
       fullWidth
-      maxWidth="sm"
+      maxWidth="xs"
     >
-      <DialogTitle id="confirm-title">{title}</DialogTitle>
-      <DialogContent>
-        <Box sx={{ pt: 1 }}>{children}</Box>
+      <DialogContent sx={{ mt: 2, my: 1 }}>
+        <Stack sx={{ gap: 3.5, alignItems: 'center' }}>
+          <Avatar
+            aria-hidden="true"
+            color="error"
+            sx={{ width: 72, height: 72, fontSize: '1.75rem' }}
+          >
+            <DeleteFilled />
+          </Avatar>
+          <Stack sx={{ gap: 2, textAlign: 'center' }}>
+            <Typography id="confirm-title" variant="h4" component="h2">
+              {title}
+            </Typography>
+            {children}
+          </Stack>
+          <Stack direction="row" sx={{ gap: 2, width: 1 }}>
+            <Button
+              fullWidth
+              color="secondary"
+              variant="outlined"
+              onClick={onClose}
+              disabled={busy}
+            >
+              {content.cancel}
+            </Button>
+            <Button
+              fullWidth
+              color="error"
+              variant="contained"
+              onClick={onConfirm}
+              disabled={busy || disabled}
+            >
+              {busy ? content.saving : content.confirm}
+            </Button>
+          </Stack>
+        </Stack>
       </DialogContent>
-      <DialogActions sx={{ p: 2 }}>
-        <Button onClick={onClose} disabled={busy}>
-          {content.cancel}
-        </Button>
-        <Button variant="contained" onClick={onConfirm} disabled={busy || disabled}>
-          {busy ? content.saving : content.confirm}
-        </Button>
-      </DialogActions>
     </Dialog>
   )
 }
