@@ -12,6 +12,7 @@ from langsmith import tracing_context
 from pydantic import ValidationError
 
 from app.assessments.academic.workflow import AcademicImageWorkflow
+from app.assessments.baseline.workflow import SingleAgentWorkflow
 from app.assessments.english_test.graph import EnglishTestWorkflow
 from app.assessments.flow.config import academic_images_enabled, workflow_fingerprint
 from app.assessments.flow.schemas import SummaryResponse, summary_schema
@@ -30,7 +31,21 @@ from app.assessments.shared.specialist import (
     rounded,
     template_literal,
 )
+from app.inference.call_log import call_source
 from app.inference.client import InferenceClient, InferenceError
+
+# The model answers one request at a time, so these limits cover the agents' calls one
+# after another. The worker lease in jobs.py must stay longer than the whole run.
+ENGLISH_TIMEOUT_SECONDS = 600
+RUN_TIMEOUT_SECONDS = 1800
+
+
+def section_sources(documents: dict[str, list[SourceDocument]], key: str) -> list[SourceDocument]:
+    """Select one section's documents; the application form also informs academic."""
+    sources = list(documents.get(SECTION_DOCUMENTS[key], []))
+    if key == "academic" and sources:
+        sources.extend(documents.get("application_form", []))
+    return sources
 
 
 def merge_sections(
@@ -54,18 +69,35 @@ class FlowState(TypedDict, total=False):
 
 
 class AssessmentWorkflow:
-    def __init__(self, client: InferenceClient, *, academic_images: bool | None = None):
+    """The multi-agent workflow, or the single-agent baseline used only in experiments.
+
+    Both share the English check, Python scoring, routing and summary, so a comparison
+    differs only in how the four scored sections are read and judged.
+    """
+
+    def __init__(
+        self,
+        client: InferenceClient,
+        *,
+        academic_images: bool | None = None,
+        single_agent: bool = False,
+    ):
         if client.settings.provider != "qwen":
             raise ValueError("The assessment workflow requires the configured Qwen endpoint.")
+        if single_agent and academic_images:
+            raise ValueError("The single-agent baseline reads page text with each page image.")
         self.client = client
         self.academic_images = (
-            academic_images_enabled() if academic_images is None else academic_images
+            academic_images_enabled()
+            if academic_images is None and not single_agent
+            else bool(academic_images)
         )
         self.fingerprint = workflow_fingerprint(
             judgement_thinking=getattr(client.settings, "judgement_thinking", False),
             academic_images=self.academic_images,
+            single_agent=single_agent,
         )
-        self.english_agent = EnglishTestWorkflow(client)
+        self.english_agent = EnglishTestWorkflow(client, timeout_seconds=ENGLISH_TIMEOUT_SECONDS)
         self.summary_prompt = ChatPromptTemplate.from_messages(
             [
                 ("system", template_literal(summary_prompt().read_text())),
@@ -90,25 +122,34 @@ class AssessmentWorkflow:
             agent = SectionWorkflow(client, key)
 
             async def evaluate(state):
-                kind = SECTION_DOCUMENTS[key]
-                documents = list(state["documents"].get(kind, []))
-                if key == "academic" and documents:
-                    documents.extend(state["documents"].get("application_form", []))
+                documents = section_sources(state["documents"], key)
                 result = await agent.evaluate(documents, state["criteria"])
                 return {"sections": {key: result}}
 
             return evaluate
 
         # The specialists read separate documents, so they run in parallel and
-        # scoring waits for all five before the summary is written.
-        for key in SECTION_KEYS:
-            graph.add_node(key, specialist_node(key))
-            graph.add_edge(START, key)
+        # scoring waits for all of them before the summary is written.
+        if single_agent:
+            assessors = ["single_agent"]
+            baseline = SingleAgentWorkflow(client)
+
+            async def assess_all(state):
+                sources = {key: section_sources(state["documents"], key) for key in SECTION_KEYS}
+                return {"sections": await baseline.evaluate(sources, state["criteria"])}
+
+            graph.add_node("single_agent", assess_all)
+        else:
+            assessors = list(SECTION_KEYS)
+            for key in SECTION_KEYS:
+                graph.add_node(key, specialist_node(key))
+        for name in assessors:
+            graph.add_edge(START, name)
         graph.add_node("english", self.english)
         graph.add_edge(START, "english")
         graph.add_node("score", self.score)
         graph.add_node("summary", self.summarise)
-        graph.add_edge([*SECTION_KEYS, "english"], "score")
+        graph.add_edge([*assessors, "english"], "score")
         graph.add_edge("score", "summary")
         graph.add_edge("summary", END)
         self.graph = graph.compile()
@@ -153,6 +194,19 @@ class AssessmentWorkflow:
             }
             for key in SECTION_KEYS
             if key in required and (section := sections[key]).score is None
+        ]
+        # A kept score may rest on incomplete reading, so it always goes to a tutor.
+        flags += [
+            {
+                "code": f"{key.upper()}_PAGES_UNREAD",
+                "message": section.uncertainty,
+                "critical": True,
+            }
+            for key in SECTION_KEYS
+            if key in required
+            and (section := sections[key]).score is not None
+            and section.reading is not None
+            and section.reading.pages_unread
         ]
         if sections["academic"].academic_requirement != "met":
             flags.append(
@@ -204,14 +258,20 @@ class AssessmentWorkflow:
 
     async def summarise(self, state: FlowState) -> dict:
         sections = state["sections"]
-        evidence_ids = [e.id for key in SECTION_KEYS for e in sections[key].citations]
+        # The single-agent baseline may cite one quote in several sections.
+        evidence_ids = list(
+            dict.fromkeys(e.id for key in SECTION_KEYS for e in sections[key].citations)
+        )
         narrative = ""
         summary_evidence = []
         flags = list(state["flags"])
         if evidence_ids:
             system, user = self.summary_prompt.format_messages(
                 findings=json.dumps(
-                    {key: sections[key].model_dump(by_alias=True) for key in SECTION_KEYS}
+                    {
+                        key: sections[key].model_dump(by_alias=True, exclude={"reading"})
+                        for key in SECTION_KEYS
+                    }
                 )
             )
 
@@ -224,13 +284,14 @@ class AssessmentWorkflow:
                 return response
 
             try:
-                response = await generate_validated(
-                    self.client,
-                    user.content,
-                    check,
-                    system_prompt=system.content,
-                    json_schema=summary_schema(evidence_ids),
-                )
+                with call_source(agent="summary", stage="summarise"):
+                    response = await generate_validated(
+                        self.client,
+                        user.content,
+                        check,
+                        system_prompt=system.content,
+                        json_schema=summary_schema(evidence_ids),
+                    )
                 narrative = response.summary + "\n\n"
                 summary_evidence = response.evidence
             except (InferenceError, ValidationError, ValueError):
@@ -262,7 +323,7 @@ class AssessmentWorkflow:
         self, documents: dict[str, list[SourceDocument]], criteria: CourseCriteria
     ) -> dict:
         with tracing_context(enabled=False):
-            async with asyncio.timeout(1200):
+            async with asyncio.timeout(RUN_TIMEOUT_SECONDS):
                 state = await self.graph.ainvoke(
                     {"documents": documents, "criteria": criteria, "sections": {}}
                 )
@@ -273,12 +334,14 @@ class AssessmentWorkflow:
             "justification": {
                 "summary": state["summary"],
                 "rules": state["rules"],
-                "citations": [
-                    e.model_dump(by_alias=True)
-                    for key in SECTION_KEYS
-                    for e in state["sections"][key].citations
-                    if e.id in state["summary_evidence"]
-                ],
+                "citations": list(
+                    {
+                        e.id: e.model_dump(by_alias=True)
+                        for key in SECTION_KEYS
+                        for e in state["sections"][key].citations
+                        if e.id in state["summary_evidence"]
+                    }.values()
+                ),
             },
             "flags": state["flags"],
             "extractedGrade": state["sections"]["academic"].extracted_grade,

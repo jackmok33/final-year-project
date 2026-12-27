@@ -1,0 +1,108 @@
+{
+  "id": "average",
+  "description": "Relevant but routine evidence, intended to sit between the two thresholds.",
+  "documents": [
+    {
+      "type": "transcript",
+      "pages": [
+        [
+          "SYNTHETIC DOCUMENT - fictional applicant",
+          "University of Eastmere - Academic Transcript",
+          "Award: BSc Information Systems. Status: awarded, June 2026.",
+          "Overall average: 64%. Marks are percentages; the pass mark is 40%.",
+          "Modules studied: Databases, Systems Analysis, Business Statistics, Web Development.",
+          "Databases coursework record: used SQL to clean a retail data set and produce monthly sales charts."
+        ]
+      ]
+    },
+    {
+      "type": "application_form",
+      "pages": [
+        [
+          "SYNTHETIC DOCUMENT - fictional applicant",
+          "Application form - Education",
+          "Qualification: BSc Information Systems, University of Eastmere.",
+          "Completed: Yes. Overall average: 64%."
+        ]
+      ]
+    },
+    {
+      "type": "cv",
+      "pages": [
+        [
+          "SYNTHETIC DOCUMENT - fictional applicant",
+          "Curriculum vitae",
+          "Placement, Harbour Retail, 2025",
+          "I used SQL to combine weekly sales files and Excel to produce charts for the store manager.",
+          "The charts were used in the monthly stock meeting to choose which lines to reorder."
+        ]
+      ]
+    },
+    {
+      "type": "statement",
+      "pages": [
+        [
+          "SYNTHETIC DOCUMENT - fictional applicant",
+          "Personal statement",
+          "I want to learn how to design databases that stay accurate when several systems update them.",
+          "During my placement I combined weekly sales files with SQL. I learned how to spot duplicate rows and how to join tables on more than one column.",
+          "I plan to work as a data engineer who builds stock databases for retail companies."
+        ]
+      ]
+    },
+    {
+      "type": "reference",
+      "pages": [
+        [
+          "SYNTHETIC DOCUMENT - fictional applicant",
+          "Employer reference",
+          "I managed this applicant during a ten-week placement and saw the sales reports they produced.",
+          "When two stores sent files in different formats, the applicant wrote a query that converted both to one layout.",
+          "I support the application. The applicant applied methods well and explained the reports clearly."
+        ]
+      ]
+    },
+    {
+      "type": "english_test",
+      "pages": [
+        [
+          "IELTS Academic",
+          "Synthetic Test Report Form",
+          "Test date: 2026-06-13",
+          "Overall: 7.0",
+          "Listening: 7.5",
+          "Reading: 7.0",
+          "Writing: 6.5",
+          "Speaking: 7.0"
+        ]
+      ]
+    }
+  ],
+  "expected": {
+    "recommendation": "Further review",
+    "academicRequirement": "met",
+    "englishOutcome": "meets_requirement",
+    "levels": {
+      "academic": {
+        "preparation": 2,
+        "subject_fit": 2,
+        "achievement": 2
+      },
+      "cv": {
+        "relevance": 2,
+        "contribution": 2,
+        "outcome_or_evaluation": 2
+      },
+      "statement": {
+        "motivation": 2,
+        "preparation": 2,
+        "direction": 2
+      },
+      "references": {
+        "basis": 2,
+        "specificity": 2,
+        "support": 2
+      }
+    }
+  }
+}

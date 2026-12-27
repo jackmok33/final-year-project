@@ -451,7 +451,7 @@ absent and Qwen is selected. The normal `/health` contract still describes the
 mock assessment adapter, not Qwen readiness. Use the explicit probe for inference connectivity.
 Tests isolate both providers' configuration and use fake transport/loopback HTTP only.
 The opt-in `assessments/flow/` workflow reads allowlisted synthetic uploads,
-uses LangChain prompts and a sequential LangGraph, and saves scores and an overall
+uses LangChain prompts and a LangGraph workflow, and saves scores and an overall
 summary. Four scored specialists verify page evidence and judge rubric levels;
 Python computes section scores, the weighted total and recommendation routing.
 English eligibility is separate, using the inclusive demo thresholds of 7.0
@@ -465,6 +465,8 @@ mismatched queued jobs fail and need a new manual submission. Do not extend the
 synthetic allowlist to real applicants as part of routine testing. General upload
 limits are broader than the assessment pilot's
 supported bounds; unsupported or insufficient evidence must remain explicit.
+`python -m app.experiments.run` compares workflows, including the single-agent
+baseline, without the database. Keep its results and any applicant PDFs out of Git.
 Model outages and interruptions must not fabricate scores or fall back to
 presentation fixtures. Keep document assessment separate from that fixture
 assessor and the connection probe. See the backend guide for exact pilot limits.

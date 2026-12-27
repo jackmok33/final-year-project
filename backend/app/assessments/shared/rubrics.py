@@ -23,6 +23,10 @@ def summary_prompt() -> Path:
     return ASSESSMENTS_ROOT / f"flow/summary-{PROMPT_VERSION}.md"
 
 
+def baseline_prompt() -> Path:
+    return ASSESSMENTS_ROOT / "baseline/single-agent-v1.md"
+
+
 def load_rubrics() -> dict:
     context = json.loads((ASSESSMENTS_ROOT / "shared/rubric-context-v1.json").read_text())
     return {

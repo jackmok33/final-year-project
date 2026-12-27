@@ -18,8 +18,11 @@ from app.assessments.english_test.schemas import (
     EligibilityResult,
     ReportedResult,
     apply_demo_rule,
+    report_schema,
 )
 from app.assessments.shared.pdf_preparation import decode_page, prepare_in_child
+from app.assessments.shared.specialist import REPAIRABLE_ERRORS, generate_validated
+from app.inference.call_log import call_source
 from app.inference.client import InferenceClient, InferenceError
 
 PROMPT = Path(__file__).with_name(f"{PROMPT_VERSION}.md")
@@ -62,30 +65,37 @@ def embedded_bands(text: str) -> dict[str, float]:
 
 
 class EnglishTestWorkflow:
-    def __init__(self, client: InferenceClient):
+    def __init__(self, client: InferenceClient, *, timeout_seconds: float = 120):
+        # The full assessment allows longer because this check then shares the request
+        # queue with the specialists. Queue time must not make a readable report fail.
+        self.timeout_seconds = timeout_seconds
         prompt = ChatPromptTemplate.from_messages(
             [("system", PROMPT.read_text(encoding="utf-8")), ("human", "Page 1 text:\n{evidence}")]
         )
 
         async def invoke_model(input: dict):
             system, user = prompt.format_messages(evidence=input["evidence"])
-            return await client.generate(
-                user.content, system_prompt=system.content, image_png=input["png"], json_output=True
-            )
+            with call_source(agent="english_test", stage="extract"):
+                return await generate_validated(
+                    client,
+                    user.content,
+                    ReportedResult.model_validate,
+                    system_prompt=system.content,
+                    image_png=input["png"],
+                    json_schema=report_schema(),
+                )
 
         extract_chain = RunnableLambda(invoke_model)
 
         async def extract(state: EnglishTestState) -> EnglishTestState:
             try:
-                completion = await extract_chain.ainvoke(
-                    {"evidence": state["text"], "png": state["png"]}
-                )
-                return {"reported": ReportedResult.model_validate(completion.data)}
+                return {
+                    "reported": await extract_chain.ainvoke(
+                        {"evidence": state["text"], "png": state["png"]}
+                    )
+                }
             except InferenceError as error:
-                if error.code not in {
-                    "INFERENCE_INVALID_RESPONSE",
-                    "INFERENCE_INCOMPLETE_RESPONSE",
-                }:
+                if error.code not in REPAIRABLE_ERRORS:
                     raise
             except ValidationError:
                 pass
@@ -110,6 +120,6 @@ class EnglishTestWorkflow:
     async def evaluate(self, contents: bytes, page_count: int) -> EligibilityResult:
         # PDF contents and model responses stay within the private worker.
         with tracing_context(enabled=False):
-            async with asyncio.timeout(120):
+            async with asyncio.timeout(self.timeout_seconds):
                 state = await self.graph.ainvoke({"contents": contents, "page_count": page_count})
         return state["result"]

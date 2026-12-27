@@ -436,3 +436,51 @@ def test_preview_requires_explicit_live_flag_and_refuses_file_overwrite(monkeypa
     with pytest.raises(FileExistsError):
         preview.save(target, {"replacement": True})
     assert target.read_text() == "preserve"
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize("failure", [httpx.Response(500), httpx.ReadTimeout("slow")])
+async def test_one_failed_page_keeps_other_facts_and_requires_review(failure):
+    fallback = responder()
+    pages = 0
+
+    def respond(request):
+        nonlocal pages
+        if isinstance(json.loads(request.content)["messages"][-1]["content"], list):
+            pages += 1
+            if pages == 2:
+                if isinstance(failure, Exception):
+                    raise failure
+                return failure
+        return fallback(request)
+
+    documents = [SourceDocument("one", scanned_pdf(), 1), SourceDocument("two", scanned_pdf(), 1)]
+    async with InferenceClient(SETTINGS, transport=httpx.MockTransport(respond)) as client:
+        result = await AcademicImageWorkflow(client).evaluate(documents, CRITERIA)
+    assert pages == 2  # A slow or failing server is not asked for extra crops.
+    assert result.score == 66.67 and result.reading.pages_unread == 1
+    assert result.academic_requirement == "needs_review"
+    assert result.academic.pages[1].page_type == "unreadable"
+
+
+@pytest.mark.anyio
+async def test_a_malformed_full_page_reply_falls_back_to_crops():
+    fallback = responder()
+    regions = []
+
+    def respond(request):
+        user = json.loads(request.content)["messages"][-1]["content"]
+        if isinstance(user, list):
+            region = "full" if "Region: full." in user[0]["text"] else "crop"
+            regions.append(region)
+            if region == "full":
+                return httpx.Response(200, json=completion("not json"))
+        return fallback(request)
+
+    async with InferenceClient(SETTINGS, transport=httpx.MockTransport(respond)) as client:
+        result = await AcademicImageWorkflow(client).evaluate(
+            [SourceDocument("scan", scanned_pdf(), 1)], CRITERIA
+        )
+    assert regions == ["full", "full", "crop", "crop"]
+    assert result.score == 66.67 and result.academic_requirement == "met"
+    assert result.reading.pages_unread == 0

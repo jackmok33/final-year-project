@@ -33,7 +33,8 @@ app/
   workspace/       Accounts, programmes, criteria, applications, batches and snapshot
   documents/       Original PDF endpoints, storage and isolated validation
   assessments/     AI specialists, flow/jobs/worker, and review/ (runs, decisions, corrections)
-  inference/       Model client, configuration and synthetic connection probe
+  inference/       Model client, call records, configuration and synthetic connection probe
+  experiments/     Compare assessment workflows over a dataset, outside the database
   models/          SQLAlchemy tables and relationships
   dependencies.py  Bearer identity and lazy PostgreSQL sessions for HTTP routes
   transactions.py Shared transaction boundaries, timeouts and safe database errors
@@ -43,6 +44,7 @@ app/
   seed.py          Explicit empty-dataset demo bootstrap
   import_browser.py  Explicit migration from a browser test-data export
 alembic/           Versioned schema migrations
+experiments/       Committed synthetic experiment cases (no applicant data)
 tests/             API/configuration tests and opt-in PostgreSQL integration tests
 ```
 
@@ -387,7 +389,11 @@ and a whole-request deadline bound waits. Context-length errors come from the
 selected provider; these client limits do not prove every request fits Qwen's
 8,192-token context. Qwen HTTP is restricted to a loopback tunnel; other hosts
 require verified HTTPS. OpenAI uses its fixed official HTTPS endpoint.
-Redirects and environment proxies are disabled. The client never retries a
+Redirects and environment proxies are disabled. Requests wait in the client's own queue, outside every deadline, because the pinned
+vLLM service answers one at a time (`--max-num-seqs 1`). `QWEN_MAX_PARALLEL_REQUESTS`
+(default 1, at most 4) must match that server setting. A request that allows more than
+512 output tokens gets a deadline of at least 30 seconds plus one second per 16 tokens;
+December's live runs wrote about 20 tokens a second. The client never retries a
 generation request because a timed-out request might already have used GPU time.
 The assessment specialists retry only busy or unreachable responses (twice, after
 two and five seconds), never timeouts.
@@ -472,7 +478,9 @@ The four scored specialists read page text and rendered PNGs, verify quoted
 evidence and assess their three demo rubric criteria. Extraction runs once per
 page. A quote that does not match its page after Unicode and whitespace
 normalisation is excluded and counted in the section's uncertainty note; the
-section needs review only when no quote survives. The judge sees each verified
+section needs review only when no quote survives. Up to two pages that time out or
+return unusable replies are also counted and skipped. The section keeps its score,
+and a critical `*_PAGES_UNREAD` flag sends the application to Further review. The judge sees each verified
 quote with up to 300 characters of surrounding page text, not the full pages.
 Requests use vLLM structured output (`json_schema`) that limits criteria and
 evidence IDs to valid values, and Pydantic still validates each reply. A rejected
@@ -480,7 +488,7 @@ reply gets one repair request that states the problem; a second rejection
 becomes a review state. Absent evidence is level 0 and needs no citation; every
 positive level needs a verified evidence ID. Python converts levels into
 section scores, applies the saved course weights and evaluates its thresholds.
-English eligibility is separate. Missing required evidence makes the total
+English eligibility is separate and uses the same retry and repair steps. Missing required evidence makes the total
 unavailable and routes the application to review. The summary model sees the
 validated findings. Python appends the computed score and applicable rule. A
 summary that fails validation adds a non-critical flag and does not change the
@@ -525,6 +533,13 @@ evaluating a claimed job. An unavailable Qwen endpoint saves a retryable failed
 job instead of a completed assessment. On SIGTERM, the worker cancels the current
 assessment, records the interruption and closes its resources while PostgreSQL
 remains available. Abrupt termination still relies on lease expiry for recovery.
+
+Each job saves its model calls in `assessment_jobs.model_calls` (migration
+`20261227_0006`): agent, stage, page, tokens, queue and model seconds, error code and
+raw reply. They are applicant data, are deleted with the application and are never
+returned by the API. The run's `provenance.usage` holds totals only, and
+`provenance.servedModel` holds the checkpoint name reported by vLLM. An assessment may
+run for 30 minutes and its lease lasts 35, because its calls run one after another.
 
 This pilot supports up to twelve pages per document, sixteen pages per
 specialist and 8,000 extracted characters per page. Pages without embedded text
@@ -752,6 +767,44 @@ The scaffold uses FastAPI's documented [response models](https://fastapi.tiangol
 The storage foundation follows the [SQLAlchemy ORM guide](https://docs.sqlalchemy.org/en/21/orm/quickstart.html),
 [Alembic migration tutorial](https://alembic.sqlalchemy.org/en/latest/tutorial.html)
 and [official PostgreSQL image layout](https://github.com/docker-library/docs/blob/master/postgres/README.md#pgdata).
+
+## Comparing workflows
+
+`python -m app.experiments.run` assesses every case in a dataset with one or more
+workflows. It uses no database and saves results to a private folder:
+
+```sh
+python -m app.experiments.run --dataset experiments/dev-v1 --output ~/fyp-results/dev-1 \
+  --variant multi-agent --variant single-agent --repeats 3
+```
+
+This checks the dataset and prints the plan. Add `--live` to call the configured Qwen
+endpoint, and `--max-minutes 100` to stop starting assessments before the GPU's time
+limit. Run the same command again to continue; finished assessments are skipped. A
+folder accepts only one dataset version, model, prompt version and set of variants.
+
+| Variant | Workflow |
+|---|---|
+| `multi-agent` | The application's specialists, reading page text with each page image |
+| `multi-agent-images` | The same, with the academic page-image reader |
+| `single-agent` | One agent reads every page, then judges all four sections in one reply |
+
+The single agent has the same specialist guidance, shared rules, rubrics, page limits,
+quote checks, English check, summary and Python scoring. An application does not fit in
+Qwen's 8,192-token context, so it also reads page by page. Its single judgement holds
+less evidence: surrounding text is dropped first, then later quotes, and the results
+count what was omitted. It cannot be selected in the application.
+
+`results.csv` has one row per assessment, `summary.md` compares variants and `runs/`
+holds raw replies. `python -m app.experiments.report` rebuilds the summaries offline.
+Never commit a results folder.
+
+`experiments/dev-v1` has six synthetic cases for developing prompts. Its expected
+answers are drafts that no admissions tutor has reviewed, so agreement with them is
+not evidence of admissions accuracy. Keep separate held-out cases for final results.
+For PDFs outside the repository, make a folder with the same `dataset.json`, set
+`split` to `private` and `synthetic` to `false`, and give each document a `file` path
+instead of `pages`. The `expected` block is optional.
 
 ## Specialist thinking experiment
 

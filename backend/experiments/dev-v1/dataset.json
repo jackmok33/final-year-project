@@ -1,0 +1,21 @@
+{
+  "name": "dev-v1",
+  "split": "development",
+  "synthetic": true,
+  "expectations": "Draft answers written with the cases by Claude on 27 December 2026. No admissions tutor has reviewed them.",
+  "criteria": {
+    "id": "dev-v1-criteria",
+    "version": "1.0",
+    "name": "Computing MSc (synthetic)",
+    "weights": {
+      "academic": 40,
+      "cv": 25,
+      "statement": 25,
+      "references": 10
+    },
+    "rejectBelow": 60,
+    "offerFrom": 80,
+    "margin": 3,
+    "mandatoryRule": "A completed undergraduate degree in any subject"
+  }
+}

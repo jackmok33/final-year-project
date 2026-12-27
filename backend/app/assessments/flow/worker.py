@@ -12,6 +12,7 @@ from app.assessments.flow.config import load_assessment_config
 from app.assessments.flow.jobs import claim, finish, load_inputs
 from app.assessments.flow.orchestrator import AssessmentWorkflow
 from app.db import create_db_engine, session_factory
+from app.inference.call_log import record_calls
 from app.inference.client import InferenceClient, InferenceError
 from app.inference.config import load_inference_config
 
@@ -22,25 +23,32 @@ async def run_one(sessions, config, workflow, *, check_connection=None):
     job = claim(sessions)
     if job is None:
         return False
-    try:
-        if job.inputs["workflowHash"] != workflow.fingerprint:
-            raise ValueError("Restart the worker after changing the prompts or rubrics.")
-        documents, criteria = load_inputs(sessions, job, config)
-        if check_connection is not None:
-            await check_connection()
-        result = await workflow.evaluate(documents, criteria)
-    except asyncio.CancelledError:
-        finish(sessions, job, error="The assessment worker was interrupted.")
-        raise
-    except (ApiError, ValueError, TimeoutError):
-        finish(sessions, job, error="The assessment could not finish. Check sources and retry.")
-    except InferenceError:
-        finish(sessions, job, error="Qwen is unavailable. Check the model connection and retry.")
-    except Exception:
-        logger.warning("The assessment could not be processed.")
-        finish(sessions, job, error="The assessment worker failed. Retry the evaluation.")
-    else:
-        finish(sessions, job, result=result)
+    served_model = None
+    # Calls are saved with failed jobs too, because failures need the most explanation.
+    with record_calls() as calls:
+
+        def save(**outcome):
+            finish(sessions, job, calls=calls, served_model=served_model, **outcome)
+
+        try:
+            if job.inputs["workflowHash"] != workflow.fingerprint:
+                raise ValueError("Restart the worker after changing the prompts or rubrics.")
+            documents, criteria = load_inputs(sessions, job, config)
+            if check_connection is not None:
+                served_model = await check_connection()
+            result = await workflow.evaluate(documents, criteria)
+        except asyncio.CancelledError:
+            save(error="The assessment worker was interrupted.")
+            raise
+        except (ApiError, ValueError, TimeoutError):
+            save(error="The assessment could not finish. Check sources and retry.")
+        except InferenceError:
+            save(error="Qwen is unavailable. Check the model connection and retry.")
+        except Exception:
+            logger.warning("The assessment could not be processed.")
+            save(error="The assessment worker failed. Retry the evaluation.")
+        else:
+            save(result=result)
     return True
 
 

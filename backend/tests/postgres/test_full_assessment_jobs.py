@@ -104,6 +104,13 @@ def test_upload_queue_worker_saved_score_and_tutor_decision(flow_client):
     assert run["simulated"] is False and run["evaluationSource"] == "qwen-langgraph"
     assert run["englishEligibility"]["outcome"] == "meets_requirement"
     assert run["provenance"]["workflowHash"]
+    # Tutors see totals. Raw model replies stay on the private job record.
+    usage = run["provenance"]["usage"]
+    assert usage["calls"] == 11 and usage["failedCalls"] == 0 and usage["promptTokens"] == 110
+    with sessions() as session:
+        saved = session.get(AssessmentJob, run["id"]).model_calls
+    assert len(saved) == 11 and all(call["agent"] and call["reply"] for call in saved)
+    assert '"reply"' not in json.dumps(data)
     assert workspace(client, "tutor-b")["applications"] == []
     with TestClient(create_app()) as reopened:
         assert workspace(reopened)["applications"][0]["runs"][-1] == run

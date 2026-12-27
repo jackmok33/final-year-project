@@ -29,6 +29,8 @@ class InferenceSettings:
     timeout_seconds: float = 90
     provider: Provider = "qwen"
     judgement_thinking: bool = False
+    # The pinned vLLM service answers one request at a time (--max-num-seqs 1).
+    max_parallel_requests: int = 1
 
 
 @dataclass(frozen=True)
@@ -117,9 +119,12 @@ def load_inference_config() -> InferenceConfig:
         raise InferenceConfigurationError(
             f"{prefix}_TIMEOUT_SECONDS must be between 1 and 180."
         ) from None
+    parallel = get("QWEN_MAX_PARALLEL_REQUESTS", "1") if provider == "qwen" else "1"
+    if parallel not in {"1", "2", "3", "4"}:
+        raise InferenceConfigurationError("QWEN_MAX_PARALLEL_REQUESTS must be from 1 to 4.")
     return InferenceConfig(
         connection=InferenceSettings(
-            base_url.rstrip("/"), key, model, timeout, provider, thinking == "true"
+            base_url.rstrip("/"), key, model, timeout, provider, thinking == "true", int(parallel)
         ),
         probe_enabled=enabled == "true",
     )

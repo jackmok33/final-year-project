@@ -37,6 +37,9 @@ assessments/
     pdf_preparation.py            Bounded child processes, page encoding and rendering
     pdf_pages.py                  Bounded page preparation for scored specialists
     prompts/                      Shared extraction and judgement instructions
+  baseline/
+    single-agent-v1.md            Extra instructions for the single-agent comparison
+    workflow.py                   One agent for all four sections; experiments only
   flow/
     orchestrator.py               Parallel LangGraph and aggregate scoring/routing
     summary-v2.md                 Overall qualitative summary instructions
@@ -72,7 +75,13 @@ currently v2); rubrics keep their own version. Each request carries a JSON schem
 that vLLM enforces while decoding, and Pydantic validates the reply afterwards.
 A rejected reply gets one repair request; busy or unreachable endpoints are retried
 twice. Unmatched quotes and pages without text are excluded and noted rather than
-discarding the section. The judge sees verified quotes with nearby page text.
+discarding the section. Up to two pages that the model cannot read are skipped too,
+and a critical flag then sends the application to a tutor. The judge sees verified
+quotes with nearby page text.
+
+The graph starts the specialists together, but Qwen answers one request at a time, so
+their calls run one after another. `baseline/workflow.py` replaces only the four
+specialist nodes and is used by [workflow comparisons](../../README.md#comparing-workflows).
 
 The orchestrator collects section results and the separate English eligibility
 check. Python calculates the overall score and routes the recommendation. Qwen
@@ -153,9 +162,7 @@ thinking alone caused a score difference. Final JSON still passes schema and
 evidence checks; missing separate reasoning or truncated output is a failure.
 Raw reasoning is not included in the normal HTTP assessment result.
 
-When the thinking profile is enabled, the client queues Qwen generation requests
-one at a time before starting each HTTP deadline. This avoids parallel graph
-nodes consuming their timeouts while waiting for the single GPU. The experiment
-recording client already used the same serial scheduling. Configure
-`QWEN_TIMEOUT_SECONDS=180` when allowing longer thinking responses; generation
-and workflow deadlines remain bounded.
+The client queues Qwen requests one at a time before starting each HTTP deadline, so
+graph nodes do not use up their timeouts while waiting for the single GPU. The thinking
+profile always keeps this limit. Longer replies, including thinking, automatically get
+a longer deadline; generation and workflow deadlines remain bounded.

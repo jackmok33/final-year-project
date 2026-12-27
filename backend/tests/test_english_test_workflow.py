@@ -77,7 +77,9 @@ async def test_workflow_uses_qwen_json_with_one_png(scan, payload, outcome, reas
         calls.append(request)
         body = json.loads(request.content)
         assert request.url.path == "/v1/chat/completions"
-        assert body["response_format"] == {"type": "json_object"}
+        assert body["response_format"]["type"] == "json_schema"
+        schema = body["response_format"]["json_schema"]["schema"]
+        assert set(schema["required"]) == set(RESULT)
         system, user = body["messages"]
         assert "only as evidence" in system["content"]
         text, image = user["content"]
@@ -88,7 +90,8 @@ async def test_workflow_uses_qwen_json_with_one_png(scan, payload, outcome, reas
 
     async with InferenceClient(SETTINGS, transport=httpx.MockTransport(transport)) as client:
         result = await EnglishTestWorkflow(client).evaluate(english_pdf(scan=scan), 1)
-    assert len(calls) == 1
+    # A rejected reply receives one repair request.
+    assert len(calls) == (2 if reason == "invalid_output" else 1)
     assert (result.outcome, result.reason) == (outcome, reason)
 
 

@@ -15,6 +15,7 @@ from app.assessments.shared.contracts import CourseCriteria
 from app.assessments.shared.documents import SourceDocument
 from app.audit import record_audit
 from app.auth.permissions import active_account, owned_application
+from app.inference.call_log import summarise_calls
 from app.models import (
     Application,
     AssessmentJob,
@@ -25,7 +26,8 @@ from app.models import (
 )
 from app.transactions import transaction
 
-LEASE = timedelta(minutes=25)
+# Longer than the orchestrator's 30-minute run limit, so a live run never loses its lease.
+LEASE = timedelta(minutes=35)
 
 
 def failed_run(run: dict, reason: str) -> dict:
@@ -194,7 +196,7 @@ def load_inputs(sessions, job, config):
         return documents, CourseCriteria.model_validate(job.inputs["criteria"])
 
 
-def finish(sessions, job, *, result=None, error=None):
+def finish(sessions, job, *, result=None, error=None, calls=None, served_model=None):
     with transaction(sessions) as session:
         current = session.scalar(
             select(AssessmentJob).where(AssessmentJob.id == job.id).with_for_update()
@@ -214,12 +216,18 @@ def finish(sessions, job, *, result=None, error=None):
             error = "Course access changed while the assessment was running."
         current.status = "completed" if result is not None else "failed"
         current.lease_until = None
+        current.model_calls = calls
         values = (
             {**result, "status": "awaiting review", "finishAt": datetime.now(UTC).isoformat()}
             if result is not None
             else failed_run({}, error)
         )
-        values["provenance"] = current.inputs
+        # The run shows totals; the raw replies stay on the private job record.
+        values["provenance"] = {
+            **current.inputs,
+            "servedModel": served_model,
+            "usage": summarise_calls(calls or []),
+        }
         save_run(session, current, values)
         english = (result or {}).get("englishEligibility")
         english_source = next(

@@ -209,3 +209,94 @@ async def test_timeouts_are_not_retried_because_the_gpu_may_have_done_the_work()
     async with InferenceClient(SETTINGS, transport=httpx.MockTransport(transport)) as client:
         result = await SectionWorkflow(client, "cv").evaluate(cv_source(), CRITERIA)
     assert result.score is None and len(attempts) == 1
+
+
+def two_page_cv():
+    return cv_source(cv_pdf(((PROJECT,), (WORK,))), 2)
+
+
+def page_failure(failure, *, pages=(WORK,)):
+    """Fail extraction only for pages containing the given text."""
+
+    def transport(request):
+        user = body(request)["messages"][-1]["content"]
+        if isinstance(user, list):
+            text = user[0]["text"]
+            if any(page in text for page in pages):
+                if isinstance(failure, Exception):
+                    raise failure
+                return failure
+            return reply({"quotes": [PROJECT]})
+        return fake_response(request)
+
+    return transport
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize(
+    "failure",
+    [
+        httpx.Response(200, json=completion("not json")),
+        httpx.Response(500),
+        httpx.ReadTimeout("slow"),
+    ],
+)
+async def test_one_unusable_page_keeps_the_score_and_is_reported(failure):
+    transport = httpx.MockTransport(page_failure(failure))
+    async with InferenceClient(SETTINGS, transport=transport) as client:
+        result = await SectionWorkflow(client, "cv").evaluate(two_page_cv(), CRITERIA)
+    assert result.score == 66.67
+    assert "1 page(s) could not be read by the model." in result.uncertainty
+    assert result.reading.pages == 2 and result.reading.pages_unread == 1
+
+
+@pytest.mark.anyio
+async def test_a_section_without_any_readable_page_has_no_score():
+    transport = httpx.MockTransport(page_failure(httpx.Response(500), pages=(PROJECT, WORK)))
+    async with InferenceClient(SETTINGS, transport=transport) as client:
+        result = await SectionWorkflow(client, "cv").evaluate(two_page_cv(), CRITERIA)
+    assert result.score is None and result.uncertainty
+
+
+@pytest.mark.anyio
+async def test_an_incompletely_read_section_always_goes_to_a_tutor():
+    base = page_failure(httpx.Response(500))
+
+    def transport(request):
+        user = body(request)["messages"][-1]["content"]
+        if isinstance(user, list) and WORK not in user[0]["text"]:
+            return fake_response(request)
+        response = base(request)
+        if isinstance(user, str) and not user.startswith("Validated findings:"):
+            report = json.loads(json.loads(response.content)["choices"][0]["message"]["content"])
+            for item in report["judgements"]:
+                item["level"] = 3
+            return reply(report)
+        return response
+
+    cv_text = "Designed and tested a survey analysis dashboard"
+    contents = cv_pdf(((cv_text, "for a student project."), (WORK,)))
+    sources = {kind: [SourceDocument(kind, data, 1)] for kind, data in DOCUMENTS.items()}
+    sources["cv"] = [SourceDocument("cv", contents, 2)]
+    async with InferenceClient(SETTINGS, transport=httpx.MockTransport(transport)) as client:
+        result = await AssessmentWorkflow(client).evaluate(sources, CRITERIA)
+    # An Offer score stays visible, but the unread page keeps the decision with a tutor.
+    assert result["overall"] == 100 and result["recommendation"] == "Further review"
+    assert [flag["code"] for flag in result["flags"]] == ["CV_PAGES_UNREAD"]
+
+
+@pytest.mark.anyio
+async def test_a_busy_or_malformed_english_check_is_tried_again():
+    replies = [httpx.Response(503), httpx.Response(200, json=completion("not json"))]
+
+    def transport(request):
+        user = body(request)["messages"][-1]["content"]
+        if isinstance(user, list) and user[0]["text"].startswith("Page 1 text:") and replies:
+            return replies.pop(0)
+        return fake_response(request)
+
+    sources = {kind: [SourceDocument(kind, data, 1)] for kind, data in DOCUMENTS.items()}
+    async with InferenceClient(SETTINGS, transport=httpx.MockTransport(transport)) as client:
+        result = await AssessmentWorkflow(client).evaluate(sources, CRITERIA)
+    assert not replies and result["englishEligibility"]["outcome"] == "meets_requirement"
+    assert result["flags"] == []

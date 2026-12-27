@@ -79,3 +79,23 @@ def apply_demo_rule(
     return EligibilityResult(
         outcome="meets_requirement" if meets else "below_requirement", **values
     )
+
+
+def report_schema() -> dict:
+    """Decoding constraint for one report; ReportedResult still checks dates and half-bands."""
+    band = {"anyOf": [{"type": "number", "minimum": 0, "maximum": 9}, {"type": "null"}]}
+    properties = {
+        "test_type": {
+            "anyOf": [{"type": "string", "enum": ["IELTS Academic", "Other"]}, {"type": "null"}]
+        },
+        "test_date": {
+            "anyOf": [{"type": "string", "minLength": 10, "maxLength": 10}, {"type": "null"}]
+        },
+        **{name: band for name in ("overall", *COMPONENTS)},
+    }
+    return {
+        "type": "object",
+        "properties": properties,
+        "required": list(properties),
+        "additionalProperties": False,
+    }

@@ -22,6 +22,7 @@ from app.assessments.academic.schemas import (
 )
 from app.assessments.shared.contracts import (
     CourseCriteria,
+    SectionReading,
     SectionResult,
     SourceEvidence,
     judgement_schema,
@@ -30,16 +31,24 @@ from app.assessments.shared.documents import SourceDocument
 from app.assessments.shared.pdf_pages import MAX_SECTION_PAGES
 from app.assessments.shared.pdf_preparation import prepare_in_child
 from app.assessments.shared.specialist import (
+    MAX_UNREAD_PAGES,
+    REPAIRABLE_ERRORS,
     RUBRICS,
     OutputRejected,
     generate_validated,
-    rounded,
+    judgement_options,
+    page_failed_alone,
+    reading_notes,
+    section_score,
     template_literal,
     validate_judgements,
 )
+from app.inference.call_log import call_source
 from app.inference.client import MAX_PROMPT_CHARACTERS, InferenceClient, InferenceError
 
 ROOT = Path(__file__).parent
+# Page images are slow, and the other agents' requests share the same queue.
+IMAGE_TIMEOUT_SECONDS = 1500
 
 
 class AcademicState(TypedDict, total=False):
@@ -48,6 +57,7 @@ class AcademicState(TypedDict, total=False):
     criteria: CourseCriteria
     images: list[dict]
     record: AcademicRecord
+    reading: SectionReading
     result: SectionResult
 
 
@@ -151,26 +161,50 @@ class AcademicImageWorkflow:
                     )
         return {"images": images}
 
+    async def _read_view(self, page: dict, region: str, course: str) -> PageReading:
+        system, user = self.extract_prompt.format_messages(
+            kind=page["kind"], region=region, course=course
+        )
+        with call_source(
+            stage="extract", document=page["document"], page=page["page"], region=region
+        ):
+            return await generate_validated(
+                self.client,
+                user.content,
+                PageReading.model_validate,
+                system_prompt=system.content,
+                image_png=base64.b64decode(page["views"][region], validate=True),
+                document_mode=True,
+                max_tokens=1536,
+                json_schema=PageReading.model_json_schema(),
+            )
+
     async def read(self, state: AcademicState) -> dict:
+        """Read every page, recording a failed view as unreadable rather than losing the rest."""
         record = AcademicRecord()
+        progress = SectionReading(pages=len(state["images"]))
         seen = set()
         for page in state["images"]:
             regions = ["full"]
+            page_read = False
+            failure = None
             while regions:
                 region = regions.pop(0)
-                system, user = self.extract_prompt.format_messages(
-                    kind=page["kind"], region=region, course=state["criteria"].name
-                )
-                reading = await generate_validated(
-                    self.client,
-                    user.content,
-                    PageReading.model_validate,
-                    system_prompt=system.content,
-                    image_png=base64.b64decode(page["views"][region], validate=True),
-                    document_mode=True,
-                    max_tokens=1536,
-                    json_schema=PageReading.model_json_schema(),
-                )
+                try:
+                    reading = await self._read_view(page, region, state["criteria"].name)
+                    page_read = True
+                    needs_crops = reading.page_type == "unreadable" or bool(
+                        reading.unreadable_fields
+                    )
+                except (InferenceError, ValueError) as error:
+                    if not page_failed_alone(error):
+                        raise
+                    failure = error
+                    reading = PageReading(page_type="unreadable", facts=[], unreadable_fields=[])
+                    # Crops help with an over-long or malformed reply, not a slow server.
+                    needs_crops = (
+                        not isinstance(error, InferenceError) or error.code in REPAIRABLE_ERRORS
+                    )
                 record.pages.append(
                     PageRecord(
                         document_id=page["document"],
@@ -180,9 +214,7 @@ class AcademicImageWorkflow:
                         unreadable_fields=reading.unreadable_fields,
                     )
                 )
-                if region == "full" and (
-                    reading.page_type == "unreadable" or reading.unreadable_fields
-                ):
+                if region == "full" and needs_crops:
                     regions.extend(["top", "bottom"])
                 for fact in reading.facts:
                     key = (
@@ -207,8 +239,16 @@ class AcademicImageWorkflow:
                             fact=fact,
                         )
                     )
+            if not page_read:
+                progress.pages_unread += 1
+                if (
+                    progress.pages_unread > MAX_UNREAD_PAGES
+                    or progress.pages_unread == progress.pages
+                ):
+                    raise failure
+        progress.quotes_kept = len(record.facts)
         record.eligibility_notes = eligibility_notes(record)
-        return {"record": record}
+        return {"record": record, "reading": progress}
 
     async def judge(self, state: AcademicState) -> dict:
         try:
@@ -219,6 +259,7 @@ class AcademicImageWorkflow:
                 "result": SectionResult(
                     key="academic",
                     academic=state["record"],
+                    reading=state["reading"],
                     uncertainty="Academic facts were read; the judgement could not be validated.",
                 )
             }
@@ -230,6 +271,7 @@ class AcademicImageWorkflow:
                 "result": SectionResult(
                     key="academic",
                     academic=record,
+                    reading=state["reading"],
                     uncertainty="No readable academic facts were found in the page images.",
                 )
             }
@@ -248,6 +290,7 @@ class AcademicImageWorkflow:
                 "result": SectionResult(
                     key="academic",
                     academic=record,
+                    reading=state["reading"],
                     uncertainty="Academic facts exceed this pilot's bounded judgement context.",
                 )
             }
@@ -260,39 +303,26 @@ class AcademicImageWorkflow:
             response = AcademicJudgement.model_validate(data)
             return validate_judgements("academic", response.model_dump(), ids)
 
-        thinking = (
-            {"thinking": True, "max_tokens": 2048, "thinking_token_budget": 1024}
-            if self.client.settings.judgement_thinking
-            else {}
-        )
-        reported = await generate_validated(
-            self.client,
-            user.content,
-            parse,
-            system_prompt=system.content,
-            json_schema=schema,
-            **thinking,
-        )
-        complete = all(j.level is not None for j in reported.judgements)
-        score = (
-            rounded(
-                sum(
-                    Decimal(j.level) * RUBRICS["academic"][j.criterion]["weight"] / 3
-                    for j in reported.judgements
-                )
+        with call_source(stage="judge"):
+            reported = await generate_validated(
+                self.client,
+                user.content,
+                parse,
+                system_prompt=system.content,
+                json_schema=schema,
+                **judgement_options(self.client),
             )
-            if complete
-            else None
-        )
+        score = section_score("academic", reported.judgements)
         used = {identity for j in reported.judgements for identity in j.evidence}
-        notes = list(record.eligibility_notes)
-        if not complete:
+        notes = [*record.eligibility_notes, *reading_notes(state["reading"])]
+        if score is None:
             notes.append("One or more academic rubric judgements require tutor review.")
         return {
             "result": SectionResult(
                 key="academic",
                 score=score,
                 academic=record,
+                reading=state["reading"],
                 explanation="\n\n".join(j.reason for j in reported.judgements),
                 uncertainty=" ".join(notes),
                 judgements=reported.judgements,
@@ -325,10 +355,11 @@ class AcademicImageWorkflow:
             return SectionResult(key="academic", uncertainty="Academic image page limit exceeded.")
         with tracing_context(enabled=False):
             try:
-                async with asyncio.timeout(900):
-                    state = await self.graph.ainvoke(
-                        {"transcript": transcripts, "forms": forms, "criteria": criteria}
-                    )
+                async with asyncio.timeout(IMAGE_TIMEOUT_SECONDS):
+                    with call_source(agent="academic", section="academic"):
+                        state = await self.graph.ainvoke(
+                            {"transcript": transcripts, "forms": forms, "criteria": criteria}
+                        )
                 return state["result"]
             except InferenceError:
                 reason = "Qwen is unavailable or returned an incomplete academic image response."

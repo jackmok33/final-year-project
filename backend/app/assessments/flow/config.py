@@ -12,6 +12,7 @@ from dotenv import dotenv_values
 from app.assessments.english_test.config import BACKEND_DIR, DEFAULT_MODEL_VERSION
 from app.assessments.shared.rubrics import (
     agent_prompts,
+    baseline_prompt,
     load_rubrics,
     shared_prompts,
     summary_prompt,
@@ -44,7 +45,10 @@ def academic_images_enabled() -> bool:
 
 
 def workflow_fingerprint(
-    *, judgement_thinking: bool | None = None, academic_images: bool | None = None
+    *,
+    judgement_thinking: bool | None = None,
+    academic_images: bool | None = None,
+    single_agent: bool = False,
 ) -> str:
     root = Path(__file__).parent
     digest = hashlib.sha256()
@@ -57,6 +61,8 @@ def workflow_fingerprint(
         prompts.extend(
             root.parent / "academic" / name for name in ("image-extract-v1.md", "image-judge-v1.md")
         )
+    if single_agent:
+        prompts.append(baseline_prompt())
     # Hash logical contents in the existing order so moving agent assets does
     # not invalidate queued jobs or change the version of saved model inputs.
     resources = [
@@ -76,4 +82,6 @@ def workflow_fingerprint(
         digest.update(b"qwen-judgement-thinking-v1:1024:2048:temp0.6:seed0")
     if academic_images:
         digest.update(b"academic-page-images-v1:1536px:1536tokens:crop-fallback")
+    if single_agent:
+        digest.update(b"single-agent-baseline-v1:one-judgement:2048tokens")
     return digest.hexdigest()
