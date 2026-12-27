@@ -67,8 +67,10 @@ New accounts require a separately issued token before they can sign in.
 ## Programme and intake workflow
 
 The main flow is **Programme → intake workspace → batch → applicant review**.
-The Programme page has direct intake cards. The sidebar lists programme/intake
-links, and the header avatar opens account details, Change password and Logout.
+The Programme page has a Mantis welcome banner and one card per programme, with
+its applicant, offer and pending counts and a direct link to each intake. The
+collapsible sidebar has Dashboard and one expandable group per programme holding its
+intake years; the group for the current page starts open. The header avatar opens account details, Change password and Logout.
 Change password opens a Mantis form with current/new password and confirmation.
 The form validates its fields but cannot save until account authentication is
 connected; entered passwords are never persisted or sent to the mock backend.
@@ -78,7 +80,8 @@ Machine Learning MSc and Computer Science MSc. Other programme names display as
 entered. The Programme list now lives at `/programmes`; old `/modules` links
 remain compatible.
 
-Page headings use the supplied Mantis breadcrumbs instead of Back buttons. Every
+Page headings use the supplied Mantis breadcrumb trail with the page title below it,
+instead of Back buttons. Every
 segment is linked, including the current page: **Programme / CSML 26/27 / Batch 1 /
 1 - Carson Darrin - 24738849**. Programme, intake and batch links open their own
 pages directly. Applicant names and batch numbers are display labels; stable IDs
@@ -127,7 +130,7 @@ whole programme across intakes.
 ## Intake workspace and uploads
 
 The intake workspace has page-level **Batches**, **Admission criteria** and
-**Analytics** tabs. Batches contains **Applications**, **Offers** and
+**Analytics** tabs. Batches contains **Applications**, **Offers**, **Rejected** and
 **Pending reviews**, followed by the ZIP upload area and batch table.
 Counts use the latest tutor decision matching the latest run.
 Conditional and Unconditional are offers; Reject is a completed decision. Older
@@ -151,7 +154,10 @@ Pagination, page size and bounded Go to controls operate on real rows.
 **Export results as CSV** exports the entire course across intakes and batches,
 including intake, score, AI recommendation, tutor decision and criteria version.
 It is unavailable on the individual batch page. Formula escaping is retained.
-Analytics summarises final tutor outcomes for the selected intake.
+Analytics shows final tutor outcomes for the selected intake as a donut with counts
+and percentages, decisions per batch (the newest twelve) and the overall score
+distribution. Applicants without a score are counted in a note, never charted.
+Charts use `@mui/x-charts` and the outcome colours in `app/theme.ts`.
 
 The default CSML 26/27 dataset contains eight applicants across three batches.
 These are migrated database records, shared across signed-in browser sessions.
@@ -254,6 +260,10 @@ outcome follows. Existing short mock text is expanded for display using its
 original criteria version; saved assessments and scores are preserved. These are
 predefined examples, not output from live AI. Uploaded records and historical
 bookmarks do not receive invented explanations.
+
+The review page follows the Mantis user-profile layout: a profile card on the left
+holds the applicant's details, score, AI result, tutor decision and actions, and
+the tabs are on the right.
 
 The green **Decision** button in the summary opens a **Record decision** popup
 with Conditional, Unconditional or Reject and an optional note. Cancel, the close

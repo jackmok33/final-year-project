@@ -24,6 +24,8 @@ describe('WorkspaceHeader', () => {
           onOpenAccount={vi.fn()}
           onCloseAccount={vi.fn()}
           onOpenNavigation={vi.fn()}
+          sidebarOpen
+          onToggleSidebar={vi.fn()}
           onChangePassword={onChangePassword}
           onSignOut={onSignOut}
         />,
@@ -46,6 +48,8 @@ describe('WorkspaceHeader', () => {
           onOpenAccount={vi.fn()}
           onCloseAccount={vi.fn()}
           onOpenNavigation={vi.fn()}
+          sidebarOpen
+          onToggleSidebar={vi.fn()}
           onChangePassword={onChangePassword}
           onSignOut={onSignOut}
         />,
@@ -60,6 +64,8 @@ describe('WorkspaceHeader', () => {
           onOpenAccount={vi.fn()}
           onCloseAccount={onCloseAccount}
           onOpenNavigation={vi.fn()}
+          sidebarOpen
+          onToggleSidebar={vi.fn()}
           onChangePassword={onChangePassword}
           onSignOut={onSignOut}
         />,

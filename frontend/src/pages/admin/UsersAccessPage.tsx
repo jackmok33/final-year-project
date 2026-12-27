@@ -1,4 +1,5 @@
 /** Admin users screen: account table plus create/edit account dialog. */
+import PlusOutlined from '@ant-design/icons/PlusOutlined'
 import { Alert, Button } from '@mui/material'
 import { useState } from 'react'
 import { useCommandMutation, useUsersQuery } from '../../app/api'
@@ -29,7 +30,12 @@ export function UsersAccessPage() {
       ]}
       subtitle={content.subtitle}
       actions={
-        <Button variant="contained" onClick={() => open(emptyAccount())} disabled={!users}>
+        <Button
+          variant="contained"
+          startIcon={<PlusOutlined aria-hidden="true" />}
+          onClick={() => open(emptyAccount())}
+          disabled={!users}
+        >
           {content.newAccount}
         </Button>
       }

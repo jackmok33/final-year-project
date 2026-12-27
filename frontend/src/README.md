@@ -100,7 +100,7 @@ existing permission guards; stored records and PDFs remain unchanged.
 `UploadBatchesPage` owns the selected URL tab, upload draft, archive staging,
 queries, pagination and whole-course CSV export. Its private controller is keyed
 by programme/intake. It composes the metrics, `ZipUploadPanel`, `BatchList`,
-`CriteriaPage` and `CourseAnalytics` under page-level Mantis tabs. The metrics,
+`CriteriaPage` and `CourseAnalytics` (decision donut, batch chart and score chart) under page-level Mantis tabs. The metrics,
 upload panel and batch list live inside Batches; criteria and analytics show only
 their respective content. The page retains the selected ZIP across tab switches.
 `BatchList` owns the visual loading/error/empty

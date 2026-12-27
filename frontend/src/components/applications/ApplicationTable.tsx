@@ -2,6 +2,7 @@
 import EyeOutlined from '@ant-design/icons/EyeOutlined'
 import DeleteOutlined from '@ant-design/icons/DeleteOutlined'
 import {
+  LinearProgress,
   Link as MuiLink,
   Stack,
   Table,
@@ -27,8 +28,16 @@ import {
 } from '../../domain/types'
 import type { applicantProfile } from '../../services/presentation/applicantPresentation'
 import { useContent } from '../../hooks/useContent'
+import Avatar from '../../mantis/components/Avatar'
+import HeaderSort from '../../mantis/components/HeaderSort'
 import IconButton from '../../mantis/components/IconButton'
+import { initials } from '../shared/initials'
 import { Status } from '../shared/common'
+
+// Mantis shows its own caret pair instead of the default sort arrow.
+function NoIcon() {
+  return null
+}
 
 export interface ApplicantRow {
   application: ApplicationListItem
@@ -74,8 +83,8 @@ export function ApplicationTable({
       <Table
         aria-label={content.applicants}
         sx={{
-          minWidth: 1000,
-          '& .MuiTableCell-head': { textTransform: 'none', fontSize: '0.875rem', fontWeight: 500 },
+          minWidth: 1060,
+          '& .MuiTableCell-head': { whiteSpace: 'nowrap' },
         }}
       >
         <TableHead>
@@ -88,9 +97,12 @@ export function ApplicationTable({
                 <TableSortLabel
                   active={sort.column === column}
                   direction={sort.column === column ? sort.direction : 'asc'}
+                  hideSortIcon
+                  slots={{ icon: NoIcon }}
                   onClick={() => onSort(column)}
                 >
                   {label}
+                  <HeaderSort direction={sort.column === column ? sort.direction : undefined} />
                 </TableSortLabel>
               </TableCell>
             ))}
@@ -109,19 +121,39 @@ export function ApplicationTable({
               <TableRow key={app.id} hover>
                 <TableCell>{index + 1}</TableCell>
                 <TableCell>
-                  <MuiLink
-                    component={Link}
-                    to={path}
-                    aria-label={content.openApplicant(profile.name)}
-                  >
-                    {profile.name}
-                  </MuiLink>
+                  <Stack direction="row" sx={{ gap: 1.5, alignItems: 'center' }}>
+                    <Avatar aria-hidden="true" size="sm">
+                      {initials(profile.name)}
+                    </Avatar>
+                    <MuiLink
+                      component={Link}
+                      variant="subtitle1"
+                      to={path}
+                      aria-label={content.openApplicant(profile.name)}
+                    >
+                      {profile.name}
+                    </MuiLink>
+                  </Stack>
                 </TableCell>
                 <TableCell>{profile.studentId}</TableCell>
-                <TableCell>{content.readinessLabels[state]}</TableCell>
+                <TableCell>
+                  <Status label={content.readinessLabels[state]} />
+                </TableCell>
                 <TableCell>{profile.university || content.notAvailable}</TableCell>
                 <TableCell sx={{ fontVariantNumeric: 'tabular-nums' }}>
-                  {ready ? (run.overall ?? content.notAvailable) : content.notAvailable}
+                  {ready && run.overall !== null ? (
+                    <Stack direction="row" sx={{ gap: 1.25, alignItems: 'center', minWidth: 110 }}>
+                      {run.overall}
+                      <LinearProgress
+                        aria-hidden="true"
+                        variant="determinate"
+                        value={run.overall}
+                        sx={{ flex: 1 }}
+                      />
+                    </Stack>
+                  ) : (
+                    content.notAvailable
+                  )}
                 </TableCell>
                 <TableCell>
                   {recommendation ? <Status label={recommendation} /> : content.notAvailable}

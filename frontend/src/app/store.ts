@@ -54,10 +54,18 @@ function savedIntakes(): Record<string, Record<string, string>> {
   }
   return {}
 }
+function savedNavigationCollapsed(): boolean {
+  try {
+    return sessionStorage.getItem('ucl-navigation-collapsed') === 'true'
+  } catch {
+    return false
+  }
+}
 const ui = createSlice({
   name: 'ui',
   initialState: {
     navigationOpen: false,
+    navigationCollapsed: savedNavigationCollapsed(),
     programmeByUser: savedWorkspaces(),
     intakeByUser: savedIntakes(),
   },
@@ -76,10 +84,13 @@ const ui = createSlice({
     setNavigationOpen(state, action: PayloadAction<boolean>) {
       state.navigationOpen = action.payload
     },
+    setNavigationCollapsed(state, action: PayloadAction<boolean>) {
+      state.navigationCollapsed = action.payload
+    },
   },
 })
 export const { signIn, signOut } = session.actions
-export const { setNavigationOpen, selectProgramme } = ui.actions
+export const { setNavigationOpen, setNavigationCollapsed, selectProgramme } = ui.actions
 const authLifecycle: Middleware = () => (next) => (action) => {
   if (signOut.match(action)) clearBackendSession()
   return next(action)
@@ -99,6 +110,10 @@ store.subscribe(() => {
       JSON.stringify(store.getState().ui.programmeByUser),
     )
     sessionStorage.setItem('ucl-backend-intakes', JSON.stringify(store.getState().ui.intakeByUser))
+    sessionStorage.setItem(
+      'ucl-navigation-collapsed',
+      String(store.getState().ui.navigationCollapsed),
+    )
   } catch {
     /* Session still works in memory if browser session storage is unavailable. */
   }

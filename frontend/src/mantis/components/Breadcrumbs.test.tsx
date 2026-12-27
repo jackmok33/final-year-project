@@ -32,7 +32,8 @@ describe('Mantis heading breadcrumbs', () => {
       else expect(item).not.toHaveAttribute('aria-current')
     }
     const heading = screen.getByRole('heading', { level: 1, name: '1 - Carson' })
-    expect(within(heading).getByRole('link', { name: '1 - Carson' })).toBeVisible()
+    expect(heading).toBeVisible()
+    expect(within(heading).queryByRole('link')).not.toBeInTheDocument()
     expect(screen.getAllByRole('heading')).toHaveLength(1)
     expect(within(navigation).getAllByText('/')).toHaveLength(3)
   })

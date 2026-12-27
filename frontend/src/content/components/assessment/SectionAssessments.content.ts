@@ -2,6 +2,8 @@
 import { domainLabelsContent } from '../../domain/types.content'
 
 export const sectionAssessmentsContent = {
+  title: 'Section scores',
+  description: 'Open a section to read why it received its score.',
   sectionNames: domainLabelsContent.sectionNames,
   notAssessed: 'This section was not assessed in this run.',
   sectionScore: (score: number | null) =>

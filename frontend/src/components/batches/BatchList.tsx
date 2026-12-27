@@ -1,13 +1,18 @@
 /** Numbered upload batches with date/time and outcome counts. */
+import FolderOutlined from '@ant-design/icons/FolderOutlined'
 import {
   Alert,
+  Chip,
   Link as MuiLink,
+  Stack,
   Table,
   TableBody,
   TableCell,
   TableContainer,
   TableHead,
   TableRow,
+  Typography,
+  type ChipProps,
 } from '@mui/material'
 import { Link } from 'react-router-dom'
 import { batchPath } from '../../app/paths'
@@ -15,6 +20,8 @@ import type { BatchSummary } from '../../domain/types'
 import { useContent } from '../../hooks/useContent'
 import TablePagination from '../../mantis/components/TablePagination'
 import { ErrorNotice, Loading } from '../shared/common'
+import MainCard from '../../mantis/components/MainCard'
+import Avatar from '../../mantis/components/Avatar'
 import { displayTime } from '../shared/files'
 
 export function BatchList({
@@ -38,7 +45,7 @@ export function BatchList({
 }) {
   const content = useContent('batchList')
   return (
-    <>
+    <MainCard title={content.batches} content={false}>
       <ErrorNotice error={error} />
       {isLoading ? (
         <Loading />
@@ -68,25 +75,31 @@ export function BatchList({
                   {batches.map((batch) => (
                     <TableRow key={batch.id} hover>
                       <TableCell>
-                        <MuiLink
-                          component={Link}
-                          to={batchPath({
-                            programmeId: batch.programmeId,
-                            intakeYear: batch.intakeYear,
-                            batchId: batch.id,
-                          })}
-                        >
-                          {content.batchName(batch.sequence)}
-                        </MuiLink>
+                        <Stack direction="row" sx={{ gap: 1.5, alignItems: 'center' }}>
+                          <Avatar aria-hidden="true" variant="rounded" size="sm">
+                            <FolderOutlined />
+                          </Avatar>
+                          <MuiLink
+                            component={Link}
+                            variant="subtitle1"
+                            to={batchPath({
+                              programmeId: batch.programmeId,
+                              intakeYear: batch.intakeYear,
+                              batchId: batch.id,
+                            })}
+                          >
+                            {content.batchName(batch.sequence)}
+                          </MuiLink>
+                        </Stack>
                       </TableCell>
                       <TableCell sx={{ whiteSpace: 'nowrap' }}>
                         {displayTime(batch.uploadedAt)}
                       </TableCell>
                       <TableCell align="center">{batch.applicantCount}</TableCell>
-                      <TableCell align="center">{batch.unconditionalCount ?? 0}</TableCell>
-                      <TableCell align="center">{batch.conditionalCount ?? 0}</TableCell>
-                      <TableCell align="center">{batch.rejectCount ?? 0}</TableCell>
-                      <TableCell align="center">{batch.pendingReviewCount}</TableCell>
+                      <OutcomeCount count={batch.unconditionalCount ?? 0} color="success" />
+                      <OutcomeCount count={batch.conditionalCount ?? 0} color="info" />
+                      <OutcomeCount count={batch.rejectCount ?? 0} color="error" />
+                      <OutcomeCount count={batch.pendingReviewCount} color="warning" />
                     </TableRow>
                   ))}
                 </TableBody>
@@ -108,6 +121,21 @@ export function BatchList({
           </>
         )
       )}
-    </>
+    </MainCard>
+  )
+}
+
+/** Coloured chip for outcomes that have applicants; zero stays plain so the eye skips it. */
+function OutcomeCount({ count, color }: { count: number; color: ChipProps['color'] }) {
+  return (
+    <TableCell align="center">
+      {count ? (
+        <Chip label={count} color={color} variant="combined" sx={{ minWidth: 32 }} />
+      ) : (
+        <Typography component="span" color="text.secondary">
+          {count}
+        </Typography>
+      )}
+    </TableCell>
   )
 }

@@ -125,7 +125,7 @@ describe('intake upload batches', () => {
     expect(screen.queryByRole('table', { name: 'Batches' })).not.toBeInTheDocument()
 
     await userEvent.click(screen.getByRole('tab', { name: 'Analytics' }))
-    expect(screen.getByRole('heading', { name: 'Decision overview' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Decision overview' })).toBeInTheDocument()
     expect(screen.getByLabelText('Current URL')).toHaveTextContent('tab=analytics')
     expect(screen.queryByRole('region', { name: 'Intake overview' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Choose application ZIP' })).not.toBeInTheDocument()
@@ -277,10 +277,12 @@ describe('intake upload batches', () => {
     summaryValue('Offers', '0')
     summaryValue('Pending reviews', '1')
     await userEvent.click(screen.getByRole('tab', { name: 'Analytics' }))
-    expect(screen.getByRole('heading', { name: 'Decision overview' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Decision overview' })).toBeInTheDocument()
     expect(
-      screen.getAllByRole('progressbar').map((item) => item.getAttribute('aria-label')),
-    ).toEqual(['Unconditional', 'Conditional', 'Reject', 'Pending'])
+      within(screen.getByRole('tabpanel', { name: 'Analytics' }))
+        .getAllByRole('listitem')
+        .map((item) => item.textContent),
+    ).toEqual(expect.arrayContaining(['Unconditional00%', 'Pending1100%']))
     expect(legacy).toEqual(original)
   })
   it('keeps the upload controls available while overview data loads or fails without showing false counts', () => {

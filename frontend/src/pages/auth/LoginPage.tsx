@@ -7,6 +7,7 @@ import { signIn } from '../../app/store'
 import { useAppDispatch } from '../../hooks/redux'
 import { DemoSignIn } from '../../components/auth/DemoSignIn'
 import { SignInIntro } from '../../components/auth/SignInIntro'
+import AuthBackground from '../../mantis/components/AuthBackground'
 import AuthCard from '../../mantis/components/AuthCard'
 import CustomizedDialog from '../../mantis/components/CustomizedDialog'
 import { PROGRAMMES_PATH } from '../../app/paths'
@@ -49,12 +50,16 @@ export function LoginPage() {
     <Box
       sx={{
         minHeight: '100vh',
+        position: 'relative',
+        zIndex: 0,
+        overflow: 'hidden',
         bgcolor: 'background.default',
         display: 'flex',
         flexDirection: 'column',
       }}
     >
-      <Box sx={{ p: { xs: 2, md: 4 } }}>
+      <AuthBackground />
+      <Box sx={{ px: 3, pt: 3 }}>
         <SignInIntro />
       </Box>
       <Box sx={{ flex: 1, display: 'grid', placeItems: 'center', px: 2, py: 5 }}>
@@ -80,7 +85,7 @@ export function LoginPage() {
       <Stack
         component="footer"
         direction={{ xs: 'column', sm: 'row' }}
-        sx={{ justifyContent: 'space-between', gap: 2, px: { xs: 3, md: 10 }, py: 2.5 }}
+        sx={{ justifyContent: 'space-between', gap: 2, p: 3 }}
       >
         <Typography variant="body2" color="text.secondary">
           {content.copyright}

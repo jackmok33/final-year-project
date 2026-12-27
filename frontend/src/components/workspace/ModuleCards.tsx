@@ -1,67 +1,141 @@
-/** Programme/intake cards on the Programmes landing page. */
-import ArrowRightOutlined from '@ant-design/icons/ArrowRightOutlined'
-import { Box, CardActionArea, Stack, Typography } from '@mui/material'
+/** Programme cards on the landing page: decision counts and one link per intake. */
+import BookOutlined from '@ant-design/icons/BookOutlined'
+import RightOutlined from '@ant-design/icons/RightOutlined'
+import {
+  Box,
+  Divider,
+  List,
+  ListItemButton,
+  ListItemText,
+  Skeleton,
+  Stack,
+  Typography,
+} from '@mui/material'
+import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { intakePath } from '../../app/paths'
+import type { ApplicationSummary } from '../../domain/applicationSummary'
+import { programmeIntakeLabel, programmeName } from '../../domain/programmeDisplay'
 import type { Programme } from '../../domain/types'
-import { intakeYears } from '../../domain/intakes'
-import { programmeIntakeLabel } from '../../domain/programmeDisplay'
 import { useContent } from '../../hooks/useContent'
+import Avatar from '../../mantis/components/Avatar'
 import MainCard from '../../mantis/components/MainCard'
 
-export function ModuleCards({
-  modules,
-  intakes = [],
-}: {
-  modules: Programme[]
-  intakes?: { programmeId: string; years: string[] }[]
-}) {
-  const content = useContent('moduleCards')
+/** Responsive grid that holds one ModuleCard per programme. */
+export function ModuleCards({ children }: { children: ReactNode }) {
   return (
     <Box
       sx={{
         display: 'grid',
         gridTemplateColumns: {
-          xs: '1fr',
+          xs: 'minmax(0,1fr)',
           sm: 'repeat(2,minmax(0,1fr))',
           lg: 'repeat(3,minmax(0,1fr))',
         },
-        gap: { xs: 3, lg: 6 },
-        maxWidth: 900,
-        py: 1,
+        gap: { xs: 2, md: 2.75 },
       }}
     >
-      {modules.flatMap((module) =>
-        (
-          intakes.find((item) => item.programmeId === module.id)?.years ?? intakeYears(module, [])
-        ).map((year) => {
-          const label = programmeIntakeLabel(module, year)
-          return (
-            <MainCard key={`${module.id}:${year}`} content={false}>
-              <CardActionArea
-                component={Link}
-                to={intakePath({ programmeId: module.id, intakeYear: year })}
-                aria-label={content.openProgramme(label)}
-                sx={{ p: 3, minHeight: 126 }}
+      {children}
+    </Box>
+  )
+}
+
+export function ModuleCard({
+  module,
+  years,
+  summary,
+  summaries = {},
+  loading = false,
+}: {
+  module: Programme
+  years: string[]
+  /** Counts for the whole programme; left out when they could not be read. */
+  summary?: ApplicationSummary
+  /** Counts per intake year. */
+  summaries?: Record<string, ApplicationSummary>
+  loading?: boolean
+}) {
+  const content = useContent('moduleCards')
+  const shortName = programmeName(module)
+  return (
+    <MainCard content={false} sx={{ minWidth: 0 }}>
+      <Stack direction="row" sx={{ gap: 1.5, alignItems: 'center', p: 2.5 }}>
+        <Avatar aria-hidden="true" variant="rounded" sx={{ fontSize: '1.25rem' }}>
+          <BookOutlined />
+        </Avatar>
+        <Box sx={{ minWidth: 0 }}>
+          <Typography variant="h5" component="h2" sx={{ overflowWrap: 'anywhere' }}>
+            {shortName}
+          </Typography>
+          {shortName !== module.name && (
+            <Typography variant="body2" color="text.secondary">
+              {module.name}
+            </Typography>
+          )}
+        </Box>
+      </Stack>
+      <Divider />
+      {(loading || summary) && (
+        <>
+          <Stack direction="row" component="dl" sx={{ m: 0, py: 2 }}>
+            {(
+              [
+                [content.applications, summary?.total],
+                [content.offers, summary?.offers],
+                [content.pending, summary?.pending],
+              ] as const
+            ).map(([label, value], index) => (
+              <Stack
+                key={label}
+                sx={{
+                  flex: 1,
+                  alignItems: 'center',
+                  flexDirection: 'column-reverse',
+                  borderLeft: index ? 1 : 0,
+                  borderColor: 'divider',
+                }}
               >
-                <Stack spacing={1.5}>
-                  <Typography variant="h2" component="h2" sx={{ overflowWrap: 'anywhere' }}>
+                <Typography component="dt" variant="body2" color="text.secondary">
+                  {label}
+                </Typography>
+                <Typography component="dd" variant="h4" sx={{ m: 0 }}>
+                  {value ?? <Skeleton width={24} />}
+                </Typography>
+              </Stack>
+            ))}
+          </Stack>
+          <Divider />
+        </>
+      )}
+      <List component="div" disablePadding>
+        {years.map((year, index) => {
+          const label = programmeIntakeLabel(module, year)
+          const counts = summaries[year]
+          return (
+            <ListItemButton
+              key={year}
+              component={Link}
+              to={intakePath({ programmeId: module.id, intakeYear: year })}
+              aria-label={content.openProgramme(label)}
+              divider={index < years.length - 1}
+              sx={{ px: 2.5, py: 1.25 }}
+            >
+              <ListItemText
+                primary={
+                  <Typography variant="subtitle1" component="h3" sx={{ overflowWrap: 'anywhere' }}>
                     {label}
                   </Typography>
-                  <Stack
-                    direction="row"
-                    spacing={1}
-                    sx={{ color: 'primary.main', alignItems: 'center' }}
-                  >
-                    <Typography variant="body2">{content.uploadApplications}</Typography>
-                    <ArrowRightOutlined aria-hidden="true" />
-                  </Stack>
-                </Stack>
-              </CardActionArea>
-            </MainCard>
+                }
+                secondary={counts ? content.intakeSummary(counts.total, counts.pending) : undefined}
+              />
+              <RightOutlined
+                aria-hidden="true"
+                style={{ fontSize: '0.75rem', color: 'var(--ucl-palette-primary-main)' }}
+              />
+            </ListItemButton>
           )
-        }),
-      )}
-    </Box>
+        })}
+      </List>
+    </MainCard>
   )
 }

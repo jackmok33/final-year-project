@@ -271,7 +271,7 @@ describe('applicant column sorting', () => {
     return within(screen.getByRole('table', { name: 'Applicants' }))
       .getAllByRole('row')
       .slice(1)
-      .map((row) => within(row).getAllByRole('cell')[1].textContent)
+      .map((row) => within(within(row).getAllByRole('cell')[1]).getByRole('link').textContent)
   }
   beforeEach(() => {
     vi.spyOn(presentation, 'applicantProfile').mockImplementation((app) => {

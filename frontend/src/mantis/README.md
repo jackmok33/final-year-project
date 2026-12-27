@@ -4,32 +4,38 @@ The interface uses source from the supervisor-supplied **Mantis React Next
 TypeScript 4.0.1** template at
 `/Users/jack_1/Downloads/mantis-react-next-ts-4.0.1`. Mantis is template source,
 not a replacement npm component package. The app remains React/Vite with its
-existing router, Redux state, domain rules and browser storage.
+existing router, Redux state, domain rules and FastAPI service.
 
 `source-manifest.json` records the original paths and SHA-256 hashes for the
-63 imported source/asset mappings. Most come from `seed/src`; the statistics card and form action bar come
-from `full-version/src`. The source retains its original licensing. `layoutPatterns` separately records the supplied form and
+73 imported source/asset mappings. Most come from `seed/src`; the dashboard, profile
+and form pieces come from `full-version`. The source retains its original licensing. `layoutPatterns` separately records the supplied form and
 table examples adapted directly in feature components; these are source patterns,
 not additional standalone Mantis packages.
 
 ## Where the source is used
 
-| Workspace UI                                                                                      | Supplied Mantis source                                                            |
-| ------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
-| Header and sidebar shell                                                                          | `layout/AppBarStyled`, `MiniDrawerStyled`, `DrawerHeaderStyled`                   |
-| Tutor course/admin navigation                                                                     | Expanded vertical presentation from `NavItem`, with controlled React Router links |
-| Sidebar scrolling                                                                                 | `components/SimpleBarScroll`, adapted from the template's SimpleBar wrapper       |
-| Shared panels, courses, intakes, outcome choices, upload panels and log cards                     | `components/MainCard`                                                             |
-| Sign-in                                                                                           | `components/AuthCard` and the supplied `AuthLogin` form pattern                   |
-| Dashboard statistics                                                                              | `components/AnalyticEcommerce`, with neutral title/count/hint props               |
-| Account avatar and navigation button                                                              | Extended `Avatar` and `IconButton`                                                |
-| Decision, correction, password and sign-in help popups                                            | Controlled `CustomizedDialog` adaptation from the supplied dialog example         |
-| Form action bars                                                                                  | `components/FormActions`, adapted from the supplied action-bar layout             |
-| Page heading trails                                                                               | Controlled custom-links branch of `components/@extended/Breadcrumbs`              |
-| Route and inline loading                                                                          | `Loader` and `CircularWithPath`                                                   |
-| Fields, buttons, tables, menus, statuses, alerts, dialogs, radios, switches and expandable panels | The 38 factories in `theme/overrides/`                                            |
-| Fonts, colours and shadows                                                                        | Mantis typography, default light palette and custom-shadow factories              |
-| Visible action/navigation icons                                                                   | The template's Ant Design icon family                                             |
+| Workspace UI                                                                                      | Supplied Mantis source                                                                       |
+| ------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| Header and sidebar shell                                                                          | `layout/AppBarStyled`, `MiniDrawerStyled`, `DrawerHeaderStyled`                              |
+| Tutor course/admin navigation                                                                     | Expanded vertical presentation from `NavItem`, with controlled React Router links            |
+| Sidebar scrolling                                                                                 | `components/SimpleBarScroll`, adapted from the template's SimpleBar wrapper                  |
+| Collapsible sidebar groups, user block and footer                                                 | `layout/NavCollapse`, `NavUser`, `Footer`                                                    |
+| Programme landing page                                                                            | `components/WelcomeBanner` and the `CustomerCard` layout                                     |
+| Applicant review page                                                                             | User-profile layout: `ProfileTabs` card, `CircularWithLabel` score gauge                     |
+| Analytics                                                                                         | `InvoicePieChart` composition with `Dot` legend, drawn by `@mui/x-charts`                    |
+| Applicant table headings                                                                          | `components/HeaderSort` carets                                                               |
+| Delete confirmation                                                                               | `AlertCustomerDelete` layout in `components/shared/common.tsx`                               |
+| Shared panels, courses, intakes, outcome choices, upload panels and log cards                     | `components/MainCard`                                                                        |
+| Sign-in                                                                                           | `components/AuthBackground`, `components/AuthCard` and the supplied `AuthLogin` form pattern |
+| Dashboard statistics                                                                              | `components/AnalyticEcommerce`, with neutral title/count/hint props                          |
+| Account avatar and navigation button                                                              | Extended `Avatar` and `IconButton`                                                           |
+| Decision, correction, password and sign-in help popups                                            | Controlled `CustomizedDialog` adaptation from the supplied dialog example                    |
+| Form action bars                                                                                  | `components/FormActions`, adapted from the supplied action-bar layout                        |
+| Page heading trails                                                                               | Controlled custom-links branch of `components/@extended/Breadcrumbs`                         |
+| Route and inline loading                                                                          | `Loader` and `CircularWithPath`                                                              |
+| Fields, buttons, tables, menus, statuses, alerts, dialogs, radios, switches and expandable panels | The 38 factories in `theme/overrides/`                                                       |
+| Fonts, colours and shadows                                                                        | Mantis typography, default light palette and custom-shadow factories                         |
+| Visible action/navigation icons                                                                   | The template's Ant Design icon family                                                        |
 
 Mantis itself uses MUI buttons, fields, layout primitives and tables. These
 continue to be imported from `@mui/material` and receive the actual Mantis theme
@@ -59,7 +65,8 @@ The PDF canvas, file validation and evidence navigation retain their functionali
   isolated rendering with MUI's default theme. Decorative icons are hidden from
   the accessibility tree. Circular loading announces one progress indicator.
 - Keep captions supplied by pages; remove sales/trend text from the statistics
-  card. File inputs, controls, the prototype account chooser and loading remain functional.
+  card. Its optional icon follows `RoundIconCard`. The score gauge is announced as a
+  meter, because it is a measurement rather than loading progress. File inputs, controls, the prototype account chooser and loading remain functional.
 - Use Mantis accordions for section details and accessible PDF text. Criteria-weight bars use Mantis-styled `LinearProgress`; numeric
   inputs provide their accessible values without duplicate labels.
 
@@ -108,29 +115,15 @@ original template behavior. The manifest records the original source hash.
 ## Page heading breadcrumbs
 
 `components/Breadcrumbs` adapts the custom-links branch of the supplied
-`full-version/src/components/@extended/Breadcrumbs.tsx`, retaining its MainCard,
-Grid, MUI Breadcrumbs and Typography composition. Pages supply the complete linked
-trail through `Page`; navigation-menu discovery, Next.js, translation hooks and
-demo state are removed. Route context and data remain with each page.
+`full-version/src/components/@extended/Breadcrumbs.tsx`: a small trail with a home
+icon, and the template's larger page title underneath. Pages supply the complete
+trail through `Page`; navigation-menu discovery, Next.js and translation hooks are
+removed.
 
-Use the supplied custom-links presentation without additional visual overrides:
-linked items use `h6`, secondary-text grey and no text decoration. MainCard keeps
-its three-unit bottom margin; Grid keeps the supplied one-unit spacing and
-start alignment. Slash separators and the eight-item collapse default are retained.
-There are no custom font sizes, current-item colour, hover effects, focus styling
-or wrapping rules in this component. The application-wide keyboard focus remains.
-
-Every segment, including the current page, has a destination. This uses the
-template's linked-item appearance for every item. The final item retains its
-semantic h1 and `aria-current="page"`, with the same h6 presentation; there is no
-duplicate visible title below the trail. Page retains subtitle/actions and its
-plain-heading fallback.
-
-The port replaces NextLink with React Router and translation IDs with supplied
-labels. MUI 9 uses `color="textSecondary"` rather than the original dotted colour
-prop, and moves Grid's column direction into `sx`; these preserve the original
-appearance. This is compatible source from the supplied Next.js template, not a
-byte-identical standalone package import. Do not add bespoke breadcrumb styling.
+Every segment, including the current page, is a React Router link, and the last one
+carries `aria-current="page"`. The title below the trail is the page's only `h1` and
+repeats the last segment's text. `Page` keeps the subtitle and actions, and a
+plain-heading fallback. MUI 9 system props go in `sx`.
 
 ## Revised Figma implementation (23 October 2026)
 
@@ -149,7 +142,7 @@ avoid nesting interactive controls. Tab, Tabs, Pagination and PaginationItem
 factories extend the existing Mantis theme for MUI 9.
 
 Feature tables remain the supplied MUI-table composition with product-specific
-columns. Analytics uses the Mantis list composition and progress styling. Selected
+columns. Selected
 decision choices combine MainCard with Mantis-styled radios. Form/layout primitives
 such as Box, Stack and Typography are MUI primitives used by Mantis itself.
 

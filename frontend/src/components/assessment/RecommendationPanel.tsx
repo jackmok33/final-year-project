@@ -1,5 +1,6 @@
 /** AI recommendation tab body: rationale paragraphs and evidence summary. */
-import { Stack, Typography } from '@mui/material'
+import BulbOutlined from '@ant-design/icons/BulbOutlined'
+import { Alert, Stack, Typography } from '@mui/material'
 import type { AssessmentRun, EnglishTestResult } from '../../domain/types'
 import type { EvidenceGroup } from '../../services/presentation/applicantPresentation'
 import { useContent } from '../../hooks/useContent'
@@ -17,15 +18,26 @@ export function RecommendationPanel({
 }) {
   const content = useContent('recommendationPanel')
   return (
-    <Stack spacing={3} sx={{ p: { xs: 2, md: 3 } }}>
+    <Stack spacing={2.75}>
       {run ? (
-        <MainCard title={content.why} darkTitle contentSX={{ p: { xs: 2.5, md: 3 } }}>
+        <MainCard
+          title={
+            <Stack direction="row" sx={{ gap: 1, alignItems: 'center' }}>
+              <BulbOutlined aria-hidden="true" />
+              {content.why}
+            </Stack>
+          }
+          darkTitle
+          contentSX={{ p: { xs: 2.5, md: 3 } }}
+        >
           <Typography sx={{ lineHeight: 1.8, whiteSpace: 'pre-line' }}>
             {run.justification.summary}
           </Typography>
         </MainCard>
       ) : (
-        <Typography>{content.uploadDescription}</Typography>
+        <Alert role="status" severity="info">
+          {content.uploadDescription}
+        </Alert>
       )}
       {(run || englishResult) && (
         <EvidenceSummary groups={run ? groups : []} englishResult={englishResult} />

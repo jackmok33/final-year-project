@@ -1,8 +1,12 @@
 /** Admin users table: name, email, role, status and Edit action. */
 import MainCard from '../../mantis/components/MainCard'
 import { useContent } from '../../hooks/useContent'
+import EditOutlined from '@ant-design/icons/EditOutlined'
 import {
+  Box,
   Button,
+  Chip,
+  Stack,
   Table,
   TableBody,
   TableCell,
@@ -12,7 +16,9 @@ import {
   Typography,
 } from '@mui/material'
 import type { User } from '../../domain/types'
+import Avatar from '../../mantis/components/Avatar'
 import { Status } from '../shared/common'
+import { initials } from '../shared/initials'
 
 export function AccountsTable({ users, onEdit }: { users: User[]; onEdit: (user: User) => void }) {
   const content = useContent('accountsTable')
@@ -38,15 +44,32 @@ export function AccountsTable({ users, onEdit }: { users: User[]; onEdit: (user:
             {users.map((u) => (
               <TableRow key={u.id} hover>
                 <TableCell>
-                  <Typography sx={{ fontWeight: 600 }}>{u.name}</Typography>
-                  <Typography variant="body2">{u.email}</Typography>
+                  <Stack direction="row" sx={{ gap: 1.5, alignItems: 'center' }}>
+                    <Avatar aria-hidden="true">{initials(u.name)}</Avatar>
+                    <Box sx={{ minWidth: 0 }}>
+                      <Typography variant="subtitle1">{u.name}</Typography>
+                      <Typography color="text.secondary">{u.email}</Typography>
+                    </Box>
+                  </Stack>
                 </TableCell>
-                <TableCell>{content.roleLabel(u.roles)}</TableCell>
+                <TableCell>
+                  <Chip
+                    label={content.roleLabel(u.roles)}
+                    variant="outlined"
+                    color={u.roles.includes('admin') ? 'primary' : 'secondary'}
+                  />
+                </TableCell>
                 <TableCell>
                   <Status label={u.active ? content.active : content.inactive} />
                 </TableCell>
                 <TableCell>
-                  <Button onClick={() => onEdit(u)} aria-label={content.editLabel(u.name)}>
+                  <Button
+                    size="small"
+                    variant="outlined"
+                    startIcon={<EditOutlined aria-hidden="true" />}
+                    onClick={() => onEdit(u)}
+                    aria-label={content.editLabel(u.name)}
+                  >
                     {content.edit}
                   </Button>
                 </TableCell>

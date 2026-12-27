@@ -1,9 +1,12 @@
 /** One labelled PDF slot (transcript, CV, references, ...) in the add-applicant form. */
 import { useContent } from '../../hooks/useContent'
+import CheckOutlined from '@ant-design/icons/CheckOutlined'
+import FilePdfOutlined from '@ant-design/icons/FilePdfOutlined'
 import UploadOutlined from '@ant-design/icons/UploadOutlined'
 import { Box, Button, Stack, Typography } from '@mui/material'
 import { type DocumentType } from '../../domain/types'
 import { FilePicker } from '../shared/FilePicker'
+import Avatar from '../../mantis/components/Avatar'
 import MainCard from '../../mantis/components/MainCard'
 export function DocumentUpload({
   type,
@@ -36,8 +39,15 @@ export function DocumentUpload({
       }}
     >
       <Stack direction="row" sx={{ alignItems: 'center', justifyContent: 'space-between', gap: 2 }}>
-        <Box>
-          <Typography sx={{ fontWeight: 600 }}>{content.documentNames[type]}</Typography>
+        <Avatar
+          aria-hidden="true"
+          variant="rounded"
+          color={documents.length ? 'success' : 'primary'}
+        >
+          {documents.length ? <CheckOutlined /> : <FilePdfOutlined />}
+        </Avatar>
+        <Box sx={{ flex: 1, minWidth: 0 }}>
+          <Typography variant="subtitle1">{content.documentNames[type]}</Typography>
           <Typography variant="body2" color="text.secondary">
             {content.pdfMaximum20Mb}
           </Typography>

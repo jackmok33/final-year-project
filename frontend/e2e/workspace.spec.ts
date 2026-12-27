@@ -32,11 +32,14 @@ async function expectBreadcrumbs(page: Page, labels: string[]) {
   const navigation = page.getByRole('navigation', { name: 'Breadcrumb', exact: true })
   await expect(navigation.getByRole('link')).toHaveText(labels)
   for (let index = 0; index < labels.length; index++)
-    await expect(navigation.getByRole('link').nth(index)).toHaveCSS('color', 'rgb(89, 89, 89)')
+    await expect(navigation.getByRole('link').nth(index)).toHaveCSS(
+      'color',
+      index === labels.length - 1 ? 'rgb(38, 38, 38)' : 'rgb(89, 89, 89)',
+    )
   await expect(page.locator('main h1')).toHaveCount(1)
   await expect(page.locator('main h1')).toHaveText(labels.at(-1)!)
   await expect(navigation.getByRole('link').last()).toHaveAttribute('aria-current', 'page')
-  await expect(page.locator('main h1 a')).toHaveAttribute('aria-current', 'page')
+  await expect(page.locator('main h1 a')).toHaveCount(0)
   await expect(page.locator('main').getByRole('link', { name: 'Back', exact: true })).toHaveCount(0)
   await expect(page.locator('main').getByRole('button', { name: 'Back', exact: true })).toHaveCount(
     0,
@@ -191,7 +194,7 @@ test('clickable breadcrumbs follow every ancestor and keep the current applicant
   )
   await expect(breadcrumbs.getByRole('link').last()).toHaveAttribute('href', applicationPath)
   await expect(breadcrumbs.getByRole('link').first()).toHaveCSS('font-size', '14px')
-  await expect(breadcrumbs.getByRole('link').last()).toHaveCSS('font-weight', '400')
+  await expect(breadcrumbs.getByRole('link').last()).toHaveCSS('font-weight', '600')
   await breadcrumbs.getByRole('link').first().hover()
   await expect(breadcrumbs.getByRole('link').first()).toHaveCSS('color', 'rgb(89, 89, 89)')
   await expect(breadcrumbs.getByRole('link').first()).toHaveCSS('text-decoration-line', 'none')
@@ -364,6 +367,10 @@ test('programme cards and sidebar intake links keep records separated through re
   await expect(page.getByRole('link', { name: /^Batch / })).toHaveCount(0)
   await page.reload()
   await expect(page.locator('main h1')).toHaveText('CSML 25/26')
+  await page
+    .getByRole('navigation', { name: 'Workspace navigation' })
+    .getByRole('button', { name: /^ML/ })
+    .click()
   await page.getByRole('link', { name: 'Open course ML 26/27', exact: true }).click()
   await expect(page.locator('main h1')).toHaveText('ML 26/27')
 })

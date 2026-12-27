@@ -10,7 +10,7 @@ export const loginPageContent = {
   invalidAccount: 'No active account matches this email.',
   close: 'Close',
   closeHelp: 'Close help',
-  copyright: 'Copyright 2026 · UCL Computer Science project',
+  copyright: brandingContent.copyright,
   terms: 'Terms and Conditions',
   about: 'About Us',
   aboutDescription: `${brandingContent.workspaceName} is a final-year project for admissions decision support.`,

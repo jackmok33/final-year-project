@@ -1,17 +1,20 @@
-/** Top header bar with the account avatar menu (password, role switch, logout). */
+/** Top header bar: sidebar toggle, product name and the account profile menu. */
 import LogoutOutlined from '@ant-design/icons/LogoutOutlined'
 import LockOutlined from '@ant-design/icons/LockOutlined'
+import SwapOutlined from '@ant-design/icons/SwapOutlined'
+import MenuFoldOutlined from '@ant-design/icons/MenuFoldOutlined'
 import MenuUnfoldOutlined from '@ant-design/icons/MenuUnfoldOutlined'
-import { Box, Divider, Menu, MenuItem, Toolbar, Typography } from '@mui/material'
+import { Divider, ListItemIcon, Menu, MenuItem, Stack, Toolbar, Typography } from '@mui/material'
 import { useId } from 'react'
 import { Link } from 'react-router-dom'
 import { PROGRAMMES_PATH } from '../../app/paths'
-import { headerHeight, sidebarWidth } from '../../app/theme'
+import { headerHeight, miniSidebarWidth, sidebarWidth } from '../../app/theme'
 import type { User } from '../../domain/types'
 import { useContent } from '../../hooks/useContent'
 import Avatar from '../../mantis/components/Avatar'
 import IconButton from '../../mantis/components/IconButton'
 import AppBarStyled from '../../mantis/layout/AppBarStyled'
+import { initials } from '../shared/initials'
 
 export function WorkspaceHeader({
   user,
@@ -20,6 +23,8 @@ export function WorkspaceHeader({
   onOpenAccount,
   onCloseAccount,
   onOpenNavigation,
+  sidebarOpen = true,
+  onToggleSidebar,
   onChangePassword,
   onSignOut,
 }: {
@@ -29,14 +34,17 @@ export function WorkspaceHeader({
   onOpenAccount: (anchor: HTMLElement) => void
   onCloseAccount: () => void
   onOpenNavigation: () => void
+  sidebarOpen?: boolean
+  onToggleSidebar: () => void
   onChangePassword: () => void
   onSignOut: () => void
 }) {
   const content = useContent('workspaceHeader')
   const menuId = useId()
+  const width = sidebarOpen ? sidebarWidth : miniSidebarWidth
   return (
     <AppBarStyled
-      open
+      open={sidebarOpen}
       position="fixed"
       color="inherit"
       elevation={0}
@@ -44,8 +52,8 @@ export function WorkspaceHeader({
         bgcolor: 'background.paper',
         color: 'text.primary',
         height: headerHeight,
-        width: { xs: '100%', md: `calc(100% - ${sidebarWidth}px)` },
-        ml: { xs: 0, md: `${sidebarWidth}px` },
+        width: { xs: '100%', md: `calc(100% - ${width}px)` },
+        ml: { xs: 0, md: `${width}px` },
         borderBottom: 1,
         borderColor: 'divider',
       }}
@@ -60,7 +68,28 @@ export function WorkspaceHeader({
         >
           <MenuUnfoldOutlined aria-hidden="true" />
         </IconButton>
-        <Box sx={{ flex: 1 }} />
+        <IconButton
+          edge="start"
+          color="secondary"
+          variant="light"
+          sx={{
+            display: { xs: 'none', md: 'inline-flex' },
+            color: 'text.primary',
+            bgcolor: sidebarOpen ? 'transparent' : 'grey.100',
+            ml: -1,
+          }}
+          aria-label={sidebarOpen ? content.collapseNavigation : content.expandNavigation}
+          onClick={onToggleSidebar}
+        >
+          {sidebarOpen ? (
+            <MenuFoldOutlined aria-hidden="true" />
+          ) : (
+            <MenuUnfoldOutlined aria-hidden="true" />
+          )}
+        </IconButton>
+        <Typography variant="h5" component="p" noWrap sx={{ flex: 1, minWidth: 0 }}>
+          {content.workspaceName}
+        </Typography>
         <IconButton
           aria-label={content.accountMenu}
           aria-haspopup="menu"
@@ -70,7 +99,7 @@ export function WorkspaceHeader({
           size="small"
         >
           <Avatar size="sm" aria-hidden="true">
-            {user?.name[0]}
+            {initials(user?.name ?? '')}
           </Avatar>
         </IconButton>
         <Menu
@@ -78,16 +107,31 @@ export function WorkspaceHeader({
           anchorEl={accountAnchor}
           open={Boolean(accountAnchor)}
           onClose={onCloseAccount}
+          anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
+          transformOrigin={{ vertical: 'top', horizontal: 'right' }}
+          slotProps={{
+            paper: {
+              sx: (theme) => ({ width: 290, mt: 1, boxShadow: theme.customShadows.z1 }),
+            },
+            list: { sx: { p: 0, '& .MuiMenuItem-root': { py: 1.25, px: 2.5 } } },
+          }}
         >
-          <Box sx={{ px: 2, py: 1 }}>
-            <Typography variant="subtitle1">{user?.name}</Typography>
-            <Typography variant="body2" color="text.secondary">
-              {admin ? content.websiteAdministrator : content.admissionsTutor}
-            </Typography>
-          </Box>
-          <Divider />
+          <Stack direction="row" sx={{ gap: 1.25, alignItems: 'center', px: 2.5, py: 2.5 }}>
+            <Avatar aria-hidden="true">{initials(user?.name ?? '')}</Avatar>
+            <Stack sx={{ minWidth: 0 }}>
+              <Typography variant="h6" component="p" noWrap>
+                {user?.name}
+              </Typography>
+              <Typography variant="body2" color="text.secondary">
+                {admin ? content.websiteAdministrator : content.admissionsTutor}
+              </Typography>
+            </Stack>
+          </Stack>
+          <Divider sx={{ my: '0 !important' }} />
           <MenuItem onClick={onChangePassword}>
-            <LockOutlined aria-hidden="true" style={{ marginRight: 8 }} />
+            <ListItemIcon>
+              <LockOutlined aria-hidden="true" />
+            </ListItemIcon>
             {content.changePassword}
           </MenuItem>
           {user?.roles.length === 2 && (
@@ -96,11 +140,16 @@ export function WorkspaceHeader({
               to={admin ? PROGRAMMES_PATH : '/admin/users'}
               onClick={onCloseAccount}
             >
+              <ListItemIcon>
+                <SwapOutlined aria-hidden="true" />
+              </ListItemIcon>
               {content.switchToWorkspace(admin ? content.tutorWorkspace : content.adminWorkspace)}
             </MenuItem>
           )}
           <MenuItem onClick={onSignOut}>
-            <LogoutOutlined aria-hidden="true" style={{ marginRight: 8 }} />
+            <ListItemIcon>
+              <LogoutOutlined aria-hidden="true" />
+            </ListItemIcon>
             {content.signOut}
           </MenuItem>
         </Menu>
