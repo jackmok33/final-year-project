@@ -68,8 +68,9 @@ New accounts require a separately issued token before they can sign in.
 ## Programme and intake workflow
 
 The main flow is **Programme → intake workspace → batch → applicant review**.
-The Programme page has a Mantis welcome banner and one card per programme, with
-its applicant, offer and pending counts and a direct link to each intake. The
+The Programme page has a Mantis welcome banner and one card per programme. Each
+intake year is its own linked row with separate application, offer and pending counts;
+years are never added together. The
 collapsible sidebar has Dashboard and one expandable group per programme holding its
 intake years; the group for the current page starts open. The header avatar opens account details, Change password and Logout.
 Change password opens a Mantis form with current/new password and confirmation.

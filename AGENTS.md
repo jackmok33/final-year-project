@@ -244,8 +244,9 @@ and migrations; never reset saved data to simplify UI.
   per-tab sessionStorage and cleared on logout. Help does not enumerate accounts.
   Password reset/SSO are unimplemented. Test emails remain tutor@demo.ucl.local,
   tutor.b@demo.ucl.local and admin@demo.ucl.local; issue tokens separately for new users.
-- Programme (`/programmes`) shows a welcome banner and one card per programme with real
-  counts and a link per intake such as CSML 26/27. Stored full course names/IDs remain.
+- Programme (`/programmes`) shows a welcome banner and one card per programme, with a
+  linked row per intake year showing that year's own application, offer and pending counts.
+  Never add counts across years. Stored full course names/IDs remain.
   The collapsible sidebar has Dashboard and one group per programme holding its intake
   years; the current group starts open. Account, role, Change password and Logout are in the header avatar menu.
   All programmes is removed. The password form validates its fields but cannot

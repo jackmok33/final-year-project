@@ -100,7 +100,8 @@ describe('module and intake selection', () => {
       'href',
       '/programmes/programme-1/intakes/2026-27',
     )
-    expect(screen.getByRole('heading', { name: 'Legacy course title 26/27' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Legacy course title' })).toBeInTheDocument()
+    expect(screen.getAllByRole('heading', { name: '26/27' })).toHaveLength(1)
     expect(screen.queryByText(programme.code)).not.toBeInTheDocument()
     expect(screen.queryByText(programme.department)).not.toBeInTheDocument()
     expect(screen.queryByText(otherProgramme.name)).not.toBeInTheDocument()
@@ -119,7 +120,7 @@ describe('module and intake selection', () => {
     )
     renderPage(<ModulesPage />, '/programmes', '*')
     for (const year of ['26/27', '25/26', '24/25', '20/21']) {
-      expect(screen.getByRole('heading', { name: `CSML ${year}` })).toBeInTheDocument()
+      expect(screen.getByRole('link', { name: `Open CSML ${year}` })).toBeInTheDocument()
     }
     await userEvent.click(screen.getByRole('link', { name: 'Open CSML 25/26' }))
     expect(screen.getByLabelText('Current URL')).toHaveTextContent(

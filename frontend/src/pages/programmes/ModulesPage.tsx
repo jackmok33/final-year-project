@@ -104,7 +104,6 @@ function ProgrammeCard({ programme, years }: { programme: Programme; years?: str
       module={programme}
       years={visibleYears}
       loading={isLoading}
-      summary={applications && summarizeApplications(applications)}
       summaries={
         applications &&
         Object.fromEntries(

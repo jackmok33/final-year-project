@@ -21,35 +21,23 @@ describe('ModuleCards', () => {
     expect(screen.getAllByRole('link')).toHaveLength(1)
     expect(screen.queryByRole('button')).not.toBeInTheDocument()
   })
-  it('shows programme and intake counts only when they are known', () => {
-    const summary = {
-      total: 8,
-      offers: 1,
-      unconditional: 1,
-      conditional: 0,
-      reject: 1,
-      pending: 6,
+  it('keeps each intake separate with its own counts and no combined total', () => {
+    const summary = { total: 8, offers: 1, unconditional: 1, conditional: 0, reject: 1, pending: 6 }
+    const summaries = {
+      '2026 / 27': summary,
+      '2025 / 26': { ...summary, total: 3, offers: 2, pending: 0 },
     }
-    const view = renderPage(
-      <ModuleCard
-        module={programme}
-        years={['2026 / 27', '2025 / 26']}
-        summary={summary}
-        summaries={{ '2026 / 27': summary, '2025 / 26': { ...summary, total: 0 } }}
-      />,
-    )
-    expect(screen.getAllByRole('definition').map((item) => item.textContent)).toEqual([
-      '8',
-      '1',
-      '6',
-    ])
-    expect(screen.getByText('8 applicants · 6 pending')).toBeInTheDocument()
-    expect(screen.getByText('No applicants yet')).toBeInTheDocument()
-    view.rerender(<ModuleCard module={programme} years={['2026 / 27']} loading />)
-    expect(screen.getByText('Applications')).toBeInTheDocument()
+    const years = ['2026 / 27', '2025 / 26']
+    const view = renderPage(<ModuleCard module={programme} years={years} summaries={summaries} />)
+    const row = (year: string) => screen.getByRole('link', { name: `Open CSML ${year}` })
+    expect(row('26/27')).toHaveAccessibleDescription('Applications 8, offers 1, pending 6')
+    expect(row('25/26')).toHaveAccessibleDescription('Applications 3, offers 2, pending 0')
+    expect(screen.queryByText('11')).not.toBeInTheDocument()
+    view.rerender(<ModuleCard module={programme} years={years} loading />)
     expect(screen.queryByText('8')).not.toBeInTheDocument()
-    view.rerender(<ModuleCard module={programme} years={['2026 / 27']} />)
-    expect(screen.queryByText('Applications')).not.toBeInTheDocument()
+    expect(screen.queryByText('—')).not.toBeInTheDocument()
+    view.rerender(<ModuleCard module={programme} years={years} />)
+    expect(screen.getAllByText('—')).toHaveLength(6)
   })
   it('keeps descriptive saved intakes and internal programme identifiers encoded in links', () => {
     renderPage(
