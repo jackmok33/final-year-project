@@ -2,6 +2,6 @@
 export const brandingContent = {
   institution: 'UCL',
   workspaceName: 'Admission Review System',
-  copyright: 'Copyright 2026 · UCL Computer Science project',
+  copyright: 'Copyright 2026 · Admission Review System',
   documentTitle: 'Admission Review System',
 } as const

@@ -17,7 +17,7 @@ async function login(page: Page, email = 'tutor@demo.ucl.local') {
   await page.goto('/login')
   await page.getByRole('textbox', { name: 'Email', exact: true }).fill(email)
   await page
-    .getByLabel('Access token', { exact: true })
+    .getByLabel('Password', { exact: true })
     .fill(accountToken(email === 'admin@demo.ucl.local' ? 'admin-a' : 'tutor-a'))
   await page.getByRole('button', { name: 'Sign In', exact: true }).click()
   await expect(page.locator('main h1')).toBeVisible()

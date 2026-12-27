@@ -51,8 +51,9 @@ same-origin reverse proxy for `/api/v1`. There is no browser-data fallback.
 
 ## Sign in
 
-Use an active database account's email and its **access token**, issued through the
-private server token file. A prototype password such as `demo` no longer works.
+Use an active database account's email and its **password**. The password is the
+account's access token, issued through the private server token file; users cannot
+choose their own yet.
 Tokens are account credentials, separate from model API keys; keep them out of Git.
 The token is kept in this tab's sessionStorage and removed on logout. This is the
 approved development authentication mechanism; password login and UCL SSO remain

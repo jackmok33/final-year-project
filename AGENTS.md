@@ -238,8 +238,9 @@ model/delete/backup/restore/reset commands and simulated health/audit queries ar
 removed. Keep recordAudit and stored audit/model fields used by current workflows
 and migrations; never reset saved data to simplify UI.
 
-- Login uses the active database email and its issued access token. A prototype
-  password no longer signs in. Tokens are private account credentials, kept in
+- Login uses the active database email and its issued access token, which the screen
+  calls Password. Interface copy should read as a production system: no demo, prototype,
+  project or token wording. Do not present saved sample results as real AI output. Tokens are private account credentials, kept in
   per-tab sessionStorage and cleared on logout. Help does not enumerate accounts.
   Password reset/SSO are unimplemented. Test emails remain tutor@demo.ucl.local,
   tutor.b@demo.ucl.local and admin@demo.ucl.local; issue tokens separately for new users.

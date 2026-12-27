@@ -14,6 +14,5 @@ export const layoutContent = {
   closePassword: 'Close change password',
   passwordMismatch: 'New passwords must match.',
   passwordUnchanged: 'Choose a different new password.',
-  passwordUnavailable:
-    'Password changes will be available when account authentication is connected.',
+  passwordUnavailable: 'Your password was not changed. Contact your administrator for a new one.',
 } as const

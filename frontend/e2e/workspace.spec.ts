@@ -58,7 +58,7 @@ async function login(page: Page, role = 'tutor-a') {
           ? 'tutor.b@demo.ucl.local'
           : 'tutor@demo.ucl.local',
     )
-  await page.getByLabel('Access token', { exact: true }).fill(accountToken(role))
+  await page.getByLabel('Password', { exact: true }).fill(accountToken(role))
   await page.getByRole('button', { name: 'Sign In', exact: true }).click()
   await expect(page.locator('main h1')).toHaveText(role === 'admin-a' ? 'Users' : 'Programme')
 }
@@ -394,7 +394,7 @@ test('account menu opens the password form and logs out without changing account
   await expect(dialog.getByRole('alert')).toBeVisible()
   await dialog.getByLabel(/^Confirm new password/).fill('temporary-password')
   await dialog.getByRole('button', { name: 'Change password', exact: true }).click()
-  await expect(dialog.getByRole('alert')).toContainText(/authentication|password service/i)
+  await expect(dialog.getByRole('alert')).toContainText(/password was not changed/i)
   expect(await dataset(page)).toEqual(original)
   await audit(page)
   await page.screenshot({ path: info.outputPath('change-password-popup.png'), fullPage: true })
@@ -654,7 +654,7 @@ test('an individual applicant joins the selected batch without fabricated assess
   expect(app.runs).toEqual([])
   await page.getByRole('button', { name: 'Request evaluation', exact: true }).click()
   await expect(page.getByRole('alert')).toContainText(
-    'Real document assessment is not connected yet.',
+    'AI assessment is not available for this application.',
   )
   await expect(page.getByRole('region', { name: 'Application review' })).toHaveCount(0)
   await expect(page.getByRole('button', { name: 'Decision', exact: true })).toHaveCount(0)

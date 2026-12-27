@@ -277,9 +277,7 @@ describe('module sidebar', () => {
     await userEvent.type(screen.getByLabelText(/Confirm new password/), 'new-password')
     await userEvent.click(screen.getByRole('button', { name: 'Change password' }))
     expect(
-      screen.getByText(
-        'Password changes will be available when account authentication is connected.',
-      ),
+      screen.getByText('Your password was not changed. Contact your administrator for a new one.'),
     ).toBeInTheDocument()
     expect(apiMocks.useCommandMutation).not.toHaveBeenCalled()
     expect(dispatch).not.toHaveBeenCalledWith(expect.objectContaining({ type: 'session/signOut' }))

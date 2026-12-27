@@ -26,7 +26,7 @@ export function EnglishTestFacts({ result }: { result: EnglishTestResult }) {
       )}
       <Box role="status">
         <Typography variant="caption" color="text.secondary" component="div">
-          {content.demoEligibility}
+          {content.eligibility}
         </Typography>
         <Typography sx={{ fontWeight: 600 }}>{content.outcomes[result.outcome]}</Typography>
         {result.reason && <Typography>{content.reasons[result.reason]}</Typography>}

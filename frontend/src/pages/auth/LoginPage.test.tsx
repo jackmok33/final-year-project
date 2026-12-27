@@ -22,7 +22,7 @@ beforeEach(() => {
 })
 async function submit() {
   await userEvent.type(screen.getByRole('textbox', { name: 'Email' }), tutor.email)
-  await userEvent.type(screen.getByLabelText('Access token', { exact: true }), 'a'.repeat(40))
+  await userEvent.type(screen.getByLabelText('Password', { exact: true }), 'a'.repeat(40))
   await userEvent.click(screen.getByRole('button', { name: 'Sign In' }))
 }
 describe('server account sign-in', () => {
@@ -68,7 +68,7 @@ describe('server account sign-in', () => {
   })
   it.each([
     ['Need access?', 'Account access'],
-    ['Access token help', 'Access your account'],
+    ['Forgot password?', 'Access your account'],
     ['About Us', 'About Us'],
     ['Terms and Conditions', 'Terms and Conditions'],
   ])('opens %s help and restores focus', async (triggerName, title) => {

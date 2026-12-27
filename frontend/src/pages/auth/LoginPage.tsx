@@ -1,4 +1,4 @@
-/** Sign-in screen: email + access token login and redirect by role. */
+/** Sign-in screen: email and password login and redirect by role. */
 import { Box, Button, Link, Stack, Typography } from '@mui/material'
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
