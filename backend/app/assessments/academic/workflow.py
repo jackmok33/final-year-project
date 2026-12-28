@@ -13,7 +13,7 @@ from langchain_core.prompts import ChatPromptTemplate
 from langgraph.graph import END, START, StateGraph
 from langsmith import tracing_context
 
-from app.assessments.academic.reading_filter import remove_unusable_facts
+from app.assessments.academic.reading_filter import clean_reading, same_class_name
 from app.assessments.academic.schemas import (
     AcademicFact,
     AcademicJudgement,
@@ -101,6 +101,8 @@ def eligibility_notes(record: AcademicRecord) -> list[str]:
             value = fact.value
             if fact.result_type in {"percentage", "gpa", "weighted_average", "arithmetic_average"}:
                 value = str(Decimal(value).normalize())
+            elif fact.result_type == "classification":
+                value = same_class_name(value)
             results.setdefault((fact.result_type, fact.scope), set()).add(value)
     if any(len(values) > 1 for values in results.values()):
         notes.append("Different overall results with the same type and scope need source review.")
@@ -167,7 +169,7 @@ class AcademicImageWorkflow:
         system, user = self.extract_prompt.format_messages(kind=page["kind"], region=region)
 
         def parse(data: dict) -> tuple[PageReading, int]:
-            usable, excluded = remove_unusable_facts(data, course)
+            usable, excluded = clean_reading(data, course)
             return PageReading.model_validate(usable), excluded
 
         with call_source(

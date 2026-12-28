@@ -42,7 +42,8 @@ Return one JSON object matching the schema: page_type, facts, unreadable_fields.
   award average. A grading legend or a definition of an average is not an attained
   result: use grading_scale, with at most two per page. An attained class such as
   2:1 is an overall_result with result_type classification, not a grading_scale.
-  A grade point for one module is not an overall result. English-language test
+  A grade point for one module is not an overall result. A count of credits or
+  courses, including courses not passed, is a credit_summary. English-language test
   scores are not academic results; omit them.
 - scale is the scale visible on this page, or null if not visible. Preserve original
   definitions (including averages of passed courses only); do not assume a GPA max.

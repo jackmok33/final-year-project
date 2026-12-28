@@ -121,8 +121,10 @@ study or application, not titles. Every reply has typed result kind, value, scal
 Python supplies document ID, page, region and evidence IDs. GPA, WAM/AAM, stage
 averages and classifications stay distinct in the saved `section.academic` record.
 Before validation, `reading_filter.py` removes four kinds of reading seen in the first
-live run: the course being applied for, bare dates given as completion status,
+live runs: the course being applied for, bare dates given as completion status,
 definitions given as results, and English-language test scores. The record counts them.
+It also treats a page as academic when it supplies the applicant's qualification.
+Printed forms of one UK degree class, such as 2:1 and Upper Second, compare as equal.
 There is no text-substring or percentage-regex gate. These are visual model
 readings, not independently verified transcriptions: page citations enable tutor
 checking, and schema validation cannot prove that a printed number was read correctly.

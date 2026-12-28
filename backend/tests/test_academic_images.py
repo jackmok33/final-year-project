@@ -12,7 +12,7 @@ from pypdf import PdfReader, PdfWriter
 from pypdf.generic import DecodedStreamObject, DictionaryObject, NameObject
 
 from app.assessments.academic.pdf_images import prepare_images
-from app.assessments.academic.reading_filter import exclusion_reason
+from app.assessments.academic.reading_filter import clean_reading, exclusion_reason, same_class_name
 from app.assessments.academic.schemas import AcademicFact, AcademicRecord, ImageFact
 from app.assessments.academic.workflow import (
     AcademicImageWorkflow,
@@ -514,6 +514,26 @@ async def test_a_malformed_full_page_reply_falls_back_to_crops():
             None,
         ),
         (dict(kind="completion", value="in_progress", quote="No"), "Robotics MSc", None),
+        (
+            dict(kind="completion", value="in_progress", quote="Initial enrollment in 2017"),
+            "Robotics MSc",
+            "no_completion_status",
+        ),
+        (
+            dict(kind="completion", value="in_progress", quote="Enrolled in the 4th year"),
+            "Robotics MSc",
+            None,
+        ),
+        (
+            dict(
+                kind="overall_result",
+                result_type="not_applicable",
+                value="not_applicable",
+                quote="Page 4 of 4",
+            ),
+            "Robotics MSc",
+            "definition",
+        ),
         (dict(kind="completion", value="awarded", quote="\u6bd5\u4e1a"), "Robotics MSc", None),
         (
             dict(
@@ -578,3 +598,54 @@ async def test_described_study_reaches_the_judge_separately_from_results():
     findings = json.loads(calls[-1]["messages"][-1]["content"].split("\n", 1)[1])
     assert result.score == 66.67
     assert [f["quote"] for f in findings["facts"] if f["kind"] == "applied_study"] == [work]
+
+
+def test_an_application_form_page_keeps_its_qualification_and_loses_the_language_test():
+    language = [
+        fact("subject", "IELTS", "not_applicable", "unspecified", None, "Type of test: IELTS"),
+        fact("overall_result", "6.5", "other", "unspecified", None, "Overall Score: 6.5"),
+        fact("module_result", "6.0", "other", "module", None, "Writing: 6.0"),
+    ]
+    degree = fact("qualification", "BSc", "other", "award", None, "BSc Robotics")
+    failed = fact(value="3", result_type="not_applicable", scope="year", quote="Not passed: 3")
+    reply_data = reading([degree, fact(), failed, *language], "other")
+    cleaned, excluded = clean_reading(reply_data, "Robotics MSc")
+    assert excluded == 3 and cleaned["page_type"] == "academic"
+    assert [item["kind"] for item in cleaned["facts"]] == [
+        "qualification",
+        "overall_result",
+        "credit_summary",
+    ]
+    # Without a language test, the same label can be an academic result.
+    overall = fact(quote="Overall Score: 62.5")
+    assert clean_reading(reading([overall]), "Robotics MSc") == (reading([overall]), 0)
+
+
+@pytest.mark.parametrize(
+    "value,name",
+    [
+        ("2:1", "2:1"),
+        ("Second Class Honours (Upper)", "2:1"),
+        ("Upper Second Class", "2:1"),
+        ("II(i)", "2:1"),
+        ("Second Class Honours (Lower Division)", "2:2"),
+        ("II(ii)", "2:2"),
+        ("2.2", "2:2"),
+        ("First Class Honours", "first"),
+        ("Third", "third"),
+        ("Second Class Honours", "second class honours"),
+        ("Distinction", "distinction"),
+    ],
+)
+def test_printed_forms_of_one_degree_class_share_a_name(value, name):
+    assert same_class_name(value) == name
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize("form,requirement", [("2:1", "met"), ("2:2", "needs_review")])
+async def test_only_different_degree_classes_conflict(form, requirement):
+    printed = fact(value="Second Class Honours (Upper)", result_type="classification")
+    result = await run(
+        reading([awarded(), printed, fact(value=form, result_type="classification")])
+    )
+    assert result.academic_requirement == requirement

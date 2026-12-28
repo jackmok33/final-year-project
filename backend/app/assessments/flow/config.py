@@ -81,7 +81,7 @@ def workflow_fingerprint(
     if judgement_thinking:
         digest.update(b"qwen-judgement-thinking-v1:1024:2048:temp0.6:seed0")
     if academic_images:
-        digest.update(b"academic-page-images-v1:1536px:1536tokens:crop-fallback:fact-filter-v1")
+        digest.update(b"academic-page-images-v1:1536px:1536tokens:crop-fallback:fact-filter-v2")
     if single_agent:
         digest.update(b"single-agent-baseline-v1:one-judgement:2048tokens")
     return digest.hexdigest()
