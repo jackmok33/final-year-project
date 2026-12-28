@@ -567,3 +567,14 @@ async def test_a_grading_definition_does_not_cost_the_page_or_a_repair():
     calls = []
     result = await run(reading([fact(), definition, awarded()]), calls=calls)
     assert result.score == 66.67 and len(calls) == 2
+
+
+@pytest.mark.anyio
+async def test_described_study_reaches_the_judge_separately_from_results():
+    work = "Dissertation: applied regression to test forecast error"
+    study = fact("applied_study", work, "not_applicable", "module", None, work)
+    calls = []
+    result = await run(reading([fact(), awarded(), study]), calls=calls)
+    findings = json.loads(calls[-1]["messages"][-1]["content"].split("\n", 1)[1])
+    assert result.score == 66.67
+    assert [f["quote"] for f in findings["facts"] if f["kind"] == "applied_study"] == [work]

@@ -18,7 +18,14 @@ Return one JSON object matching the schema: page_type, facts, unreadable_fields.
   image with its label/context (normalising whitespace is fine). It must identify
   what the value means. Omit names, identifiers and contact details.
 - kind: qualification, subject, completion, overall_result, module_result,
-  grading_scale or credit_summary. Use no employment or personal-statement claims.
+  grading_scale, credit_summary or applied_study. Use no employment or
+  personal-statement claims.
+- applied_study: printed words saying what the applicant studied in a module, or
+  what they did in a project or dissertation, such as the method, question or data.
+  Put a short summary in value, the printed words in quote, and use result_type
+  not_applicable. Split a long description into several facts. A module title alone
+  is not applied_study, but a dissertation title that states a question is.
+  Prefer these facts to extra module results.
 - For completion, value must be awarded, in_progress or unclear. Completed No,
   current enrolment, expected awards and pending degrees mean in_progress. Do not
   infer graduation from the current date or an expected end date. A named degree

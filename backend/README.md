@@ -795,6 +795,9 @@ Qwen's 8,192-token context, so it also reads page by page. Its single judgement 
 less evidence: surrounding text is dropped first, then later quotes, and the results
 count what was omitted. It cannot be selected in the application.
 
+With thinking off, Qwen runs at temperature 0. The first live repeat gave the same
+rubric levels every time, so more cases are worth more than more repeats.
+
 `results.csv` has one row per assessment, `summary.md` compares variants and `runs/`
 holds raw replies. `python -m app.experiments.report` rebuilds the summaries offline.
 Never commit a results folder.

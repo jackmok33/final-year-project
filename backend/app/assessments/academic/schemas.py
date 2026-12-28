@@ -16,6 +16,8 @@ FactKind = Literal[
     "module_result",
     "grading_scale",
     "credit_summary",
+    # Without this the judge sees only titles, so no applicant can show applied study.
+    "applied_study",
 ]
 ResultType = Literal[
     "percentage",

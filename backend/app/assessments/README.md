@@ -115,7 +115,9 @@ The existing synthetic PDF allowlist and ownership checks still apply.
 The pilot renders pages with PDFium at at most 1,536 pixels per edge, with no
 embedded-text extraction. It sends one page image per Qwen request. If the
 model reports unreadable fields, it reads overlapping top/bottom crops before
-judging. Every reply has typed result kind, value, scale, scope and source wording;
+judging. Facts include short printed descriptions of modules, projects and
+dissertations (`applied_study`), because the rubric's higher levels need described
+study or application, not titles. Every reply has typed result kind, value, scale, scope and source wording;
 Python supplies document ID, page, region and evidence IDs. GPA, WAM/AAM, stage
 averages and classifications stay distinct in the saved `section.academic` record.
 Before validation, `reading_filter.py` removes four kinds of reading seen in the first
