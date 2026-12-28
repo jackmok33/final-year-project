@@ -68,6 +68,18 @@ class SourceEvidence(ApiModel):
     claim: str
 
 
+class SectionReading(ApiModel):
+    """How completely the section's sources were read, so gaps are countable."""
+
+    pages: int
+    pages_without_text: int = 0
+    pages_unread: int = 0
+    quotes_kept: int = 0
+    quotes_excluded: int = 0
+    # Only the single-agent baseline drops quotes, when they exceed one judgement prompt.
+    quotes_omitted: int = 0
+
+
 class SectionResult(ApiModel):
     key: SectionKey
     score: Score | None = None
@@ -78,6 +90,7 @@ class SectionResult(ApiModel):
     academic_requirement: Literal["met", "not_met", "needs_review"] = "needs_review"
     extracted_grade: Score | None = None
     academic: AcademicRecord | None = Field(default=None, exclude_if=lambda value: value is None)
+    reading: SectionReading | None = Field(default=None, exclude_if=lambda value: value is None)
 
 
 def extraction_schema() -> dict:

@@ -8,9 +8,10 @@ assessments/
   academic/
     academic-v2.md                Academic instructions
     rubric-v1.json                Academic criterion weights and levels
-    image-extract-v1.md           Opt-in visual fact-reading instructions
+    image-extract-v2.md           Opt-in visual fact-reading instructions
     image-judge-v1.md             Visual academic judgement instructions
     schemas.py, pdf_images.py     Typed facts and text-free page rendering
+    reading_filter.py             Removes facts that are not the applicant's own record
     workflow.py, preview.py       Image graph and explicit academic-only experiment
   cv/
     cv-v2.md                      Active CV instructions
@@ -37,6 +38,9 @@ assessments/
     pdf_preparation.py            Bounded child processes, page encoding and rendering
     pdf_pages.py                  Bounded page preparation for scored specialists
     prompts/                      Shared extraction and judgement instructions
+  baseline/
+    single-agent-v1.md            Extra instructions for the single-agent comparison
+    workflow.py                   One agent for all four sections; experiments only
   flow/
     orchestrator.py               Parallel LangGraph and aggregate scoring/routing
     summary-v2.md                 Overall qualitative summary instructions
@@ -72,7 +76,13 @@ currently v2); rubrics keep their own version. Each request carries a JSON schem
 that vLLM enforces while decoding, and Pydantic validates the reply afterwards.
 A rejected reply gets one repair request; busy or unreachable endpoints are retried
 twice. Unmatched quotes and pages without text are excluded and noted rather than
-discarding the section. The judge sees verified quotes with nearby page text.
+discarding the section. Up to two pages that the model cannot read are skipped too,
+and a critical flag then sends the application to a tutor. The judge sees verified
+quotes with nearby page text.
+
+The graph starts the specialists together, but Qwen answers one request at a time, so
+their calls run one after another. `baseline/workflow.py` replaces only the four
+specialist nodes and is used by [workflow comparisons](../../README.md#comparing-workflows).
 
 The orchestrator collects section results and the separate English eligibility
 check. Python calculates the overall score and routes the recommendation. Qwen
@@ -105,9 +115,16 @@ The existing synthetic PDF allowlist and ownership checks still apply.
 The pilot renders pages with PDFium at at most 1,536 pixels per edge, with no
 embedded-text extraction. It sends one page image per Qwen request. If the
 model reports unreadable fields, it reads overlapping top/bottom crops before
-judging. Every reply has typed result kind, value, scale, scope and source wording;
+judging. Facts include short printed descriptions of modules, projects and
+dissertations (`applied_study`), because the rubric's higher levels need described
+study or application, not titles. Every reply has typed result kind, value, scale, scope and source wording;
 Python supplies document ID, page, region and evidence IDs. GPA, WAM/AAM, stage
 averages and classifications stay distinct in the saved `section.academic` record.
+Before validation, `reading_filter.py` removes four kinds of reading seen in the first
+live runs: the course being applied for, bare dates given as completion status,
+definitions given as results, and English-language test scores. The record counts them.
+It also treats a page as academic when it supplies the applicant's qualification.
+Printed forms of one UK degree class, such as 2:1 and Upper Second, compare as equal.
 There is no text-substring or percentage-regex gate. These are visual model
 readings, not independently verified transcriptions: page citations enable tutor
 checking, and schema validation cannot prove that a printed number was read correctly.
@@ -153,9 +170,7 @@ thinking alone caused a score difference. Final JSON still passes schema and
 evidence checks; missing separate reasoning or truncated output is a failure.
 Raw reasoning is not included in the normal HTTP assessment result.
 
-When the thinking profile is enabled, the client queues Qwen generation requests
-one at a time before starting each HTTP deadline. This avoids parallel graph
-nodes consuming their timeouts while waiting for the single GPU. The experiment
-recording client already used the same serial scheduling. Configure
-`QWEN_TIMEOUT_SECONDS=180` when allowing longer thinking responses; generation
-and workflow deadlines remain bounded.
+The client queues Qwen requests one at a time before starting each HTTP deadline, so
+graph nodes do not use up their timeouts while waiting for the single GPU. The thinking
+profile always keeps this limit. Longer replies, including thinking, automatically get
+a longer deadline; generation and workflow deadlines remain bounded.

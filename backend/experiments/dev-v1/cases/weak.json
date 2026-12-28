@@ -1,0 +1,107 @@
+{
+  "id": "weak",
+  "description": "Complete application whose evidence only names topics, roles and general aims.",
+  "documents": [
+    {
+      "type": "transcript",
+      "pages": [
+        [
+          "SYNTHETIC DOCUMENT - fictional applicant",
+          "Westlake College - Statement of Award",
+          "Award: BA Business Administration. Status: awarded, July 2026.",
+          "The award was passed with merit. Module marks are not listed on this statement.",
+          "Elective topic: introduction to data analysis."
+        ]
+      ]
+    },
+    {
+      "type": "application_form",
+      "pages": [
+        [
+          "SYNTHETIC DOCUMENT - fictional applicant",
+          "Application form - Education",
+          "Qualification: BA Business Administration, Westlake College.",
+          "Completed: Yes."
+        ]
+      ]
+    },
+    {
+      "type": "cv",
+      "pages": [
+        [
+          "SYNTHETIC DOCUMENT - fictional applicant",
+          "Curriculum vitae",
+          "Skills: data analysis, communication, teamwork.",
+          "Shop assistant, 2024 to 2026. Responsible for the till and the stock room.",
+          "Completed a stock report."
+        ]
+      ]
+    },
+    {
+      "type": "statement",
+      "pages": [
+        [
+          "SYNTHETIC DOCUMENT - fictional applicant",
+          "Personal statement",
+          "I am interested in technology and have always liked computers.",
+          "I have used spreadsheets at work.",
+          "In the future I hope to work in the technology industry."
+        ]
+      ]
+    },
+    {
+      "type": "reference",
+      "pages": [
+        [
+          "SYNTHETIC DOCUMENT - fictional applicant",
+          "Employer reference",
+          "I was the applicant's shift manager.",
+          "The applicant is polite and usually on time.",
+          "I can give limited support. I have not seen the applicant do analytical work, and they sometimes needed reminders to finish tasks."
+        ]
+      ]
+    },
+    {
+      "type": "english_test",
+      "pages": [
+        [
+          "IELTS Academic",
+          "Synthetic Test Report Form",
+          "Test date: 2026-06-13",
+          "Overall: 7.0",
+          "Listening: 7.5",
+          "Reading: 7.0",
+          "Writing: 6.5",
+          "Speaking: 7.0"
+        ]
+      ]
+    }
+  ],
+  "expected": {
+    "recommendation": "Reject",
+    "academicRequirement": "met",
+    "englishOutcome": "meets_requirement",
+    "levels": {
+      "academic": {
+        "preparation": 1,
+        "subject_fit": 1,
+        "achievement": 1
+      },
+      "cv": {
+        "relevance": 1,
+        "contribution": 1,
+        "outcome_or_evaluation": 1
+      },
+      "statement": {
+        "motivation": 1,
+        "preparation": 1,
+        "direction": 1
+      },
+      "references": {
+        "basis": 1,
+        "specificity": 1,
+        "support": 1
+      }
+    }
+  }
+}

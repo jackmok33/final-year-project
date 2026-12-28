@@ -16,6 +16,8 @@ FactKind = Literal[
     "module_result",
     "grading_scale",
     "credit_summary",
+    # Without this the judge sees only titles, so no applicant can show applied study.
+    "applied_study",
 ]
 ResultType = Literal[
     "percentage",
@@ -100,6 +102,8 @@ class AcademicRecord(ApiModel):
     facts: list[AcademicFact] = Field(default_factory=list)
     pages: list[PageRecord] = Field(default_factory=list)
     eligibility_notes: list[str] = Field(default_factory=list)
+    # Readings that describe the course applied for, a grading legend or a language test.
+    excluded_facts: int = 0
 
 
 class AcademicJudgement(BaseModel):

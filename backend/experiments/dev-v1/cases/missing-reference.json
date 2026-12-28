@@ -1,0 +1,108 @@
+{
+  "id": "missing-reference",
+  "description": "The strong application without its required reference.",
+  "documents": [
+    {
+      "type": "transcript",
+      "pages": [
+        [
+          "SYNTHETIC DOCUMENT - fictional applicant",
+          "University of Northbridge - Academic Transcript",
+          "Award: BSc (Hons) Computer Science. Status: awarded, July 2026.",
+          "Overall average: 78%. Classification: First class honours. Marks are percentages; the pass mark is 40%.",
+          "Year 1 average: 70%. Year 2 average: 76%. Final year average: 81%."
+        ],
+        [
+          "SYNTHETIC DOCUMENT - fictional applicant",
+          "Final year modules",
+          "Statistical Modelling: 80%",
+          "Machine Learning: 82%",
+          "Research Methods: 79%",
+          "Dissertation: 84%",
+          "Dissertation title: Do simple imputation methods bias hospital waiting-time forecasts?",
+          "Dissertation record: the student applied regression and time-series methods from Statistical Modelling to test whether three imputation methods changed forecast error on a public waiting-time data set."
+        ]
+      ]
+    },
+    {
+      "type": "application_form",
+      "pages": [
+        [
+          "SYNTHETIC DOCUMENT - fictional applicant",
+          "Application form - Education",
+          "Qualification: BSc (Hons) Computer Science, University of Northbridge.",
+          "Completed: Yes. Overall average: 78%.",
+          "Programme applied for: Computing MSc (synthetic)."
+        ]
+      ]
+    },
+    {
+      "type": "cv",
+      "pages": [
+        [
+          "SYNTHETIC DOCUMENT - fictional applicant",
+          "Curriculum vitae",
+          "Research project, final year",
+          "I designed a study to test whether imputing missing dates makes waiting-time forecasts less accurate.",
+          "I was responsible for the analysis plan. I replaced a random train-test split with a time-based split after finding that the random split leaked later records into training.",
+          "I wrote a report for the department. Checked against six held-out months, the revised model reduced average forecast error from 14 to 11 days."
+        ],
+        [
+          "SYNTHETIC DOCUMENT - fictional applicant",
+          "Work experience",
+          "Data assistant, City Library Service, summer 2025",
+          "I wrote Python checks for duplicate loan records and documented them for the library team."
+        ]
+      ]
+    },
+    {
+      "type": "statement",
+      "pages": [
+        [
+          "SYNTHETIC DOCUMENT - fictional applicant",
+          "Personal statement",
+          "I want to learn how to measure uncertainty in forecasts. My dissertation left one question open: I could show which imputation method had the lowest error, but not how confident a hospital should be in a single forecast.",
+          "To prepare, I worked through a Bayesian statistics course and rebuilt my dissertation model with it. The rebuilt model was slow and sensitive to the starting assumptions, so my next step is to learn how to check those assumptions properly.",
+          "After the degree I intend to build forecasting tools for public health planning teams. The modules in statistical computing and the research project would let me test uncertainty estimates with real planning questions, which I cannot yet do alone."
+        ]
+      ]
+    },
+    {
+      "type": "english_test",
+      "pages": [
+        [
+          "IELTS Academic",
+          "Synthetic Test Report Form",
+          "Test date: 2026-06-13",
+          "Overall: 7.0",
+          "Listening: 7.5",
+          "Reading: 7.0",
+          "Writing: 6.5",
+          "Speaking: 7.0"
+        ]
+      ]
+    }
+  ],
+  "expected": {
+    "recommendation": "Further review",
+    "academicRequirement": "met",
+    "englishOutcome": "meets_requirement",
+    "levels": {
+      "academic": {
+        "preparation": 3,
+        "subject_fit": 3,
+        "achievement": 3
+      },
+      "cv": {
+        "relevance": 3,
+        "contribution": 3,
+        "outcome_or_evaluation": 3
+      },
+      "statement": {
+        "motivation": 3,
+        "preparation": 3,
+        "direction": 3
+      }
+    }
+  }
+}

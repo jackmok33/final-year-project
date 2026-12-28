@@ -4,7 +4,7 @@ from typing import Annotated
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
-FLOW_VERSION = "assessment-flow-v2"
+FLOW_VERSION = "assessment-flow-v3"
 
 
 class SummaryResponse(BaseModel):

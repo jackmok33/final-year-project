@@ -5,6 +5,7 @@ import json
 import math
 import re
 import struct
+import time
 from dataclasses import dataclass
 from typing import Annotated, Literal
 
@@ -12,6 +13,7 @@ import anyio
 import httpx
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
+from app.inference.call_log import logged_call
 from app.inference.config import InferenceSettings
 
 MAX_RESPONSE_BYTES = 2 * 1024 * 1024
@@ -20,6 +22,14 @@ MAX_PROMPT_CHARACTERS = 16000
 MAX_OUTPUT_TOKENS = 512
 MAX_THINKING_OUTPUT_TOKENS = 2048
 MAX_THINKING_TOKENS = 1024
+# The single-agent baseline judges every section in one reply.
+MAX_COMBINED_OUTPUT_TOKENS = 2048
+# The server counts the prompt, page image and reply together.
+MAX_CONTEXT_TOKENS = 8192
+# Qwen3.5-9B on the pinned GPU writes about 20 tokens a second (December live runs).
+# Longer replies get a deadline that allows for this, plus reading the prompt.
+SLOWEST_TOKENS_PER_SECOND = 16
+PROMPT_SECONDS = 30
 MAX_DOCUMENT_EDGE = 1536
 MAX_DOCUMENT_OUTPUT_TOKENS = 1536
 OPENAI_QUOTA_CODES = {
@@ -106,12 +116,15 @@ class InferenceClient:
         self, settings: InferenceSettings, *, transport: httpx.AsyncBaseTransport | None = None
     ):
         self.settings = settings
-        self._generation_slot = anyio.Semaphore(1)
+        # Requests wait here, outside every HTTP deadline. Otherwise a request that is only
+        # waiting for a connection or for the GPU's queue would be reported as a timeout.
+        # The thinking profile always sends one request at a time.
+        parallel = 1 if settings.judgement_thinking else settings.max_parallel_requests
+        self._request_slots = anyio.Semaphore(parallel)
         self._http = httpx.AsyncClient(
             base_url=settings.base_url + "/",
             headers={"Authorization": "Bearer " + settings.api_key},
-            timeout=httpx.Timeout(settings.timeout_seconds, connect=5, write=10, pool=5),
-            limits=httpx.Limits(max_connections=4, max_keepalive_connections=4),
+            limits=httpx.Limits(max_connections=parallel, max_keepalive_connections=parallel),
             follow_redirects=False,
             trust_env=False,
             transport=transport,
@@ -136,12 +149,28 @@ class InferenceClient:
             raise ValueError
         return value
 
-    async def _request(self, route: str, payload: dict | None = None) -> dict:
+    async def _request(
+        self,
+        route: str,
+        payload: dict | None = None,
+        record: dict | None = None,
+        deadline: float | None = None,
+    ) -> dict:
+        queued = time.monotonic()
+        async with self._request_slots:
+            if record is not None:
+                record["queuedSeconds"] = time.monotonic() - queued
+            return await self._send(route, payload, deadline or self.settings.timeout_seconds)
+
+    async def _send(self, route: str, payload: dict | None, deadline: float) -> dict:
         try:
             # HTTPX read timeouts are per chunk; also bound the entire operation.
-            with anyio.fail_after(self.settings.timeout_seconds):
+            with anyio.fail_after(deadline):
                 async with self._http.stream(
-                    "GET" if payload is None else "POST", route, json=payload
+                    "GET" if payload is None else "POST",
+                    route,
+                    json=payload,
+                    timeout=httpx.Timeout(deadline, connect=5, write=10, pool=5),
                 ) as response:
                     status = response.status_code
                     if status in {401, 403}:
@@ -194,7 +223,8 @@ class InferenceClient:
                 "INFERENCE_INVALID_RESPONSE", "The inference provider returned invalid JSON."
             ) from None
 
-    async def check_model(self) -> None:
+    async def check_model(self) -> dict:
+        """Confirm the configured alias is served and return the server's own description."""
         value = await self._request("models")
         models = value.get("data")
         if not isinstance(models, list):
@@ -202,12 +232,19 @@ class InferenceClient:
                 "INFERENCE_INVALID_RESPONSE",
                 "The inference provider returned an invalid model list.",
             )
-        if not any(
-            isinstance(item, dict) and item.get("id") == self.settings.model for item in models
-        ):
+        served = next(
+            (m for m in models if isinstance(m, dict) and m.get("id") == self.settings.model), None
+        )
+        if served is None:
             raise InferenceError(
                 "INFERENCE_MODEL_UNAVAILABLE", "The configured model is not available.", 503
             )
+        # vLLM reports the loaded checkpoint as `root`; other servers may omit it.
+        return {
+            key: value
+            for key in ("id", "root", "max_model_len")
+            if isinstance(value := served.get(key), str | int)
+        }
 
     async def generate(
         self,
@@ -221,6 +258,7 @@ class InferenceClient:
         thinking: bool = False,
         thinking_token_budget: int = MAX_THINKING_TOKENS,
         document_mode: bool = False,
+        combined_judgement: bool = False,
     ) -> Generation:
         if not isinstance(prompt, str) or not prompt.strip():
             raise ValueError("A nonempty prompt is required.")
@@ -240,6 +278,10 @@ class InferenceClient:
             document_mode and (self.settings.provider != "qwen" or image_png is None or thinking)
         ):
             raise ValueError("Document mode requires a non-thinking Qwen image request.")
+        if type(combined_judgement) is not bool or (
+            combined_judgement and (self.settings.provider != "qwen" or image_png is not None)
+        ):
+            raise ValueError("A combined judgement requires a text-only Qwen request.")
         output_limit = (
             MAX_DOCUMENT_OUTPUT_TOKENS
             if document_mode
@@ -247,6 +289,8 @@ class InferenceClient:
             if thinking
             else MAX_OUTPUT_TOKENS
         )
+        if combined_judgement:
+            output_limit = MAX_COMBINED_OUTPUT_TOKENS + (MAX_THINKING_TOKENS if thinking else 0)
         if type(max_tokens) is not int or not 1 <= max_tokens <= output_limit:
             raise ValueError("Output tokens exceed the selected mode limit.")
         if thinking and (
@@ -301,15 +345,31 @@ class InferenceClient:
             }
         elif json_output:
             payload["response_format"] = {"type": "json_object"}
-        if self.settings.provider == "qwen" and self.settings.judgement_thinking:
-            # Queue outside the HTTP deadline for the single-GPU thinking profile.
-            async with self._generation_slot:
-                value = await self._request("chat/completions", payload)
-        else:
-            value = await self._request("chat/completions", payload)
+        deadline = self.settings.timeout_seconds
+        if max_tokens > MAX_OUTPUT_TOKENS:
+            deadline = max(deadline, PROMPT_SECONDS + max_tokens / SLOWEST_TOKENS_PER_SECOND)
+        with logged_call(image=image_png is not None, thinking=thinking) as record:
+            return self._read_completion(
+                await self._request("chat/completions", payload, record, deadline),
+                record,
+                json_output=json_output,
+                thinking=thinking,
+            )
+
+    def _read_completion(
+        self, value: dict, record: dict, *, json_output: bool, thinking: bool
+    ) -> Generation:
         try:
             completion = _Completion.model_validate(value)
             choice = completion.choices[0]
+            usage = completion.usage.model_dump() if completion.usage is not None else None
+            record.update(
+                model=completion.model,
+                finishReason=choice.finish_reason,
+                promptTokens=(usage or {}).get("prompt_tokens"),
+                completionTokens=(usage or {}).get("completion_tokens"),
+                reply=choice.message.content,
+            )
             same_model = completion.model == self.settings.model
             if self.settings.provider == "openai" and not re.search(
                 r"-\d{4}-\d{2}-\d{2}$", self.settings.model
@@ -346,6 +406,6 @@ class InferenceClient:
             model=completion.model,
             text=choice.message.content,
             data=data,
-            usage=completion.usage.model_dump() if completion.usage is not None else None,
+            usage=usage,
             reasoning_used=bool(choice.message.reasoning or choice.message.reasoning_content),
         )

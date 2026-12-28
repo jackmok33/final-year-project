@@ -66,4 +66,4 @@ def test_cancelled_assessment_saves_failure_and_propagates_cancellation(monkeypa
     monkeypatch.setattr(worker, "finish", lambda *_, **kwargs: saved.append(kwargs))
     with pytest.raises(asyncio.CancelledError):
         asyncio.run(worker.run_one(None, None, workflow))
-    assert saved == [{"error": "The assessment worker was interrupted."}]
+    assert [item["error"] for item in saved] == ["The assessment worker was interrupted."]

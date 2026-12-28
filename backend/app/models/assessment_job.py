@@ -35,4 +35,6 @@ class AssessmentJob(Base):
     status: Mapped[str] = mapped_column(Text)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     inputs: Mapped[dict] = mapped_column(JSONB)
+    # Every model call with its raw reply. Private applicant data; no API returns it.
+    model_calls: Mapped[list | None] = mapped_column(JSONB(none_as_null=True))
     lease_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

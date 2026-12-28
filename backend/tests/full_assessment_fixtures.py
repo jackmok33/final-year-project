@@ -84,6 +84,26 @@ def fake_response(request):
                 for criterion in RUBRICS["academic"]
             ],
         }
+    elif user.startswith("Course context and rubrics:"):
+        context, sources = user.split("\nSource material:\n", 1)
+        rubrics = json.loads(context.split("\n", 1)[1])["criteria"]
+        evidence = json.loads(sources)["evidence"]
+        payload = {
+            key: [
+                {
+                    "criterion": criterion,
+                    "level": 2,
+                    "evidence": [
+                        next(item["id"] for item in evidence if item["id"].startswith(key))
+                    ],
+                    "reason": "The source describes a specific activity and relevant context.",
+                }
+                for criterion in rubric
+            ]
+            for key, rubric in rubrics.items()
+        }
+        if "academic" in rubrics:
+            payload.update(academic_requirement="met", extracted_grade=74.0)
     elif user.startswith("Course context and rubric:"):
         context, sources = user.split("\nSource material:\n", 1)
         rubric = json.loads(context.split("\n", 1)[1])["criteria"]
