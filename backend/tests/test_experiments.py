@@ -71,7 +71,12 @@ def test_development_cases_load_and_expected_answers_follow_the_scoring_rules():
     dataset = load_dataset(DEV_SET)
     assert dataset.info.synthetic and dataset.info.split == "development"
     assert len(dataset.cases) == 6
+    # Different grades in different documents are accepted, so that case has no set answer.
+    unjudged = [case.id for case in dataset.cases if case.expected.recommendation is None]
+    assert unjudged == ["conflicting-grades"]
     for case in dataset.cases:
+        if case.id in unjudged:
+            continue
         scores = expected_section_scores(case.expected)
         sections = {
             key: SectionResult(
