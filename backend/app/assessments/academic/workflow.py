@@ -13,6 +13,7 @@ from langchain_core.prompts import ChatPromptTemplate
 from langgraph.graph import END, START, StateGraph
 from langsmith import tracing_context
 
+from app.assessments.academic.reading_filter import remove_unusable_facts
 from app.assessments.academic.schemas import (
     AcademicFact,
     AcademicJudgement,
@@ -111,11 +112,12 @@ class AcademicImageWorkflow:
         self.client = client
         self.extract_prompt = ChatPromptTemplate.from_messages(
             [
-                ("system", template_literal((ROOT / "image-extract-v1.md").read_text())),
+                ("system", template_literal((ROOT / "image-extract-v2.md").read_text())),
                 (
                     "human",
                     "Academic page image. Document type: {kind}. Region: {region}. "
-                    "Read only what is visible. The selected course is {course}.",
+                    # Naming the course applied for made Qwen report it as a fact.
+                    "Read only what is visible.",
                 ),
             ]
         )
@@ -161,17 +163,20 @@ class AcademicImageWorkflow:
                     )
         return {"images": images}
 
-    async def _read_view(self, page: dict, region: str, course: str) -> PageReading:
-        system, user = self.extract_prompt.format_messages(
-            kind=page["kind"], region=region, course=course
-        )
+    async def _read_view(self, page: dict, region: str, course: str) -> tuple[PageReading, int]:
+        system, user = self.extract_prompt.format_messages(kind=page["kind"], region=region)
+
+        def parse(data: dict) -> tuple[PageReading, int]:
+            usable, excluded = remove_unusable_facts(data, course)
+            return PageReading.model_validate(usable), excluded
+
         with call_source(
             stage="extract", document=page["document"], page=page["page"], region=region
         ):
             return await generate_validated(
                 self.client,
                 user.content,
-                PageReading.model_validate,
+                parse,
                 system_prompt=system.content,
                 image_png=base64.b64decode(page["views"][region], validate=True),
                 document_mode=True,
@@ -191,7 +196,8 @@ class AcademicImageWorkflow:
             while regions:
                 region = regions.pop(0)
                 try:
-                    reading = await self._read_view(page, region, state["criteria"].name)
+                    reading, excluded = await self._read_view(page, region, state["criteria"].name)
+                    record.excluded_facts += excluded
                     page_read = True
                     needs_crops = reading.page_type == "unreadable" or bool(
                         reading.unreadable_fields
@@ -315,6 +321,11 @@ class AcademicImageWorkflow:
         score = section_score("academic", reported.judgements)
         used = {identity for j in reported.judgements for identity in j.evidence}
         notes = [*record.eligibility_notes, *reading_notes(state["reading"])]
+        if record.excluded_facts:
+            notes.append(
+                f"{record.excluded_facts} reading(s) about the course applied for, dates, "
+                "grading definitions or language tests were excluded."
+            )
         if score is None:
             notes.append("One or more academic rubric judgements require tutor review.")
         return {

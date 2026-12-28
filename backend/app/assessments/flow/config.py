@@ -59,7 +59,7 @@ def workflow_fingerprint(
         academic_images = academic_images_enabled()
     if academic_images:
         prompts.extend(
-            root.parent / "academic" / name for name in ("image-extract-v1.md", "image-judge-v1.md")
+            root.parent / "academic" / name for name in ("image-extract-v2.md", "image-judge-v1.md")
         )
     if single_agent:
         prompts.append(baseline_prompt())
@@ -81,7 +81,7 @@ def workflow_fingerprint(
     if judgement_thinking:
         digest.update(b"qwen-judgement-thinking-v1:1024:2048:temp0.6:seed0")
     if academic_images:
-        digest.update(b"academic-page-images-v1:1536px:1536tokens:crop-fallback")
+        digest.update(b"academic-page-images-v1:1536px:1536tokens:crop-fallback:fact-filter-v1")
     if single_agent:
         digest.update(b"single-agent-baseline-v1:one-judgement:2048tokens")
     return digest.hexdigest()

@@ -8,9 +8,10 @@ assessments/
   academic/
     academic-v2.md                Academic instructions
     rubric-v1.json                Academic criterion weights and levels
-    image-extract-v1.md           Opt-in visual fact-reading instructions
+    image-extract-v2.md           Opt-in visual fact-reading instructions
     image-judge-v1.md             Visual academic judgement instructions
     schemas.py, pdf_images.py     Typed facts and text-free page rendering
+    reading_filter.py             Removes facts that are not the applicant's own record
     workflow.py, preview.py       Image graph and explicit academic-only experiment
   cv/
     cv-v2.md                      Active CV instructions
@@ -117,6 +118,9 @@ model reports unreadable fields, it reads overlapping top/bottom crops before
 judging. Every reply has typed result kind, value, scale, scope and source wording;
 Python supplies document ID, page, region and evidence IDs. GPA, WAM/AAM, stage
 averages and classifications stay distinct in the saved `section.academic` record.
+Before validation, `reading_filter.py` removes four kinds of reading seen in the first
+live run: the course being applied for, bare dates given as completion status,
+definitions given as results, and English-language test scores. The record counts them.
 There is no text-substring or percentage-regex gate. These are visual model
 readings, not independently verified transcriptions: page citations enable tutor
 checking, and schema validation cannot prove that a printed number was read correctly.

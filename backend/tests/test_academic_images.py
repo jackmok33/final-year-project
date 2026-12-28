@@ -12,6 +12,7 @@ from pypdf import PdfReader, PdfWriter
 from pypdf.generic import DecodedStreamObject, DictionaryObject, NameObject
 
 from app.assessments.academic.pdf_images import prepare_images
+from app.assessments.academic.reading_filter import exclusion_reason
 from app.assessments.academic.schemas import AcademicFact, AcademicRecord, ImageFact
 from app.assessments.academic.workflow import (
     AcademicImageWorkflow,
@@ -338,7 +339,7 @@ def test_image_mode_and_prompts_change_job_fingerprint(monkeypatch, tmp_path):
     old = workflow_fingerprint(academic_images=False)
     image = workflow_fingerprint(academic_images=True)
     assert old != image
-    prompt = root / "academic/image-extract-v1.md"
+    prompt = root / "academic/image-extract-v2.md"
     prompt.write_text(prompt.read_text() + "\nChanged instructions.\n")
     assert workflow_fingerprint(academic_images=True) != image
     assert workflow_fingerprint(academic_images=False) == old
@@ -484,3 +485,85 @@ async def test_a_malformed_full_page_reply_falls_back_to_crops():
     assert regions == ["full", "full", "crop", "crop"]
     assert result.score == 66.67 and result.academic_requirement == "met"
     assert result.reading.pages_unread == 0
+
+
+@pytest.mark.parametrize(
+    "item,course,reason",
+    [
+        # Invented wording that repeats the kinds of fault seen in the first live run.
+        (
+            dict(kind="qualification", value="MSc Robotics", quote="Programme Name: MSc Robotics"),
+            "Robotics MSc",
+            "course_applied_for",
+        ),
+        (
+            dict(kind="qualification", value="BSc Robotics", quote="Award: BSc Robotics"),
+            "Robotics MSc",
+            None,
+        ),
+        # Without a postgraduate title the course may match the applicant's own degree.
+        (dict(kind="subject", value="Robotics", quote="BSc Robotics"), "Robotics", None),
+        (
+            dict(kind="completion", value="in_progress", quote="Finish Date: 13 June 2025"),
+            "Robotics MSc",
+            "no_completion_status",
+        ),
+        (
+            dict(kind="completion", value="awarded", quote="Award Date: 01 August 2025"),
+            "Robotics MSc",
+            None,
+        ),
+        (dict(kind="completion", value="in_progress", quote="No"), "Robotics MSc", None),
+        (dict(kind="completion", value="awarded", quote="\u6bd5\u4e1a"), "Robotics MSc", None),
+        (
+            dict(
+                kind="overall_result",
+                result_type="weighted_average",
+                value="average of passed courses",
+                quote="Average: the average of passed courses",
+            ),
+            "Robotics MSc",
+            "definition",
+        ),
+        (
+            dict(
+                kind="overall_result",
+                result_type="other",
+                value="6.5",
+                scale="IELTS band",
+                quote="Overall Score: 6.5",
+            ),
+            "Robotics MSc",
+            "language_test",
+        ),
+        (
+            dict(kind="overall_result", result_type="gpa", value="3.7", quote="GPA 3.7"),
+            "Robotics MSc",
+            None,
+        ),
+    ],
+)
+def test_only_facts_outside_the_applicants_record_are_excluded(item, course, reason):
+    assert exclusion_reason(item, course) == reason
+
+
+@pytest.mark.anyio
+async def test_bare_dates_no_longer_hide_a_confirmed_award():
+    finish = fact(
+        "completion", "in_progress", "not_applicable", "award", None, "Finish: 13/06/2025"
+    )
+    calls = []
+    result = await run(reading([fact(), finish, awarded()]), calls=calls)
+    assert result.academic_requirement == "met" and result.extracted_grade == 62.5
+    assert result.academic.excluded_facts == 1 and "excluded" in result.uncertainty
+    # The course applied for is not named to the page reader.
+    prompt = json.dumps(calls[0]["messages"])
+    assert CRITERIA.name not in prompt
+
+
+@pytest.mark.anyio
+async def test_a_grading_definition_does_not_cost_the_page_or_a_repair():
+    definition = fact(value="average of passed courses", result_type="weighted_average")
+    calls = []
+    result = await run(reading([fact(), definition, awarded()]), calls=calls)
+    assert result.score == 66.67 and len(calls) == 2
