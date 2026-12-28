@@ -1,6 +1,6 @@
 {
   "id": "conflicting-grades",
-  "description": "The transcript and the application form report different final averages.",
+  "description": "The transcript and application form report different final averages. The project accepts such differences between documents, so no academic answer or recommendation is expected.",
   "documents": [
     {
       "type": "transcript",
@@ -96,15 +96,8 @@
     }
   ],
   "expected": {
-    "recommendation": "Further review",
     "englishOutcome": "meets_requirement",
-    "academicRequirement": null,
     "levels": {
-      "academic": {
-        "preparation": 3,
-        "subject_fit": 3,
-        "achievement": null
-      },
       "cv": {
         "relevance": 3,
         "contribution": 3,

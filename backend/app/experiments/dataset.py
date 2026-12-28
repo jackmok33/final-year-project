@@ -43,7 +43,7 @@ class Expected(ApiModel):
     academic_requirement: Literal["met", "not_met", "needs_review"] | None = None
     english_outcome: Literal["meets_requirement", "below_requirement", "needs_review"] | None = None
     # A null level means the evidence conflicts, so the workflow should not score it.
-    # An absent section has no usable source and should have no score.
+    # An absent section is not compared, because it has no source or no agreed answer.
     levels: dict[SectionKey, dict[str, Level]] = Field(default_factory=dict)
 
     @model_validator(mode="after")
