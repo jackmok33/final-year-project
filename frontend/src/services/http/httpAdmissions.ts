@@ -1,41 +1,27 @@
 /** Production AdmissionsService: maps queries and commands to the FastAPI REST API. */
 import type { AdmissionsService } from '../admissions'
-import type { Command, Query, QueryResult } from '../contracts'
+import type { Command, CommandResult, Query, QueryResult } from '../contracts'
 import type { Dataset } from '../../domain/types'
 import { batchSummaries } from '../../domain/batches'
 import { intakeYears, normalizeIntakeYear, applicationIntakeYear } from '../../domain/intakes'
 import { archives, uploads } from '../files/fileStaging'
-import { SignInRequiredError, backendRequest, backendSession } from './backendSession'
+import { backendRequest, currentAccountId, jsonRequest as json } from './backendSession'
 import { workspaceResponse } from './workspaceResponse'
 
 let pending:
-  { token: string | undefined; promise: Promise<Dataset & { subject: string }> } | undefined
+  { userId: string | undefined; promise: Promise<Dataset & { subject: string }> } | undefined
 function snapshot() {
-  const token = backendSession()?.token
-  if (pending && pending.token === token) return pending.promise
-  const promise = backendRequest('/workspace', {}, token)
+  const userId = currentAccountId()
+  if (pending && pending.userId === userId) return pending.promise
+  const promise = backendRequest('/workspace')
     .then((response) => response.json())
     .then(workspaceResponse)
     .finally(() => {
       if (pending?.promise === promise) pending = undefined
     })
-  pending = { token, promise }
+  pending = { userId, promise }
   return promise
 }
-// One message for every rejected sign-in, so it never reveals which part was wrong.
-const incorrectSignIn = 'The email or password is incorrect.'
-
-export async function authenticateBackend(email: string, token: string) {
-  if (!/^[A-Za-z0-9_-]{32,256}$/.test(token)) throw new Error(incorrectSignIn)
-  const response = await backendRequest('/workspace', {}, token).catch((error: unknown) => {
-    throw error instanceof SignInRequiredError ? new Error(incorrectSignIn) : error
-  })
-  const data = workspaceResponse(await response.json())
-  const account = data.users.find((u) => u.id === data.subject)!
-  if (account.email.toLowerCase() !== email.trim().toLowerCase()) throw new Error(incorrectSignIn)
-  return account
-}
-
 function project(data: Dataset & { subject: string }, query: Query): QueryResult {
   const user = data.users.find((u) => u.id === data.subject)!
   switch (query.op) {
@@ -107,30 +93,25 @@ function project(data: Dataset & { subject: string }, query: Query): QueryResult
   }
 }
 
-function json(method: string, body?: unknown): RequestInit {
-  return {
-    method,
-    headers: { 'Content-Type': 'application/json' },
-    ...(body === undefined ? {} : { body: JSON.stringify(body) }),
-  }
-}
-async function saved(path: string, init: RequestInit, token: string) {
-  if (backendSession()?.token !== token)
-    throw new Error('Your signed-in account has changed. Reload the page.')
-  const result: unknown = await (await backendRequest(path, init, token)).json()
+const accountChanged = 'Your signed-in account has changed. Reload the page.'
+
+async function saved(path: string, init: RequestInit, userId: string) {
+  if (currentAccountId() !== userId) throw new Error(accountChanged)
+  const result: unknown = await (await backendRequest(path, init)).json()
   if (
     !result ||
     typeof result !== 'object' ||
     Array.isArray(result) ||
     ('id' in result && typeof result.id !== 'string') ||
-    ('batchId' in result && typeof result.batchId !== 'string')
+    ('batchId' in result && typeof result.batchId !== 'string') ||
+    ('temporaryPassword' in result && typeof result.temporaryPassword !== 'string')
   )
     throw new Error('The backend returned an invalid save response.')
-  return result as { id?: string; batchId?: string }
+  return result as CommandResult
 }
 
-async function mutate(command: Command, token: string) {
-  const save = (path: string, init: RequestInit) => saved(path, init, token)
+async function mutate(command: Command, userId: string) {
+  const save = (path: string, init: RequestInit) => saved(path, init, userId)
   switch (command.op) {
     case 'workspace':
       return save('/programmes', json('POST', { name: command.name }))
@@ -160,6 +141,12 @@ async function mutate(command: Command, token: string) {
         }),
       )
     }
+    case 'approveUser':
+      return save(`/accounts/${encodeURIComponent(command.id)}/approval`, json('POST'))
+    case 'rejectUser':
+      return save(`/accounts/${encodeURIComponent(command.id)}/approval`, json('DELETE'))
+    case 'issuePassword':
+      return save(`/accounts/${encodeURIComponent(command.id)}/temporary-password`, json('POST'))
     case 'deleteApplicant':
       return save(
         `/applications/${encodeURIComponent(command.id)}`,
@@ -238,46 +225,36 @@ async function mutate(command: Command, token: string) {
   }
 }
 
-function requireSession(userId: string | null) {
-  if (!userId || backendSession()?.userId !== userId) throw new Error('Sign in to continue.')
+function requireSession(userId: string | null): asserts userId is string {
+  if (!userId || currentAccountId() !== userId) throw new Error('Sign in to continue.')
 }
 export const httpAdmissionsService: AdmissionsService = {
   async query<Q extends Query>(query: Q, userId: string | null): Promise<QueryResult<Q>> {
     requireSession(userId)
-    const token = backendSession()?.token
     const data = await snapshot()
-    if (
-      data.subject !== userId ||
-      backendSession()?.userId !== userId ||
-      backendSession()?.token !== token
-    )
-      throw new Error('Your signed-in account has changed. Reload the page.')
+    if (data.subject !== userId || currentAccountId() !== userId) throw new Error(accountChanged)
     return project(data, query) as QueryResult<Q>
   },
   async command(command, userId) {
     requireSession(userId)
-    const token = backendSession()?.token
-    const result = await mutate(command, token!)
+    const result = await mutate(command, userId)
     if (['workspace', 'rubric', 'user', 'create', 'importBatch'].includes(command.op) && !result.id)
       throw new Error('The backend returned an invalid save response.')
     if (['create', 'importBatch'].includes(command.op) && !result.batchId)
       throw new Error('The backend returned an invalid save response.')
+    if (command.op === 'issuePassword' && !result.temporaryPassword)
+      throw new Error('The backend returned an invalid save response.')
     requireSession(userId)
-    if (backendSession()?.token !== token)
-      throw new Error('Your signed-in account has changed. Reload the page.')
     pending = undefined
     return result
   },
   async originalDocument(id, userId) {
     requireSession(userId)
-    const token = backendSession()?.token
     const response = await backendRequest(`/documents/${encodeURIComponent(id)}`)
     if (response.headers.get('content-type')?.split(';')[0] !== 'application/pdf')
       throw new Error('The backend did not return a PDF.')
     const blob = await response.blob()
     requireSession(userId)
-    if (backendSession()?.token !== token)
-      throw new Error('Your signed-in account has changed. Reload the page.')
     return blob
   },
 }

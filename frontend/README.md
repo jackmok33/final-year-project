@@ -46,24 +46,26 @@ OneDrive cache replacement conflicts.
 
 Start PostgreSQL and FastAPI first using the [backend guide](../backend/README.md).
 The frontend always uses the server. Development proxies `/api` to port 8000;
-`VITE_API_BASE_URL` can override it. For deployment, configure an HTTPS API or a
-same-origin reverse proxy for `/api/v1`. There is no browser-data fallback.
+set `UCL_BACKEND_URL` to proxy to another address. For deployment, serve the website and
+`/api/v1` from the same HTTPS address: the session cookie works only there.
+`VITE_API_BASE_URL` accepts only a path. There is no browser-data fallback.
 
 ## Sign in
 
-Use an active database account's email and its **password**. The password is the
-account's access token, issued through the private server token file; users cannot
-choose their own yet.
-Tokens are account credentials, separate from model API keys; keep them out of Git.
-The token is kept in this tab's sessionStorage and removed on logout. This is the
-approved development authentication mechanism; password login and UCL SSO remain
-future work. Account help does not enumerate users before authentication.
+Use an active account's email and password. **Request an account** on the sign-in page
+sends a request that an administrator approves or rejects under Users. New accounts and
+resets use a temporary password, which the person must replace when they first sign in.
+Set up the central administrator with the
+[server command](../backend/README.md#accounts-and-sign-in).
+
+The session is an HttpOnly cookie that scripts cannot read, shared by the tabs of one
+browser. It ends at logout, after 30 minutes without activity, or after 12 hours. No
+password or credential is kept in browser storage. UCL single sign-on remains future work.
 
 The migrated test emails are `tutor@demo.ucl.local`, `tutor.b@demo.ucl.local` and
 `admin@demo.ucl.local`. The first tutor owns the migrated example courses. Tutors
 can read/change only their own courses; administrators manage accounts but cannot
 read another tutor's applications or original PDFs. Server checks enforce this.
-New accounts require a separately issued token before they can sign in.
 
 ## Programme and intake workflow
 
@@ -74,8 +76,7 @@ years are never added together. The
 collapsible sidebar has Dashboard and one expandable group per programme holding its
 intake years; the group for the current page starts open. The header avatar opens account details, Change password and Logout.
 Change password opens a Mantis form with current/new password and confirmation.
-The form validates its fields but cannot save until account authentication is
-connected; entered passwords are never persisted or sent to the mock backend.
+Saving signs out every other device. Drafts are never stored.
 The three examples display as **CSML**, **ML** and **CS** with years such as 26/27.
 Their full stored names remain Computational Statistics and Machine Learning MSc,
 Machine Learning MSc and Computer Science MSc. Other programme names display as
@@ -342,12 +343,12 @@ untouched as a migration backup; it is not read by the running application.
 Admin login opens **Users**. The sidebar has **Users** and **Service health**.
 The account table shows name/email, readable role labels and active status. New
 account and Edit open a Mantis dialog with name, email, role and active status;
-cancel discards the draft and save errors keep it for retry. The last active
-administrator cannot be deactivated or lose the admin role. Deactivation preserves
+cancel discards the draft and save errors keep it for retry. Only the
+central administrator can manage other administrators, and nobody can deactivate it. Deactivation preserves
 course ownership and attribution; account deletion is not exposed.
 
-**Service health** (`/admin/health`) performs a read-only `GET /health` against
-`VITE_API_BASE_URL`, with a ten-second timeout and a manual Refresh status action.
+**Service health** (`/admin/health`) performs a read-only `GET /health`,
+with a ten-second timeout and a manual Refresh status action.
 It shows Available only after validating the response. Missing configuration,
 connection failures and invalid responses remain explicit; no simulated status is
 substituted. The current API reports mock assessment mode and unconfigured database/
@@ -385,7 +386,7 @@ bands, date when available and demo outcome, including before a full assessment.
 The [full assessment pilot](../backend/README.md#full-assessment-workflow) also
 connects Request evaluation and Re-run AI evaluation to all five specialists
 when enabled for approved synthetic PDFs. It saves the summary, four section
-scores and English eligibility in PostgreSQL. Production password/SSO login
+scores and English eligibility in PostgreSQL. UCL single sign-on
 remains future work.
 
 Current-decision summaries and PDF limits are shared domain helpers; pages retain
@@ -415,9 +416,9 @@ PLAYWRIGHT_BROWSERS_PATH=/private/tmp/ucl-admissions-browsers npm run test:e2e
 
 Both browser suites require distinct `DATABASE_URL` and `TEST_DATABASE_URL` values;
 the latter must end in `_test`. They explicitly migrate/reset only that test
-database and launch an isolated FastAPI on port 8001 with synthetic token hashes.
-Never point these at development records. The main suite builds in `e2e` mode
-against port 8001. Playwright serves production output on port 4173; do not rebuild `dist` during
+database and launch an isolated FastAPI on port 8001 with synthetic accounts.
+Never point these at development records. The preview server proxies `/api`
+to port 8001. Playwright serves production output on port 4173; do not rebuild `dist` during
 a browser run. Desktop is the design priority; a basic small-screen keyboard and
 navigation regression remains. Axe checks complement, rather than replace, manual
 accessibility testing. Reports/screenshots are ignored under `test-results/frontend/`

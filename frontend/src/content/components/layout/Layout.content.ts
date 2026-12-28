@@ -12,7 +12,6 @@ export const layoutContent = {
   workspaceNavigation: workspaceNavigationContent.workspaceNavigation,
   changePassword: 'Change password',
   closePassword: 'Close change password',
-  passwordMismatch: 'New passwords must match.',
-  passwordUnchanged: 'Choose a different new password.',
-  passwordUnavailable: 'Your password was not changed. Contact your administrator for a new one.',
+  passwordChanged: 'Password changed. Your other devices have been signed out.',
+  signOutFailed: 'You are still signed in. Check the connection and log out again.',
 } as const

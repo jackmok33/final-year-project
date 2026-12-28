@@ -2,7 +2,7 @@
 export const demoSignInContent = {
   signIn: 'Sign in',
   signInAction: 'Sign In',
-  noAccount: 'Need access?',
+  noAccount: 'Request an account',
   email: 'Email',
   password: 'Password',
   emailPlaceholder: 'Enter your email',

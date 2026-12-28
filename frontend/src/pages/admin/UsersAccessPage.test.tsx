@@ -24,7 +24,10 @@ vi.mock('../../hooks/useWorkspace', async () => ({
 }))
 
 describe('user management', () => {
-  beforeEach(resetPageMocks)
+  beforeEach(() => {
+    resetPageMocks()
+    apiMocks.useMeQuery.mockReturnValue(queryResult(administrator))
+  })
   const show = () => renderPage(<UsersAccessPage />, '/admin/users', '*')
 
   it('shows accounts without programme dependencies or a permanently open editor', () => {
@@ -98,15 +101,14 @@ describe('user management', () => {
     expect(screen.getByRole('alert')).toHaveTextContent('Email already assigned')
   })
 
-  it('surfaces the last-administrator protection without closing the draft', async () => {
-    unwrap.mockRejectedValue(new Error('Keep at least one active administrator.'))
-    mutation.error = { data: 'Keep at least one active administrator.' }
+  it('keeps the central administrator active and in the role', async () => {
     show()
+    expect(
+      screen.queryByRole('button', { name: `Deactivate ${administrator.name}` }),
+    ).not.toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: `Edit ${administrator.name}` }))
-    await userEvent.click(screen.getByLabelText('Account active'))
-    await userEvent.click(screen.getByRole('button', { name: 'Save account' }))
-    expect(screen.getByRole('alert')).toHaveTextContent('Keep at least one active administrator.')
-    expect(screen.getByRole('dialog', { name: 'Edit account' })).toBeInTheDocument()
+    expect(screen.getByLabelText('Account active')).toBeDisabled()
+    expect(screen.queryByRole('button', { name: 'Issue temporary password' })).toBeNull()
   })
 
   it('blocks edits, duplicate saves and dismissal while saving', async () => {
@@ -144,6 +146,86 @@ describe('user management', () => {
     expect(screen.getByRole('dialog', { name: 'Create account' })).toBeInTheDocument()
     expect(screen.getByLabelText(/Name/)).toHaveValue('Replacement draft')
     expect(screen.queryByText('Account saved.')).not.toBeInTheDocument()
+  })
+
+  const waiting = {
+    ...tutor,
+    id: 'waiting',
+    name: 'New tutor',
+    email: 'new@example.test',
+    active: false,
+    pending: true,
+    createdAt: '2026-12-28T10:00:00Z',
+  }
+
+  it('lists requests apart from accounts, and approves or rejects them', async () => {
+    apiMocks.useUsersQuery.mockReturnValue(queryResult([tutor, administrator, waiting]))
+    show()
+    const accounts = within(screen.getByRole('table', { name: 'User accounts' }))
+    expect(accounts.queryByText('New tutor')).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Approve New tutor' }))
+    expect(command).toHaveBeenLastCalledWith({ op: 'approveUser', id: 'waiting' })
+    expect(await screen.findByText('New tutor can now sign in.')).toBeVisible()
+    await userEvent.click(screen.getByRole('button', { name: 'Reject New tutor' }))
+    expect(command).toHaveBeenCalledOnce()
+    const dialog = within(screen.getByRole('dialog', { name: 'Reject New tutor?' }))
+    await userEvent.click(dialog.getByRole('button', { name: 'Confirm' }))
+    expect(command).toHaveBeenLastCalledWith({ op: 'rejectUser', id: 'waiting' })
+    expect(await screen.findByText("New tutor's request was deleted.")).toBeVisible()
+  })
+
+  it('confirms before deactivating and reactivates directly', async () => {
+    const view = show()
+    await userEvent.click(screen.getByRole('button', { name: `Deactivate ${tutor.name}` }))
+    await userEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+    expect(command).not.toHaveBeenCalled()
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    await userEvent.click(screen.getByRole('button', { name: `Deactivate ${tutor.name}` }))
+    await userEvent.click(screen.getByRole('button', { name: 'Confirm' }))
+    expect(command).toHaveBeenCalledWith({ op: 'user', user: { ...tutor, active: false } })
+    expect(await screen.findByText(/was signed out and can no longer sign in/)).toBeVisible()
+    view.unmount()
+    apiMocks.useUsersQuery.mockReturnValue(queryResult([{ ...tutor, active: false }]))
+    show()
+    await userEvent.click(screen.getByRole('button', { name: `Reactivate ${tutor.name}` }))
+    expect(command).toHaveBeenLastCalledWith({ op: 'user', user: tutor })
+    expect(await screen.findByText(`${tutor.name} can sign in again.`)).toBeVisible()
+  })
+
+  it('issues a temporary password after confirmation and shows it once', async () => {
+    unwrap.mockResolvedValue({ id: tutor.id, temporaryPassword: 'abcde-fghjk' })
+    show()
+    await userEvent.click(screen.getByRole('button', { name: `Edit ${tutor.name}` }))
+    await userEvent.click(screen.getByRole('button', { name: 'Issue temporary password' }))
+    expect(command).not.toHaveBeenCalled()
+    await userEvent.click(screen.getByRole('button', { name: 'Confirm' }))
+    expect(command).toHaveBeenCalledWith({ op: 'issuePassword', id: tutor.id })
+    expect(await screen.findByRole('textbox', { name: 'Temporary password' })).toHaveValue(
+      'abcde-fghjk',
+    )
+    await userEvent.click(screen.getByRole('button', { name: 'Done' }))
+    await waitFor(() => expect(screen.queryByDisplayValue('abcde-fghjk')).not.toBeInTheDocument())
+    expect(mutation.reset).toHaveBeenCalled()
+  })
+
+  it('shows the temporary password of a newly created account', async () => {
+    unwrap.mockResolvedValue({ id: 'new', temporaryPassword: 'abcde-fghjk' })
+    show()
+    await userEvent.click(screen.getByRole('button', { name: 'New account' }))
+    await userEvent.type(screen.getByLabelText(/Name/), 'Added person')
+    await userEvent.type(screen.getByLabelText(/Email/), 'added@example.test')
+    await userEvent.click(screen.getByRole('button', { name: 'Create account' }))
+    expect(await screen.findByText(/Give this password to Added person/)).toBeInTheDocument()
+  })
+
+  it('keeps a failed confirmation open with its reason', async () => {
+    unwrap.mockRejectedValue(new Error('Account not found.'))
+    mutation.error = { data: 'Account not found.' }
+    show()
+    await userEvent.click(screen.getByRole('button', { name: `Deactivate ${tutor.name}` }))
+    const dialog = within(screen.getByRole('dialog'))
+    await userEvent.click(dialog.getByRole('button', { name: 'Confirm' }))
+    expect(dialog.getByRole('alert')).toHaveTextContent('Account not found.')
   })
 
   it('shows loading and query errors without requesting programme metadata', () => {

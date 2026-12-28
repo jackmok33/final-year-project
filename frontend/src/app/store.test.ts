@@ -39,20 +39,17 @@ describe('Redux session and interface state', () => {
       expect(store.getState().ui.intakeByUser).toEqual({})
     },
   )
-  it('persists sign-in/out without persisting PDFs or API records', async () => {
+  it('tracks sign-in/out without keeping the account in browser storage', async () => {
     const { store, signIn, signOut } = await import('./store')
     expect(store.getState().session.userId).toBeNull()
-    const { saveBackendSession } = await import('../services/http/backendSession')
-    saveBackendSession('tutor-a', 'a'.repeat(40))
-    store.dispatch(signIn('tutor-a'))
-    expect(store.getState().session.userId).toBe('tutor-a')
-    expect(JSON.parse(sessionStorage.getItem('ucl-backend-auth')!).userId).toBe('tutor-a')
-    expect(Object.keys(sessionStorage)).toEqual(
-      expect.arrayContaining(['ucl-backend-auth', 'ucl-backend-workspaces']),
-    )
+    const { currentAccountId } = await import('../services/http/backendSession')
+    store.dispatch(signIn({ id: 'tutor-a', mustChangePassword: true }))
+    expect(store.getState().session).toEqual({ userId: 'tutor-a', mustChangePassword: true })
+    expect(currentAccountId()).toBe('tutor-a')
+    expect(JSON.stringify(Object.values(sessionStorage))).not.toContain('tutor-a')
     store.dispatch(signOut())
-    expect(store.getState().session.userId).toBeNull()
-    expect(sessionStorage.getItem('ucl-backend-auth')).toBeNull()
+    expect(store.getState().session).toEqual({ userId: null, mustChangePassword: false })
+    expect(currentAccountId()).toBeUndefined()
   })
   it('stores workspace preferences independently for each user and restores after reload', async () => {
     let mod = await import('./store')
@@ -84,7 +81,7 @@ describe('Redux session and interface state', () => {
       throw new Error('Blocked')
     })
     const { store, signIn, selectProgramme } = await import('./store')
-    store.dispatch(signIn('tutor-a'))
+    store.dispatch(signIn({ id: 'tutor-a', mustChangePassword: false }))
     store.dispatch(selectProgramme({ userId: 'tutor-a', programmeId: 'programme-2' }))
     expect(store.getState().session.userId).toBe('tutor-a')
     expect(store.getState().ui.programmeByUser['tutor-a']).toBe('programme-2')

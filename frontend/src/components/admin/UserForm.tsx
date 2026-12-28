@@ -24,6 +24,9 @@ export function UserForm({
   setRole,
   save,
   cancel,
+  canGrantAdmin = false,
+  statusLocked = false,
+  onIssuePassword,
 }: {
   form: User
   setForm: (user: User) => void
@@ -33,6 +36,11 @@ export function UserForm({
   setRole: (role: 'both' | 'tutor' | 'admin') => void
   save: () => Promise<void>
   cancel: () => void
+  /** Only the central administrator can choose an administrator role. */
+  canGrantAdmin?: boolean
+  /** The central administrator keeps the role and stays active. */
+  statusLocked?: boolean
+  onIssuePassword?: () => void
 }) {
   const content = useContent('userForm')
   const fieldId = useId()
@@ -82,22 +90,33 @@ export function UserForm({
             value={role}
             onChange={(e) => setRole(e.target.value as 'both' | 'tutor' | 'admin')}
           >
-            <MenuItem value="tutor">{content.admissionsTutor}</MenuItem>
-            <MenuItem value="admin">{content.administrator}</MenuItem>
-            <MenuItem value="both">{content.tutorAdministrator}</MenuItem>
+            {!statusLocked && <MenuItem value="tutor">{content.admissionsTutor}</MenuItem>}
+            {canGrantAdmin && <MenuItem value="admin">{content.administrator}</MenuItem>}
+            {canGrantAdmin && <MenuItem value="both">{content.tutorAdministrator}</MenuItem>}
           </TextField>
         </Stack>
         <FormControlLabel
           control={
             <Switch
               color="secondary"
-              disabled={saving}
+              disabled={saving || statusLocked}
               checked={form.active}
               onChange={(e) => setForm({ ...form, active: e.target.checked })}
             />
           }
           label={content.accountActive}
         />
+        {onIssuePassword && (
+          <Button
+            type="button"
+            variant="outlined"
+            onClick={onIssuePassword}
+            disabled={saving}
+            sx={{ alignSelf: 'flex-start' }}
+          >
+            {content.issuePassword}
+          </Button>
+        )}
         <ErrorNotice error={error} />
         <FormActions>
           <Button type="button" onClick={cancel} disabled={saving}>

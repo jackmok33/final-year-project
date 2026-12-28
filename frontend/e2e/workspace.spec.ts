@@ -1,5 +1,5 @@
 /** Playwright tests for routes, breadcrumbs, tables, decisions, corrections, criteria and uploads. */
-import { resetBackend, accountToken } from './helpers/server'
+import { resetBackend, accountPassword } from './helpers/server'
 import { test, expect, type Page } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
 import { PDFDocument } from 'pdf-lib'
@@ -58,7 +58,7 @@ async function login(page: Page, role = 'tutor-a') {
           ? 'tutor.b@demo.ucl.local'
           : 'tutor@demo.ucl.local',
     )
-  await page.getByLabel('Password', { exact: true }).fill(accountToken(role))
+  await page.getByLabel('Password', { exact: true }).fill(accountPassword(role))
   await page.getByRole('button', { name: 'Sign In', exact: true }).click()
   await expect(page.locator('main h1')).toHaveText(role === 'admin-a' ? 'Users' : 'Programme')
 }
@@ -82,15 +82,11 @@ async function pdf(pages = 1) {
 }
 async function storedPdfHashes(page: Page) {
   return page.evaluate(async () => {
-    const session = JSON.parse(sessionStorage.getItem('ucl-backend-auth')!)
-    const headers = { Authorization: `Bearer ${session.token}` }
-    const base = 'http://127.0.0.1:8001/api/v1'
-    const data = await (await fetch(base + '/workspace', { headers })).json()
+    const base = '/api/v1'
+    const data = await (await fetch(base + '/workspace')).json()
     return Promise.all(
       data.documents.map(async (doc: { id: string }) => {
-        const file = await (
-          await fetch(base + '/documents/' + encodeURIComponent(doc.id), { headers })
-        ).blob()
+        const file = await (await fetch(base + '/documents/' + encodeURIComponent(doc.id))).blob()
         return {
           id: doc.id,
           size: file.size,
@@ -394,7 +390,7 @@ test('account menu opens the password form and logs out without changing account
   await expect(dialog.getByRole('alert')).toBeVisible()
   await dialog.getByLabel(/^Confirm new password/).fill('temporary-password')
   await dialog.getByRole('button', { name: 'Change password', exact: true }).click()
-  await expect(dialog.getByRole('alert')).toContainText(/password was not changed/i)
+  await expect(dialog.getByRole('alert')).toContainText(/current password is incorrect/i)
   expect(await dataset(page)).toEqual(original)
   await audit(page)
   await page.screenshot({ path: info.outputPath('change-password-popup.png'), fullPage: true })
@@ -937,6 +933,7 @@ test('admin users and service health remain functional without obsolete tools', 
   await create.getByLabel(/^Email/).fill('new@demo.ucl.local')
   await create.getByRole('button', { name: 'Create account', exact: true }).click()
   await expect(create).toHaveCount(0)
+  await page.getByRole('button', { name: 'Done', exact: true }).click()
   await page.getByRole('button', { name: 'Edit New tutor', exact: true }).click()
   const edit = page.getByRole('dialog', { name: 'Edit account', exact: true })
   await edit.getByRole('switch', { name: 'Account active', exact: true }).uncheck()
@@ -945,10 +942,7 @@ test('admin users and service health remain functional without obsolete tools', 
   await expect(page.getByRole('row', { name: /New tutor/ })).toContainText('Inactive')
   const administrator = (await dataset(page)).users.find((user) => user.id === 'admin-a')!
   await page.getByRole('button', { name: `Edit ${administrator.name}`, exact: true }).click()
-  await edit.getByRole('switch', { name: 'Account active', exact: true }).uncheck()
-  await edit.getByRole('button', { name: 'Save account', exact: true }).click()
-  await expect(edit.getByRole('alert')).toContainText(/active administrator/i)
-  expect((await dataset(page)).users.find((user) => user.id === 'admin-a')!.active).toBe(true)
+  await expect(edit.getByRole('switch', { name: 'Account active', exact: true })).toBeDisabled()
   await edit.getByRole('button', { name: 'Cancel', exact: true }).click()
   await audit(page)
   await page.screenshot({ path: info.outputPath('admin-users.png'), fullPage: true })

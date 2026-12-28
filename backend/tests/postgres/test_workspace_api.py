@@ -9,7 +9,7 @@ from sqlalchemy import func, select
 from app.main import create_app
 from app.models import Application, Document, StoredRubric, UploadBatch
 from app.seed import seed_demo
-from tests.document_fixtures import auth, enable_documents, make_pdf
+from tests.document_fixtures import auth, make_pdf, sign_in_everyone
 
 pytestmark = pytest.mark.postgres
 
@@ -18,7 +18,7 @@ pytestmark = pytest.mark.postgres
 def workspace_client(db_engine, db_session, monkeypatch, tmp_path):
     seed_demo(db_session)
     db_session.commit()
-    enable_documents(monkeypatch, tmp_path)
+    sign_in_everyone(db_session)
     monkeypatch.setenv("DATABASE_URL", db_engine.url.render_as_string(hide_password=False))
     with TestClient(create_app()) as client:
         yield client
@@ -221,33 +221,6 @@ def test_criteria_versions_are_immutable_and_optimistic(workspace_client, db_ses
         == 409
     )
     assert db_session.scalar(select(func.count()).select_from(StoredRubric)) == 2
-
-
-def test_admin_accounts_and_last_admin_guard(workspace_client):
-    admin = workspace_client.get("/api/v1/workspace", headers=auth("admin-a")).json()
-    assert len(admin["users"]) == 4 and admin["applications"] == [] and admin["documents"] == []
-    payload = {
-        "name": "Admin",
-        "email": "admin@demo.ucl.local",
-        "roles": ["admin"],
-        "active": False,
-    }
-    assert (
-        workspace_client.put(
-            "/api/v1/accounts/admin-a", json=payload, headers=auth("admin-a")
-        ).status_code
-        == 409
-    )
-    payload = {"name": "New tutor", "email": "new@example.test", "roles": ["tutor"], "active": True}
-    assert (
-        workspace_client.post("/api/v1/accounts", json=payload, headers=auth()).status_code == 403
-    )
-    created = workspace_client.post("/api/v1/accounts", json=payload, headers=auth("admin-a"))
-    assert created.status_code == 201, created.text
-    assert (
-        workspace_client.post("/api/v1/accounts", json=payload, headers=auth("admin-a")).status_code
-        == 409
-    )
 
 
 def test_delete_is_confirmed_and_owned_and_removes_originals(workspace_client, db_session):

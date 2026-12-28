@@ -2,7 +2,7 @@
 import TeamOutlined from '@ant-design/icons/TeamOutlined'
 import HeartOutlined from '@ant-design/icons/HeartOutlined'
 import DashboardOutlined from '@ant-design/icons/DashboardOutlined'
-import { Box, Container, Drawer, Toolbar } from '@mui/material'
+import { Alert, Box, Container, Drawer, Snackbar, Toolbar } from '@mui/material'
 import { useEffect, useState } from 'react'
 import { Outlet, useLocation, useMatch, useSearchParams } from 'react-router-dom'
 import {
@@ -33,10 +33,13 @@ import {
 } from '../../domain/programmeDisplay'
 import { intakeYears, normalizeIntakeYear, applicationIntakeYear } from '../../domain/intakes'
 import { useContent } from '../../hooks/useContent'
+import { useIdleSignOut } from '../../hooks/useIdleSignOut'
+import { usePasswordChange } from '../../hooks/usePasswordChange'
+import { signOutAccount } from '../../services/http/account'
 import Footer from '../../mantis/layout/Footer'
 import MiniDrawerStyled from '../../mantis/layout/MiniDrawerStyled'
 import CustomizedDialog from '../../mantis/components/CustomizedDialog'
-import { ChangePasswordForm, type PasswordDraft } from '../auth/ChangePasswordForm'
+import { ChangePasswordForm } from '../auth/ChangePasswordForm'
 import { WorkspaceHeader } from './WorkspaceHeader'
 import {
   WorkspaceNavigation,
@@ -51,12 +54,11 @@ export function Layout() {
   const [params] = useSearchParams()
   const [accountAnchor, setAccountAnchor] = useState<HTMLElement | null>(null)
   const [passwordOpen, setPasswordOpen] = useState(false)
-  const [passwordDraft, setPasswordDraft] = useState<PasswordDraft>({
-    currentPassword: '',
-    newPassword: '',
-    confirmPassword: '',
+  const [notice, setNotice] = useState<{ severity: 'success' | 'error'; text: string }>()
+  const password = usePasswordChange(() => {
+    setPasswordOpen(false)
+    setNotice({ severity: 'success', text: content.passwordChanged })
   })
-  const [passwordMessage, setPasswordMessage] = useState('')
   const { data: programmeIntakes } = useProgrammeIntakesQuery(undefined, {
     skip: !user?.roles.includes('tutor'),
   })
@@ -196,25 +198,30 @@ export function Layout() {
   function closeNavigation() {
     dispatch(setNavigationOpen(false))
   }
-  function logout() {
-    setAccountAnchor(null)
-    closeNavigation()
+  function leave() {
     dispatch(signOut())
     dispatch(admissionsApi.util.resetApiState())
   }
+  async function logout() {
+    setAccountAnchor(null)
+    closeNavigation()
+    try {
+      await signOutAccount()
+      leave()
+    } catch {
+      setNotice({ severity: 'error', text: content.signOutFailed })
+    }
+  }
+  // Hide the records even if the server cannot be reached; it also ends unused sessions itself.
+  useIdleSignOut(
+    () =>
+      void signOutAccount()
+        .catch(() => undefined)
+        .finally(leave),
+  )
   function closePassword() {
     setPasswordOpen(false)
-    setPasswordDraft({ currentPassword: '', newPassword: '', confirmPassword: '' })
-    setPasswordMessage('')
-  }
-  function submitPassword() {
-    if (passwordDraft.newPassword !== passwordDraft.confirmPassword) {
-      setPasswordMessage(content.passwordMismatch)
-    } else if (passwordDraft.newPassword === passwordDraft.currentPassword) {
-      setPasswordMessage(content.passwordUnchanged)
-    } else {
-      setPasswordMessage(content.passwordUnavailable)
-    }
+    password.reset()
   }
   const navigation = (drawerOpen: boolean) => (
     <WorkspaceNavigation
@@ -271,7 +278,7 @@ export function Layout() {
             setAccountAnchor(null)
             setPasswordOpen(true)
           }}
-          onSignOut={logout}
+          onSignOut={() => void logout()}
         />
         <Toolbar aria-hidden="true" sx={{ minHeight: `${headerHeight}px !important` }} />
         <Container
@@ -301,18 +308,20 @@ export function Layout() {
         title={content.changePassword}
         closeLabel={content.closePassword}
         onClose={closePassword}
+        busy={password.form.saving}
       >
-        <ChangePasswordForm
-          values={passwordDraft}
-          message={passwordMessage}
-          onChange={(field, value) => {
-            setPasswordDraft((draft) => ({ ...draft, [field]: value }))
-            setPasswordMessage('')
-          }}
-          onSubmit={submitPassword}
-          onCancel={closePassword}
-        />
+        <ChangePasswordForm {...password.form} onCancel={closePassword} />
       </CustomizedDialog>
+      <Snackbar
+        open={!!notice}
+        autoHideDuration={8000}
+        onClose={(_event, reason) => reason !== 'clickaway' && setNotice(undefined)}
+        anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
+      >
+        <Alert severity={notice?.severity} variant="filled" onClose={() => setNotice(undefined)}>
+          {notice?.text}
+        </Alert>
+      </Snackbar>
     </Box>
   )
 }

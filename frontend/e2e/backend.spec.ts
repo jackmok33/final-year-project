@@ -1,7 +1,7 @@
 /** Playwright tests against FastAPI + PostgreSQL: full assessment, English test and service health. */
 import {
   resetBackend,
-  accountToken,
+  accountPassword,
   englishTestReport,
   processEnglishTestCheck,
   fullAssessmentDirectory,
@@ -36,7 +36,7 @@ test('full assessment flow saves four section scores and an overall summary', as
   test.setTimeout(process.env.UCL_FULL_ASSESSMENT_LIVE === 'true' ? 1300000 : 150000)
   await page.goto('/login')
   await page.getByRole('textbox', { name: 'Email', exact: true }).fill('tutor@demo.ucl.local')
-  await page.getByLabel('Password', { exact: true }).fill(accountToken('tutor-a'))
+  await page.getByLabel('Password', { exact: true }).fill(accountPassword('tutor-a'))
   await page.getByRole('button', { name: 'Sign In', exact: true }).click()
   await expect(page.locator('main h1')).toHaveText('Programme')
   await page.goto('/programmes/programme-1/intakes/2026-27/applications/new')
@@ -114,7 +114,7 @@ test('English test check populates the evidence summary and opens the original r
   test.setTimeout(150000)
   await page.goto('/login')
   await page.getByRole('textbox', { name: 'Email', exact: true }).fill('tutor@demo.ucl.local')
-  await page.getByLabel('Password', { exact: true }).fill(accountToken('tutor-a'))
+  await page.getByLabel('Password', { exact: true }).fill(accountPassword('tutor-a'))
   await page.getByRole('button', { name: 'Sign In', exact: true }).click()
   await expect(page.locator('main h1')).toHaveText('Programme')
   await page.goto('/programmes/programme-1/intakes/2026-27/applications/new')
@@ -185,11 +185,11 @@ test('administrator service health checks the API and recovers after a connectio
 }, info) => {
   await page.goto('/login')
   await page.getByRole('textbox', { name: 'Email', exact: true }).fill('admin@demo.ucl.local')
-  await page.getByLabel('Password', { exact: true }).fill(accountToken('admin-a'))
+  await page.getByLabel('Password', { exact: true }).fill(accountPassword('admin-a'))
   await page.getByRole('button', { name: 'Sign In', exact: true }).click()
   await expect(page.locator('main h1')).toHaveText('Users')
 
-  const healthUrl = 'http://127.0.0.1:8001/api/v1/health'
+  const healthUrl = 'http://127.0.0.1:5174/api/v1/health'
   const responsePromise = page.waitForResponse(
     (response) => response.url() === healthUrl && response.request().method() === 'GET',
   )
@@ -247,7 +247,7 @@ for (const viewport of [
     await page.setViewportSize({ width: viewport.width, height: viewport.height })
     await page.goto('/login')
     await page.getByRole('textbox', { name: 'Email', exact: true }).fill('tutor@demo.ucl.local')
-    await page.getByLabel('Password', { exact: true }).fill(accountToken('tutor-a'))
+    await page.getByLabel('Password', { exact: true }).fill(accountPassword('tutor-a'))
     await page.getByRole('button', { name: 'Sign In', exact: true }).click()
     await expect(page.locator('main h1')).toHaveText('Programme')
     await page.goto('/applications/APP-2026-0143')
@@ -305,16 +305,13 @@ for (const viewport of [
     await expect(page.getByText('Page 2 of 4', { exact: true })).toBeVisible()
     await expect(page.getByRole('button', { name: 'Download original', exact: true })).toBeVisible()
     await page.getByRole('tab', { name: 'AI recommendation', exact: true }).click()
-    await page.route(
-      'http://127.0.0.1:8001/api/v1/applications/APP-2026-0143/evaluations',
-      (route) => route.abort(),
-    )
+    await page.route('**/api/v1/applications/APP-2026-0143/evaluations', (route) => route.abort())
     await reEvaluate(page)
     await expect(page.getByText(/Cannot reach the application backend/)).toBeVisible()
     await expect(page.getByText(/FastAPI mock assessment: Offer/)).toBeVisible()
     await page.reload()
     await expect(page.getByText(/FastAPI mock assessment: Offer/)).toBeVisible()
-    await page.unroute('http://127.0.0.1:8001/api/v1/applications/APP-2026-0143/evaluations')
+    await page.unroute('**/api/v1/applications/APP-2026-0143/evaluations')
     await page.goto('/criteria')
     await page.getByRole('button', { name: 'Recommendation thresholds' }).click()
     await page.getByLabel('Offer from', { exact: true }).fill('95')

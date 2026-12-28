@@ -15,7 +15,7 @@ const checkedAt = '2026-11-01T12:00:00.000Z'
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date'] })
   vi.setSystemTime(new Date(checkedAt))
-  vi.stubEnv('VITE_API_BASE_URL', 'http://127.0.0.1:8000/api/v1/')
+  vi.stubEnv('VITE_API_BASE_URL', '/api/v1/')
   vi.stubGlobal('fetch', fetchMock)
   fetchMock.mockReset()
 })
@@ -31,7 +31,7 @@ describe('backend health probe', () => {
   it('checks the real health endpoint without sending applicant or browser data', async () => {
     fetchMock.mockResolvedValue(Response.json(health))
     expect(await probeBackendHealth()).toEqual({ state: 'available', health, checkedAt })
-    expect(fetchMock).toHaveBeenCalledExactlyOnceWith('http://127.0.0.1:8000/api/v1/health', {
+    expect(fetchMock).toHaveBeenCalledExactlyOnceWith('/api/v1/health', {
       method: 'GET',
       cache: 'no-store',
       signal: expect.any(AbortSignal),

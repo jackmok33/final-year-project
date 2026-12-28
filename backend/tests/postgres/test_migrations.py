@@ -19,6 +19,16 @@ DOMAIN_TABLES = {
     "audit_events",
     "english_test_checks",
     "assessment_jobs",
+    "user_sessions",
+    "sign_in_throttles",
+}
+DIGEST_KEYS = {("user_sessions", "id"), ("sign_in_throttles", "id")}
+# Times that the application sets itself.
+EXPLICIT_TIMES = {
+    ("users", "temporary_password_expires_at"),
+    ("user_sessions", "last_used_at"),
+    ("user_sessions", "expires_at"),
+    ("sign_in_throttles", "last_attempt_at"),
 }
 
 
@@ -29,7 +39,7 @@ def test_migration_downgrade_upgrade_and_model_consistency(db_engine, migration_
     assert set(inspect(db_engine).get_table_names()) == DOMAIN_TABLES | {"alembic_version"}
     command.check(migration_config)
     with db_engine.connect() as connection:
-        assert connection.scalar(text("SELECT version_num FROM alembic_version")) == "20261227_0006"
+        assert connection.scalar(text("SELECT version_num FROM alembic_version")) == "20261228_0007"
 
 
 def test_column_types_nullability_and_defaults(db_engine):
@@ -41,6 +51,9 @@ def test_column_types_nullability_and_defaults(db_engine):
             assert column["nullable"] == (
                 (table, name)
                 in {
+                    ("users", "password_hash"),
+                    ("users", "temporary_password_expires_at"),
+                    ("sign_in_throttles", "paused_until"),
                     ("programmes", "created_by"),
                     ("programmes", "active_rubric_id"),
                     ("applications", "batch_id"),
@@ -54,10 +67,13 @@ def test_column_types_nullability_and_defaults(db_engine):
                 }
             )
             if name == "id" or name.endswith("_id") or name == "created_by":
-                assert isinstance(column["type"], String) and column["type"].length == 200
+                assert isinstance(column["type"], String) and column["type"].length == (
+                    64 if (table, name) in DIGEST_KEYS else 200
+                )
             if name.endswith("_at"):
                 assert isinstance(column["type"], DateTime) and column["type"].timezone
-                assert column["default"] == "now()"
+                expected = None if (table, name) in EXPLICIT_TIMES else "now()"
+                assert column["default"] == expected
     documents = {column["name"]: column for column in inspector.get_columns("documents")}
     assert isinstance(documents["pdf_bytes"]["type"], BYTEA)
     assert documents["sha256"]["type"].length == 64
@@ -70,6 +86,7 @@ def test_column_types_nullability_and_defaults(db_engine):
 def test_foreign_key_lookup_indexes_and_delete_rules(db_engine):
     inspector = inspect(db_engine)
     expected_actions = {
+        ("user_sessions", "user_id"): "CASCADE",
         ("programmes", "created_by"): "RESTRICT",
         ("programme_memberships", "user_id"): "CASCADE",
         ("programme_memberships", "programme_id"): "CASCADE",

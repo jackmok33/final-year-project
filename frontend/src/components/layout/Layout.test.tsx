@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 /** Tests for Layout.tsx. */
-import { render, screen } from '@testing-library/react'
+import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -17,6 +17,17 @@ import {
 import { renderPage } from '../../test/renderPage'
 import { Layout } from './Layout'
 import { ProtectedRoute } from '../auth/ProtectedRoute'
+import { useIdleSignOut } from '../../hooks/useIdleSignOut'
+import { changePassword, signOutAccount } from '../../services/http/account'
+vi.mock('../../hooks/useIdleSignOut', () => ({ useIdleSignOut: vi.fn() }))
+vi.mock('../../services/http/account', () => ({
+  signOutAccount: vi.fn(async () => undefined),
+  changePassword: vi.fn(async () => ({
+    id: 'tutor-a',
+    roles: ['tutor'],
+    mustChangePassword: false,
+  })),
+}))
 vi.mock('../../app/api', async () => (await import('../../test/pageMocks')).apiMocks)
 vi.mock('../../app/store', async () => (await import('../../test/pageMocks')).storeMocks)
 vi.mock('../../hooks/redux', async () => (await import('../../test/pageMocks')).reduxMocks)
@@ -104,7 +115,7 @@ describe('module sidebar', () => {
     expect(screen.queryByRole('link', { name: /\d{2}\/\d{2} intake/ })).not.toBeInTheDocument()
     expect(screen.queryByRole('menuitem', { name: 'All programmes' })).not.toBeInTheDocument()
     await userEvent.click(screen.getByRole('menuitem', { name: 'Logout' }))
-    expect(dispatch).toHaveBeenCalledWith({ type: 'session/signOut' })
+    await waitFor(() => expect(dispatch).toHaveBeenCalledWith({ type: 'session/signOut' }))
     expect(dispatch).toHaveBeenCalledWith({ type: 'api/reset' })
   })
   it('opens the canonical intake workspace when a sidebar programme is clicked and closes navigation', async () => {
@@ -256,35 +267,36 @@ describe('module sidebar', () => {
     expect(screen.getByLabelText(/Current password/)).toHaveValue('')
     expect(screen.getByLabelText(/^New password/)).toHaveValue('')
   })
-  it('validates matching, changed passwords without pretending to save or sending a command', async () => {
+  it('stays signed in and says so when the server cannot end the session', async () => {
+    vi.mocked(signOutAccount).mockRejectedValueOnce(new Error('offline'))
+    renderPage(<Layout />, '/applications', '*')
+    await userEvent.click(await screen.findByRole('button', { name: 'Account menu' }))
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Logout' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('You are still signed in.')
+    expect(dispatch).not.toHaveBeenCalledWith({ type: 'session/signOut' })
+  })
+  it('leaves an unattended screen even when the server cannot be reached', async () => {
+    renderPage(<Layout />, '/applications', '*')
+    vi.mocked(signOutAccount).mockRejectedValueOnce(new Error('offline'))
+    vi.mocked(useIdleSignOut).mock.lastCall![0]()
+    await waitFor(() => expect(dispatch).toHaveBeenCalledWith({ type: 'session/signOut' }))
+  })
+  it('saves a changed password, then closes the form and confirms it', async () => {
+    vi.mocked(changePassword).mockRejectedValueOnce(
+      new Error('Your current password is incorrect.'),
+    )
     renderPage(<Layout />, '/applications', '*')
     await userEvent.click(await screen.findByRole('button', { name: 'Account menu' }))
     await userEvent.click(screen.getByRole('menuitem', { name: 'Change password' }))
     await userEvent.type(screen.getByLabelText(/Current password/), 'old-password')
-    await userEvent.type(screen.getByLabelText(/^New password/), 'new-password')
-    await userEvent.type(screen.getByLabelText(/Confirm new password/), 'different-password')
+    await userEvent.type(screen.getByLabelText(/^New password/), 'violet kettle orbit')
+    await userEvent.type(screen.getByLabelText(/Confirm new password/), 'violet kettle orbit')
     await userEvent.click(screen.getByRole('button', { name: 'Change password' }))
-    expect(screen.getByText('New passwords must match.')).toBeInTheDocument()
-    await userEvent.clear(screen.getByLabelText(/^New password/))
-    await userEvent.clear(screen.getByLabelText(/Confirm new password/))
-    await userEvent.type(screen.getByLabelText(/^New password/), 'old-password')
-    await userEvent.type(screen.getByLabelText(/Confirm new password/), 'old-password')
+    expect(await screen.findByRole('alert')).toHaveTextContent('current password is incorrect')
     await userEvent.click(screen.getByRole('button', { name: 'Change password' }))
-    expect(screen.getByText('Choose a different new password.')).toBeInTheDocument()
-    await userEvent.clear(screen.getByLabelText(/^New password/))
-    await userEvent.clear(screen.getByLabelText(/Confirm new password/))
-    await userEvent.type(screen.getByLabelText(/^New password/), 'new-password')
-    await userEvent.type(screen.getByLabelText(/Confirm new password/), 'new-password')
-    await userEvent.click(screen.getByRole('button', { name: 'Change password' }))
-    expect(
-      screen.getByText('Your password was not changed. Contact your administrator for a new one.'),
-    ).toBeInTheDocument()
+    expect(await screen.findByText(/^Password changed\./)).toBeInTheDocument()
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    expect(changePassword).toHaveBeenLastCalledWith('old-password', 'violet kettle orbit')
     expect(apiMocks.useCommandMutation).not.toHaveBeenCalled()
-    expect(dispatch).not.toHaveBeenCalledWith(expect.objectContaining({ type: 'session/signOut' }))
-    await userEvent.click(screen.getByRole('button', { name: 'Close change password' }))
-    await userEvent.click(await screen.findByRole('button', { name: 'Account menu' }))
-    await userEvent.click(screen.getByRole('menuitem', { name: 'Change password' }))
-    expect(screen.getByLabelText(/Current password/)).toHaveValue('')
-    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
 })

@@ -8,9 +8,13 @@ import ReactDOM from 'react-dom/client'
 import { Provider } from 'react-redux'
 import { CssBaseline, ThemeProvider } from '@mui/material'
 import { BrowserRouter } from 'react-router-dom'
-import { store } from './app/store'
+import { signIn, store } from './app/store'
+import { restoreAccount } from './services/http/account'
 import { theme } from './app/theme'
 import { App } from './App'
+// An unreachable server leaves the visitor signed out; signing in then explains the problem.
+const account = await restoreAccount().catch(() => undefined)
+if (account) store.dispatch(signIn(account))
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
     <Provider store={store}>

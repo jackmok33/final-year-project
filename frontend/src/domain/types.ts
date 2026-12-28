@@ -43,6 +43,11 @@ export interface User {
   programmeIds: string[]
   canPublishCriteria: boolean
   active: boolean
+  /** Requested by the person themselves and waiting for an administrator. */
+  pending?: boolean
+  /** The one account that manages other administrators. */
+  centralAdmin?: boolean
+  createdAt?: string
 }
 export interface Programme {
   id: string

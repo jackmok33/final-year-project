@@ -15,6 +15,7 @@ function props() {
     onEmailChange: vi.fn(),
     onPasswordChange: vi.fn(),
     onTogglePassword: vi.fn(),
+    onRegister: vi.fn(),
     onHelp: vi.fn(),
     login: vi.fn(),
     error: undefined,
@@ -34,9 +35,10 @@ describe('DemoSignIn', () => {
     expect(callbacks.onPasswordChange).toHaveBeenCalledWith('secretx')
     await userEvent.click(screen.getByRole('button', { name: 'Show password' }))
     expect(callbacks.onTogglePassword).toHaveBeenCalledOnce()
-    await userEvent.click(screen.getByRole('button', { name: 'Need access?' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Request an account' }))
     await userEvent.click(screen.getByRole('button', { name: 'Forgot password?' }))
-    expect(callbacks.onHelp.mock.calls).toEqual([['accounts'], ['password']])
+    expect(callbacks.onRegister).toHaveBeenCalledOnce()
+    expect(callbacks.onHelp).toHaveBeenCalledOnce()
     await userEvent.click(screen.getByRole('button', { name: 'Sign In' }))
     expect(callbacks.login).toHaveBeenCalledOnce()
   })

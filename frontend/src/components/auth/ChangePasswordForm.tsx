@@ -1,4 +1,4 @@
-/** Controlled change-password form (validation only; not yet saved server-side). */
+/** Controlled change-password form ; usePasswordChange owns the draft. */
 import { Alert, Box, Button, InputLabel, Stack, TextField } from '@mui/material'
 import { useId } from 'react'
 import { useContent } from '../../hooks/useContent'
@@ -12,15 +12,17 @@ export interface PasswordDraft {
 export function ChangePasswordForm({
   values,
   message,
+  saving = false,
   onChange,
   onSubmit,
   onCancel,
 }: {
   values: PasswordDraft
   message: string
+  saving?: boolean
   onChange: (field: keyof PasswordDraft, value: string) => void
   onSubmit: () => void
-  onCancel: () => void
+  onCancel?: () => void
 }) {
   const content = useContent('changePasswordForm')
   const fieldId = useId()
@@ -44,19 +46,23 @@ export function ChangePasswordForm({
               type="password"
               autoComplete={field === 'currentPassword' ? 'current-password' : 'new-password'}
               required
+              disabled={saving}
+              helperText={field === 'newPassword' ? content.hint : undefined}
               value={values[field]}
               onChange={(event) => onChange(field, event.target.value)}
               autoFocus={field === 'currentPassword'}
             />
           </Stack>
         ))}
-        {message && <Alert severity="info">{message}</Alert>}
+        {message && <Alert severity="error">{message}</Alert>}
         <Stack direction="row" sx={{ gap: 1, justifyContent: 'flex-end' }}>
-          <Button type="button" onClick={onCancel}>
-            {content.cancel}
-          </Button>
-          <Button type="submit" variant="contained">
-            {content.save}
+          {onCancel && (
+            <Button type="button" onClick={onCancel} disabled={saving}>
+              {content.cancel}
+            </Button>
+          )}
+          <Button type="submit" variant="contained" disabled={saving}>
+            {saving ? content.saving : content.save}
           </Button>
         </Stack>
       </Stack>

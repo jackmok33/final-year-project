@@ -7,6 +7,7 @@ export const userFormContent = {
   admissionsTutor: 'Admissions tutor',
   administrator: 'Administrator',
   tutorAdministrator: 'Tutor + administrator',
+  issuePassword: 'Issue temporary password',
   accountActive: 'Account active',
   saveAccount: 'Save account',
   cancel: 'Cancel',

@@ -42,7 +42,8 @@ def db_session(db_engine):
                 text(
                     "TRUNCATE assessment_jobs, english_test_checks, documents, applications, "
                     "upload_batches, "
-                    "rubrics, programme_memberships, programmes, users, audit_events"
+                    "rubrics, programme_memberships, programmes, users, audit_events, "
+                    "user_sessions, sign_in_throttles"
                 )
             )
 

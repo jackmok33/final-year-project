@@ -1,4 +1,4 @@
-/** Admin users table: name, email, role, status and Edit action. */
+/** Admin users table: name, email, role, status and the actions this administrator can take. */
 import MainCard from '../../mantis/components/MainCard'
 import { useContent } from '../../hooks/useContent'
 import EditOutlined from '@ant-design/icons/EditOutlined'
@@ -15,12 +15,23 @@ import {
   TableRow,
   Typography,
 } from '@mui/material'
+import { canChangeStatus, canManageAccount } from '../../domain/accounts'
 import type { User } from '../../domain/types'
 import Avatar from '../../mantis/components/Avatar'
 import { Status } from '../shared/common'
 import { initials } from '../shared/initials'
 
-export function AccountsTable({ users, onEdit }: { users: User[]; onEdit: (user: User) => void }) {
+export function AccountsTable({
+  users,
+  actor,
+  onEdit,
+  onToggleActive,
+}: {
+  users: User[]
+  actor?: User
+  onEdit: (user: User) => void
+  onToggleActive: (user: User) => void
+}) {
   const content = useContent('accountsTable')
   return (
     <MainCard title={content.accounts} content={false}>
@@ -54,7 +65,7 @@ export function AccountsTable({ users, onEdit }: { users: User[]; onEdit: (user:
                 </TableCell>
                 <TableCell>
                   <Chip
-                    label={content.roleLabel(u.roles)}
+                    label={content.roleLabel(u)}
                     variant="outlined"
                     color={u.roles.includes('admin') ? 'primary' : 'secondary'}
                   />
@@ -63,15 +74,33 @@ export function AccountsTable({ users, onEdit }: { users: User[]; onEdit: (user:
                   <Status label={u.active ? content.active : content.inactive} />
                 </TableCell>
                 <TableCell>
-                  <Button
-                    size="small"
-                    variant="outlined"
-                    startIcon={<EditOutlined aria-hidden="true" />}
-                    onClick={() => onEdit(u)}
-                    aria-label={content.editLabel(u.name)}
-                  >
-                    {content.edit}
-                  </Button>
+                  <Stack direction="row" sx={{ gap: 1 }}>
+                    {canManageAccount(actor, u) && (
+                      <Button
+                        size="small"
+                        variant="outlined"
+                        startIcon={<EditOutlined aria-hidden="true" />}
+                        onClick={() => onEdit(u)}
+                        aria-label={content.editLabel(u.name)}
+                      >
+                        {content.edit}
+                      </Button>
+                    )}
+                    {canChangeStatus(actor, u) && (
+                      <Button
+                        size="small"
+                        color={u.active ? 'error' : 'primary'}
+                        onClick={() => onToggleActive(u)}
+                        aria-label={
+                          u.active
+                            ? content.deactivateLabel(u.name)
+                            : content.reactivateLabel(u.name)
+                        }
+                      >
+                        {u.active ? content.deactivate : content.reactivate}
+                      </Button>
+                    )}
+                  </Stack>
                 </TableCell>
               </TableRow>
             ))}

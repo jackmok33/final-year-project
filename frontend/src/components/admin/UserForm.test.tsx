@@ -18,6 +18,7 @@ const props = (overrides: Partial<Props> = {}): Props => ({
   setRole: vi.fn(),
   save: vi.fn().mockResolvedValue(undefined),
   cancel: vi.fn(),
+  canGrantAdmin: true,
   ...overrides,
 })
 
@@ -55,6 +56,22 @@ describe('UserForm', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Cancel' }))
     expect(values.save).not.toHaveBeenCalled()
     expect(values.cancel).not.toHaveBeenCalled()
+  })
+
+  it('limits roles, status and passwords to what the administrator may change', async () => {
+    const onIssuePassword = vi.fn()
+    const view = renderPage(<UserForm {...props({ canGrantAdmin: false, onIssuePassword })} />)
+    await userEvent.click(screen.getByRole('button', { name: 'Issue temporary password' }))
+    expect(onIssuePassword).toHaveBeenCalledOnce()
+    await userEvent.click(screen.getByRole('combobox', { name: 'Role' }))
+    expect(screen.getAllByRole('option').map((o) => o.textContent)).toEqual(['Admissions tutor'])
+    await userEvent.keyboard('{Escape}')
+    view.unmount()
+    renderPage(<UserForm {...props({ role: 'admin', statusLocked: true })} />)
+    expect(screen.getByLabelText('Account active')).toBeDisabled()
+    expect(screen.queryByRole('button', { name: 'Issue temporary password' })).toBeNull()
+    await userEvent.click(screen.getByRole('combobox', { name: 'Role' }))
+    expect(screen.queryByRole('option', { name: 'Admissions tutor' })).toBeNull()
   })
 
   it('requires identity and displays a failed save without replacing supplied values', () => {

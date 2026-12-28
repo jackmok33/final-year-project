@@ -10,6 +10,7 @@ import {
   administrator,
 } from './fixtures'
 import type { RootState } from '../app/store'
+import type { CommandResult } from '../services/contracts'
 
 export const queryResult = (data?: unknown) => ({
   data,
@@ -17,9 +18,9 @@ export const queryResult = (data?: unknown) => ({
   isLoading: false,
   error: undefined as unknown,
 })
-export const unwrap = vi.fn<() => Promise<{ id?: string; batchId?: string }>>()
+export const unwrap = vi.fn<() => Promise<CommandResult>>()
 export const command = vi.fn(() => ({ unwrap }))
-export const mutation = { isLoading: false, error: undefined as unknown }
+export const mutation = { isLoading: false, error: undefined as unknown, reset: vi.fn() }
 export const apiMocks = {
   admissionsApi: { util: { resetApiState: () => ({ type: 'api/reset' }) } },
   useAccountsQuery: vi.fn(),
@@ -38,7 +39,7 @@ export const apiMocks = {
 export const workspaceMock = vi.fn()
 export const dispatch = vi.fn()
 export const state = {
-  session: { userId: 'tutor-a' as string | null },
+  session: { userId: 'tutor-a' as string | null, mustChangePassword: false },
   ui: {
     navigationOpen: false,
     navigationCollapsed: false,
@@ -51,7 +52,7 @@ export const reduxMocks = {
   useAppSelector: (select: (s: RootState) => unknown) => select(state as RootState),
 }
 export const storeMocks = {
-  signIn: (id: string) => ({ type: 'session/signIn', payload: id }),
+  signIn: (payload: unknown) => ({ type: 'session/signIn', payload }),
   signOut: () => ({ type: 'session/signOut' }),
   selectProgramme: (payload: unknown) => ({ type: 'ui/selectProgramme', payload }),
   setNavigationCollapsed: (payload: boolean) => ({ type: 'ui/setNavigationCollapsed', payload }),
@@ -86,6 +87,7 @@ export function resetPageMocks() {
     error: undefined,
   })
   state.session.userId = tutor.id
+  state.session.mustChangePassword = false
   state.ui.navigationOpen = false
   state.ui.navigationCollapsed = false
   state.ui.programmeByUser = {}

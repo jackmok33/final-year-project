@@ -7,52 +7,51 @@ import '../../test/domSetup'
 import { administrator, tutor } from '../../test/fixtures'
 import { apiMocks, dispatch, resetPageMocks } from '../../test/pageMocks'
 import { renderPage } from '../../test/renderPage'
-import { authenticateBackend } from '../../services/http/httpAdmissions'
-import { saveBackendSession } from '../../services/http/backendSession'
+import { signInAccount } from '../../services/http/account'
 import { LoginPage } from './LoginPage'
 vi.mock('../../app/api', async () => (await import('../../test/pageMocks')).apiMocks)
 vi.mock('../../app/store', async () => (await import('../../test/pageMocks')).storeMocks)
 vi.mock('../../hooks/redux', async () => (await import('../../test/pageMocks')).reduxMocks)
-vi.mock('../../services/http/httpAdmissions', () => ({ authenticateBackend: vi.fn() }))
-vi.mock('../../services/http/backendSession', () => ({ saveBackendSession: vi.fn() }))
+vi.mock('../../services/http/account', () => ({ signInAccount: vi.fn() }))
 beforeEach(() => {
   resetPageMocks()
-  vi.mocked(authenticateBackend).mockReset()
-  vi.mocked(saveBackendSession).mockReset()
+  vi.mocked(signInAccount).mockReset()
 })
+const PASSWORD = 'violet kettle orbit'
 async function submit() {
   await userEvent.type(screen.getByRole('textbox', { name: 'Email' }), tutor.email)
-  await userEvent.type(screen.getByLabelText('Password', { exact: true }), 'a'.repeat(40))
+  await userEvent.type(screen.getByLabelText('Password', { exact: true }), PASSWORD)
   await userEvent.click(screen.getByRole('button', { name: 'Sign In' }))
 }
 describe('server account sign-in', () => {
   it.each([
     [tutor, '/programmes'],
     [administrator, '/admin/users'],
-  ] as const)('opens the correct workspace for %j', async (account, destination) => {
-    vi.mocked(authenticateBackend).mockResolvedValue(account)
+  ] as const)('opens the correct workspace for %j', async ({ id, roles }, destination) => {
+    const account = { id, roles, mustChangePassword: false }
+    vi.mocked(signInAccount).mockResolvedValue(account)
     renderPage(<LoginPage />, '/login', '/login')
     await submit()
     await waitFor(() => expect(screen.getByLabelText('Current URL')).toHaveTextContent(destination))
-    expect(saveBackendSession).toHaveBeenCalledWith(account.id, 'a'.repeat(40))
+    expect(signInAccount).toHaveBeenCalledExactlyOnceWith(tutor.email, PASSWORD)
     expect(dispatch.mock.calls).toEqual([
       [{ type: 'api/reset' }],
-      [{ type: 'session/signIn', payload: account.id }],
+      [{ type: 'session/signIn', payload: account }],
     ])
     expect(apiMocks.useAccountsQuery).not.toHaveBeenCalled()
   })
   it('shows server access failures and allows retry', async () => {
-    vi.mocked(authenticateBackend).mockRejectedValue(new Error('Access denied'))
+    vi.mocked(signInAccount).mockRejectedValue(new Error('Access denied'))
     renderPage(<LoginPage />)
     await submit()
     expect(await screen.findByRole('alert')).toHaveTextContent('Access denied')
-    expect(saveBackendSession).not.toHaveBeenCalled()
+    expect(dispatch).not.toHaveBeenCalled()
     await userEvent.type(screen.getByRole('textbox', { name: 'Email' }), 'x')
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
   it('waits for authentication and ignores a late result after navigation', async () => {
-    let resolve!: (value: typeof tutor) => void
-    vi.mocked(authenticateBackend).mockReturnValue(
+    let resolve!: (value: Awaited<ReturnType<typeof signInAccount>>) => void
+    vi.mocked(signInAccount).mockReturnValue(
       new Promise((r) => {
         resolve = r
       }),
@@ -61,22 +60,18 @@ describe('server account sign-in', () => {
     await submit()
     expect(screen.getByRole('progressbar')).toBeInTheDocument()
     view.unmount()
-    resolve(tutor)
+    resolve({ id: tutor.id, roles: tutor.roles, mustChangePassword: false })
     await Promise.resolve()
-    expect(saveBackendSession).not.toHaveBeenCalled()
     expect(dispatch).not.toHaveBeenCalled()
   })
-  it.each([
-    ['Need access?', 'Account access'],
-    ['Forgot password?', 'Access your account'],
-    ['About Us', 'About Us'],
-    ['Terms and Conditions', 'Terms and Conditions'],
-  ])('opens %s help and restores focus', async (triggerName, title) => {
-    renderPage(<LoginPage />)
-    const trigger = screen.getByRole('button', { name: triggerName })
+  it('explains how to reset a password and opens the account request screen', async () => {
+    renderPage(<LoginPage />, '/login', '/login')
+    const trigger = screen.getByRole('button', { name: 'Forgot password?' })
     await userEvent.click(trigger)
-    expect(screen.getByRole('dialog', { name: title })).toBeInTheDocument()
+    expect(screen.getByRole('dialog', { name: 'Reset your password' })).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Close help' }))
     await waitFor(() => expect(trigger).toHaveFocus())
+    await userEvent.click(await screen.findByRole('button', { name: 'Request an account' }))
+    expect(screen.getByLabelText('Current URL')).toHaveTextContent('/register')
   })
 })

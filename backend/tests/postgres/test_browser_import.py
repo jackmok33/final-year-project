@@ -13,7 +13,7 @@ from app.assessments.review.schemas import MockAssessmentRequest
 from app.import_browser import import_browser_backup
 from app.main import create_app
 from app.models import Application, AuditEvent, Document, User
-from tests.document_fixtures import auth, enable_documents, make_pdf
+from tests.document_fixtures import auth, make_pdf, sign_in_everyone
 
 pytestmark = pytest.mark.postgres
 
@@ -160,7 +160,7 @@ def test_server_reviews_preserve_history_zero_grade_and_advisory_decisions(
 ):
     path, data = backup_file(tmp_path)
     import_browser_backup(path, db_engine)
-    enable_documents(monkeypatch, tmp_path)
+    sign_in_everyone(db_session)
     monkeypatch.setenv("DATABASE_URL", db_engine.url.render_as_string(hide_password=False))
     with TestClient(create_app()) as client:
         base = "/api/v1/applications/APP-2026-0143"

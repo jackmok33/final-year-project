@@ -21,7 +21,7 @@ from app.inference.client import InferenceClient
 from app.main import create_app
 from app.models import EnglishTestCheck
 from app.seed import seed_demo
-from tests.document_fixtures import auth, enable_documents, make_pdf
+from tests.document_fixtures import auth, make_pdf, sign_in_everyone
 from tests.english_test_fixtures import RESULT, english_pdf
 from tests.inference_fakes import SETTINGS, completion
 
@@ -32,7 +32,7 @@ pytestmark = pytest.mark.postgres
 def pilot_client(db_engine, db_session, monkeypatch, tmp_path):
     seed_demo(db_session)
     db_session.commit()
-    enable_documents(monkeypatch, tmp_path)
+    sign_in_everyone(db_session)
     monkeypatch.setenv("DATABASE_URL", db_engine.url.render_as_string(hide_password=False))
     pilot = PilotConfig(frozenset({hashlib.sha256(english_pdf()).hexdigest()}))
     monkeypatch.setenv("ENGLISH_TEST_PILOT_PDF_SHA256", " ".join(pilot.document_hashes))

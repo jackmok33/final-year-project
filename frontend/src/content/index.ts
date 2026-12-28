@@ -1,6 +1,8 @@
 /** Registry of every *.content.ts module, read through the useContent() hook. */
 import { brandingContent } from './branding.content'
 import { accountsTableContent } from './components/admin/AccountsTable.content'
+import { accessRequestsTableContent } from './components/admin/AccessRequestsTable.content'
+import { temporaryPasswordDialogContent } from './components/admin/TemporaryPasswordDialog.content'
 import { userFormContent } from './components/admin/UserForm.content'
 import { applicationFiltersContent } from './components/applications/ApplicationFilters.content'
 import { applicationTableContent } from './components/applications/ApplicationTable.content'
@@ -18,9 +20,12 @@ import { recommendationPanelContent } from './components/assessment/Recommendati
 import { recommendationSummaryContent } from './components/assessment/RecommendationSummary.content'
 import { reviewFlagsContent } from './components/assessment/ReviewFlags.content'
 import { sectionAssessmentsContent } from './components/assessment/SectionAssessments.content'
+import { authScreenContent } from './components/auth/AuthScreen.content'
 import { changePasswordFormContent } from './components/auth/ChangePasswordForm.content'
 import { demoSignInContent } from './components/auth/DemoSignIn.content'
+import { helpDialogContent } from './components/auth/HelpDialog.content'
 import { protectedRouteContent } from './components/auth/ProtectedRoute.content'
+import { registerFormContent } from './components/auth/RegisterForm.content'
 import { signInIntroContent } from './components/auth/SignInIntro.content'
 import { batchListContent } from './components/batches/BatchList.content'
 import { courseAnalyticsContent } from './components/batches/CourseAnalytics.content'
@@ -44,6 +49,8 @@ import { decisionPageContent } from './pages/assessment/DecisionPage.content'
 import { evidencePageContent } from './pages/assessment/EvidencePage.content'
 import { legacyRedirectPageContent } from './pages/LegacyRedirectPage.content'
 import { loginPageContent } from './pages/auth/LoginPage.content'
+import { registerPageContent } from './pages/auth/RegisterPage.content'
+import { setPasswordPageContent } from './pages/auth/SetPasswordPage.content'
 import { modulesPageContent } from './pages/programmes/ModulesPage.content'
 import { newApplicationPageContent } from './pages/applications/NewApplicationPage.content'
 import { uploadBatchesPageContent } from './pages/intake/UploadBatchesPage.content'
@@ -51,6 +58,13 @@ import { usersAccessPageContent } from './pages/admin/UsersAccessPage.content'
 import { serviceHealthPageContent } from './pages/admin/ServiceHealthPage.content'
 
 export const content = {
+  accessRequestsTable: accessRequestsTableContent,
+  authScreen: authScreenContent,
+  helpDialog: helpDialogContent,
+  registerForm: registerFormContent,
+  registerPage: registerPageContent,
+  setPasswordPage: setPasswordPageContent,
+  temporaryPasswordDialog: temporaryPasswordDialogContent,
   accountsTable: accountsTableContent,
   applicantProfileCard: applicantProfileCardContent,
   applicationFilters: applicationFiltersContent,

@@ -29,7 +29,7 @@ describe('typed Redux hooks', () => {
     expectTypeOf(result.current.userId).toEqualTypeOf<string | null>()
 
     act(() => {
-      result.current.dispatch(signIn('tutor-a'))
+      result.current.dispatch(signIn({ id: 'tutor-a', mustChangePassword: false }))
     })
     expect(result.current.userId).toBe('tutor-a')
     act(() => {

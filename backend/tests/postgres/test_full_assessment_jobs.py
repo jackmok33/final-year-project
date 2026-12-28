@@ -20,7 +20,7 @@ from app.inference.client import InferenceClient
 from app.main import create_app
 from app.models import AssessmentJob, Document, Programme, StoredRubric
 from app.seed import seed_demo
-from tests.document_fixtures import auth, enable_documents
+from tests.document_fixtures import auth, sign_in_everyone
 from tests.full_assessment_fixtures import DOCUMENTS, fake_response
 from tests.inference_fakes import SETTINGS
 
@@ -31,7 +31,7 @@ pytestmark = pytest.mark.postgres
 def flow_client(db_session, db_engine, monkeypatch, tmp_path):
     seed_demo(db_session)
     db_session.commit()
-    enable_documents(monkeypatch, tmp_path)
+    sign_in_everyone(db_session)
     monkeypatch.setenv("DATABASE_URL", db_engine.url.render_as_string(hide_password=False))
     config = AssessmentConfig(
         frozenset(hashlib.sha256(data).hexdigest() for data in DOCUMENTS.values())

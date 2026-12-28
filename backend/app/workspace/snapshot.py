@@ -63,6 +63,9 @@ def _account_record(user: User, programmes: list[Programme]) -> dict:
         else [],
         "canPublishCriteria": user.can_publish_criteria and user.is_tutor,
         "active": user.active,
+        "pending": user.approval_pending,
+        "centralAdmin": user.is_central_admin,
+        "createdAt": user.created_at.isoformat(),
     }
 
 
