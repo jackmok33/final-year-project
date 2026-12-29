@@ -242,8 +242,9 @@ The review has a compact score/AI/decision summary and four Mantis tabs:
 - **AI recommendation:** justification and a two-column evidence
   summary for English, education, references, transcript, publications, projects
   and work experience.
-- **Review flag:** actionable evidence alerts; Update detail opens a correction
-  popup with a source page and reason, keeping the review tab in place.
+- **Review flag:** actionable evidence alerts. Update detail and Correct a fact open a
+  correction popup for any fact the AI read, with its source page and a reason. The
+  tab also lists the facts corrected so far.
 - **Score breakdown:** four Mantis accordions for academic performance, CV and
   experience, personal statement and references, with explanations and uncertainty.
   A section absent from an older assessment displays Score unavailable; stored
@@ -276,7 +277,7 @@ saving. Existing `/decision` and `?tab=decision` links open the popup too.
 
 Fact correction uses the same supplied Mantis dialog. Cancel/close/Escape discard
 the draft and return to the current tab; saving preserves the original fact and
-creates a new assessment. Failed saves keep the draft, and in-flight saves block
+assesses only that section again before updating the overall score. Failed saves keep the draft, and in-flight saves block
 edits and dismissal. Old `/correct` links open the popup within the review shell;
 historic-run links remain read-only.
 
@@ -301,7 +302,7 @@ the selected run, including a corrected or historical mark. Unsupported fixed de
 classifications and per-referee scores are not substituted for assessment data.
 The evidence summary shows an overall reference score only if the run contains one.
 The ranking is illustrative fixture metadata. English bands come from a completed
-[English-test pilot](../backend/README.md#english-test-pilot) check. Uploaded
+[English test check](../backend/README.md#english-test-check). Uploaded
 applications use their own records and evidence.
 
 The sample weights, thresholds, rankings and recommendations are illustrative,
@@ -376,16 +377,16 @@ validates the workspace envelope before showing it. See the [code guide](src/REA
 Imported synthetic examples can be re-evaluated by the server's deterministic mock.
 The server loads trusted stored criteria and documents and saves each new run
 atomically. Real uploads receive no invented identities, extraction or scores.
-Their evaluation requests fail honestly until real document assessment is connected.
+Their evaluation requests fail honestly until the server has a Qwen connection.
 Positive reference weights require the future four-section evaluator. The
-[English-test pilot](../backend/README.md#english-test-pilot) adds a separate
-check under **Review flag** for an allowlisted synthetic IELTS report. The
+[English test check](../backend/README.md#english-test-check) is separate,
+under **Review flag** for an uploaded IELTS report. The
 card shows the demo threshold, bands, result and original page. The completed
 check also populates **AI recommendation → Evidence summary** with the reported
 bands, date when available and demo outcome, including before a full assessment.
-The [full assessment pilot](../backend/README.md#full-assessment-workflow) also
+The [full assessment](../backend/README.md#full-assessment-workflow) also
 connects Request evaluation and Re-run AI evaluation to all five specialists
-when enabled for approved synthetic PDFs. It saves the summary, four section
+for any uploaded applicant when Qwen is configured. It saves the summary, four section
 scores and English eligibility in PostgreSQL. UCL single sign-on
 remains future work.
 
@@ -426,7 +427,9 @@ and `playwright-report/`.
 
 `npm run test:e2e:backend` separately starts FastAPI/Vite on 8001/5174. Set
 `UCL_BACKEND_PYTHON` if needed to select a virtual environment with backend
-dependencies. Its artifacts use `test-results/backend/`.
+dependencies. Its artifacts use `test-results/backend/`. That suite runs with AI
+assessment switched on and a simulated model; `samples.spec.ts` in the main suite covers
+the scripted samples used when it is off.
 
 Tests live beside source with shared helpers under `src/test/`. Unit tests use
 Testing Library/jsdom; Chromium checks actual PDF.js and complete

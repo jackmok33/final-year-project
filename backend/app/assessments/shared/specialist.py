@@ -4,8 +4,7 @@ import asyncio
 import json
 import re
 import subprocess
-import unicodedata
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from decimal import ROUND_HALF_UP, Decimal
 from pathlib import Path
 
@@ -23,6 +22,15 @@ from app.assessments.shared.contracts import (
     SourceEvidence,
     extraction_schema,
     judgement_schema,
+)
+from app.assessments.shared.corrections import (
+    TutorCorrection,
+    correction_evidence,
+    correction_facts,
+    normalise,
+    percentage,
+    replaced_readings,
+    with_correction_rules,
 )
 from app.assessments.shared.documents import SourceDocument
 from app.assessments.shared.pdf_pages import MAX_PAGE_TEXT, MAX_SECTION_PAGES
@@ -60,7 +68,6 @@ SECTION_ERRORS = (
 )
 # Characters of surrounding page text shown to the judge on each side of a quote.
 CONTEXT_WINDOWS = (300, 150, 0)
-PUNCTUATION = str.maketrans({"‘": "'", "’": "'", "“": '"', "”": '"', "–": "-", "—": "-"})
 
 
 class OutputRejected(ValueError):
@@ -83,11 +90,6 @@ def validate_judgements(key: SectionKey, data: dict, evidence_ids: set[str]) -> 
 
 def rounded(value: Decimal) -> float:
     return float(value.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP))
-
-
-def normalise(text: str) -> str:
-    """Compare quotes and pages without ligature, smart-quote or whitespace differences."""
-    return " ".join(unicodedata.normalize("NFKC", text).translate(PUNCTUATION).split())
 
 
 def template_literal(text: str) -> str:
@@ -196,9 +198,7 @@ async def prepare_pages(documents: list[SourceDocument]):
     if not documents:
         raise OutputRejected("The required source document is missing.")
     if not 1 <= sum(doc.page_count for doc in documents) <= MAX_SECTION_PAGES:
-        raise OutputRejected(
-            f"The source exceeds this pilot's {MAX_SECTION_PAGES}-page section limit."
-        )
+        raise OutputRejected(f"The source exceeds the {MAX_SECTION_PAGES}-page section limit.")
     pages = []
     skipped = 0
     for doc in documents:
@@ -215,9 +215,7 @@ async def prepare_pages(documents: list[SourceDocument]):
                 skipped += 1
                 continue
             if len(text) > MAX_PAGE_TEXT:
-                raise OutputRejected(
-                    "A source page exceeds this pilot's per-page text context limit."
-                )
+                raise OutputRejected("A source page has more text than one page allows.")
             pages.append((doc.id, index, text, png))
     if not pages:
         raise OutputRejected("No source page has verifiable embedded text.")
@@ -275,14 +273,26 @@ async def collect_evidence(
     return pages, evidence, reading
 
 
-def check_reported_grade(reported: SectionJudgement, pages) -> SectionJudgement:
-    """Accept an overall percentage only when a source page prints it."""
+def check_reported_grade(
+    reported: SectionJudgement, pages, corrections: Sequence[TutorCorrection] = ()
+) -> SectionJudgement:
+    """Accept an overall percentage only when a source page or a tutor's correction states it."""
     if reported.extracted_grade is not None:
-        grade = f"{reported.extracted_grade:g}"
-        if not any(
-            re.search(rf"(?<![\d.]){re.escape(grade)}(?:\.0+)?\s*(?:%|percent\b)", page[2], re.I)
-            for page in pages
+        grade = re.escape(f"{reported.extracted_grade:g}")
+
+        def stated(texts) -> bool:
+            pattern = rf"(?<![\d.]){grade}(?:\.0+)?\s*(?:%|percent\b)"
+            return any(re.search(pattern, text, re.I) for text in texts)
+
+        # Only a correction that states a grade can confirm one or rule another out.
+        graded = [item for item in corrections if percentage(item.value) is not None]
+        if stated(item.value for item in graded) or any(
+            percentage(item.value) == reported.extracted_grade for item in graded
         ):
+            return reported
+        if stated(replaced_readings(graded)):
+            raise OutputRejected("The reported overall percentage was corrected by a tutor.")
+        if not stated(page[2] for page in pages):
             raise OutputRejected(
                 "The reported overall percentage could not be confirmed in the source."
             )
@@ -364,30 +374,51 @@ class SectionWorkflow:
         )
 
     async def evaluate(
-        self, documents: list[SourceDocument], criteria: CourseCriteria
+        self,
+        documents: list[SourceDocument],
+        criteria: CourseCriteria,
+        corrections: Sequence[TutorCorrection] = (),
     ) -> SectionResult:
         try:
             with call_source(agent=self.key):
-                return await self._evaluate(documents, criteria)
+                return await self._evaluate(
+                    documents, criteria, [c for c in corrections if c.section == self.key]
+                )
         except SECTION_ERRORS as error:
             return SectionResult(key=self.key, uncertainty=failure_reason(error))
 
-    def _check_judgement(self, data: dict, evidence_ids: set[str], pages) -> SectionJudgement:
+    def _check_judgement(
+        self, data: dict, evidence_ids: set[str], pages, corrections: list[TutorCorrection]
+    ) -> SectionJudgement:
         reported = validate_judgements(self.key, data, evidence_ids)
-        return check_reported_grade(reported, pages) if self.key == "academic" else reported
+        if self.key != "academic":
+            return reported
+        return check_reported_grade(reported, pages, corrections)
 
-    def _judge_messages(self, context: str, evidence: list[SourceEvidence], pages):
+    def _judge_messages(
+        self,
+        context: str,
+        evidence: list[SourceEvidence],
+        pages,
+        corrections: list[TutorCorrection],
+    ) -> tuple[str, str]:
         for window in CONTEXT_WINDOWS:
-            items = evidence_with_context(evidence, pages, window)
+            sources: dict = {"evidence": evidence_with_context(evidence, pages, window)}
+            if corrections:
+                sources["tutorCorrections"] = correction_facts(self.key, corrections)
             system, user = self.judge_prompt.format_messages(
-                context=context, sources=json.dumps({"evidence": items})
+                context=context, sources=json.dumps(sources)
             )
-            if len(system.content) + len(user.content) + REPAIR_ALLOWANCE <= MAX_PROMPT_CHARACTERS:
-                return system, user
-        raise OutputRejected("The evidence exceeds the bounded judgement context.")
+            rules = with_correction_rules(system.content, corrections)
+            if len(rules) + len(user.content) + REPAIR_ALLOWANCE <= MAX_PROMPT_CHARACTERS:
+                return rules, user.content
+        raise OutputRejected("The evidence exceeds the judgement size limit.")
 
     async def _evaluate(
-        self, documents: list[SourceDocument], criteria: CourseCriteria
+        self,
+        documents: list[SourceDocument],
+        criteria: CourseCriteria,
+        corrections: list[TutorCorrection],
     ) -> SectionResult:
         context = json.dumps(
             {
@@ -406,21 +437,24 @@ class SectionWorkflow:
                 key=self.key, context=context, text=text
             ),
         )
-        if not evidence:
+        replaced = replaced_readings(corrections)
+        evidence = [item for item in evidence if item.claim not in replaced]
+        corrected = correction_evidence(self.key, corrections)
+        if not evidence and not corrected:
             return SectionResult(
                 key=self.key, uncertainty=no_evidence_reason(reading), reading=reading
             )
-        system, user = self._judge_messages(context, evidence, pages)
-        evidence_ids = [e.id for e in evidence]
+        system, user = self._judge_messages(context, evidence, pages, corrections)
+        evidence_ids = [e.id for e in [*corrected, *evidence]]
         with call_source(stage="judge"):
             reported = await generate_validated(
                 self.client,
-                user.content,
-                lambda data: self._check_judgement(data, set(evidence_ids), pages),
-                system_prompt=system.content,
+                user,
+                lambda data: self._check_judgement(data, set(evidence_ids), pages, corrections),
+                system_prompt=system,
                 json_schema=judgement_schema(
                     list(RUBRICS[self.key]), evidence_ids, self.key == "academic"
                 ),
                 **judgement_options(self.client),
             )
-        return section_result(self.key, reported, evidence, reading)
+        return section_result(self.key, reported, [*corrected, *evidence], reading)

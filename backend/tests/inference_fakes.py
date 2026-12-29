@@ -18,3 +18,9 @@ def completion(text="Test response", **overrides):
         "usage": {"prompt_tokens": 10, "completion_tokens": 3, "total_tokens": 13},
         **overrides,
     }
+
+
+def connect_qwen(monkeypatch) -> None:
+    """Configure an endpoint that enables AI assessment; tests never contact it."""
+    monkeypatch.setenv("QWEN_BASE_URL", SETTINGS.base_url)
+    monkeypatch.setenv("QWEN_API_KEY", SETTINGS.api_key)

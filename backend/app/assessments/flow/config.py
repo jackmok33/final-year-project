@@ -1,4 +1,4 @@
-"""Full-assessment settings: synthetic PDF allowlist, image switch and workflow fingerprint."""
+"""AI assessment settings: whether Qwen is connected, image switch and workflow fingerprint."""
 
 import hashlib
 import json
@@ -9,7 +9,7 @@ from pathlib import Path
 
 from dotenv import dotenv_values
 
-from app.assessments.english_test.config import BACKEND_DIR, DEFAULT_MODEL_VERSION
+from app.assessments.shared.corrections import CORRECTIONS_PROMPT
 from app.assessments.shared.rubrics import (
     agent_prompts,
     baseline_prompt,
@@ -17,23 +17,26 @@ from app.assessments.shared.rubrics import (
     shared_prompts,
     summary_prompt,
 )
+from app.inference.config import load_inference_config
+
+BACKEND_DIR = Path(__file__).resolve().parents[3]
+DEFAULT_MODEL_VERSION = "RedHatAI/Qwen3.5-9B-FP8-dynamic@790f0576d2d77dd5322aa0603a470bd9e3a3d1f6"
 
 
 @dataclass(frozen=True)
 class AssessmentConfig:
-    document_hashes: frozenset[str] = frozenset()
+    enabled: bool = False
     model_version: str = DEFAULT_MODEL_VERSION
 
 
 def load_assessment_config() -> AssessmentConfig:
+    """Any uploaded applicant can be assessed once the Qwen endpoint is configured."""
     values = {**dotenv_values(BACKEND_DIR / ".env"), **os.environ}
-    hashes = (values.get("ASSESSMENT_PILOT_PDF_SHA256") or "").split()
-    if any(not re.fullmatch("[0-9a-f]{64}", value) for value in hashes):
-        raise ValueError("ASSESSMENT_PILOT_PDF_SHA256 requires synthetic SHA-256 hashes.")
-    return AssessmentConfig(
-        frozenset(hashes),
-        values.get("ENGLISH_TEST_MODEL_VERSION") or DEFAULT_MODEL_VERSION,
-    )
+    connection = load_inference_config().connection
+    version = (values.get("ENGLISH_TEST_MODEL_VERSION") or DEFAULT_MODEL_VERSION).strip()
+    if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._/@-]{0,249}", version):
+        raise ValueError("ENGLISH_TEST_MODEL_VERSION must identify the deployed model revision.")
+    return AssessmentConfig(bool(connection and connection.provider == "qwen"), version)
 
 
 def academic_images_enabled() -> bool:
@@ -54,7 +57,12 @@ def workflow_fingerprint(
     digest = hashlib.sha256()
     english_prompt = root.parent / "english_test/ielts-academic-v1.md"
     # Only active assets are hashed, so retained or retired files never alter a version.
-    prompts = [*agent_prompts().values(), *shared_prompts(), summary_prompt()]
+    prompts = [
+        *agent_prompts().values(),
+        *shared_prompts(),
+        summary_prompt(),
+        CORRECTIONS_PROMPT,
+    ]
     if academic_images is None:
         academic_images = academic_images_enabled()
     if academic_images:
@@ -74,8 +82,6 @@ def workflow_fingerprint(
         digest.update(name.encode())
         digest.update(contents)
     if judgement_thinking is None:
-        from app.inference.config import load_inference_config
-
         connection = load_inference_config().connection
         judgement_thinking = bool(connection and connection.judgement_thinking)
     if judgement_thinking:

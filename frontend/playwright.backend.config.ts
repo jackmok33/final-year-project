@@ -10,8 +10,8 @@ import {
   fixtureFile,
 } from './e2e/helpers/server'
 await prepareBrowserFixture()
-const englishTestHash = await prepareEnglishTestReport()
-const assessmentHashes = await prepareFullAssessment()
+await prepareEnglishTestReport()
+await prepareFullAssessment()
 
 // This suite owns separate ports and does not replace the user's running app/data.
 export default defineConfig({
@@ -23,14 +23,10 @@ export default defineConfig({
   use: { baseURL: 'http://127.0.0.1:5174', trace: 'retain-on-failure' },
   webServer: [
     {
-      command: `"${backendPython}" -B -m tests.workspace_test_data --backup "${fixtureFile}" --serve`,
+      command: `"${backendPython}" -B -m tests.workspace_test_data --backup "${fixtureFile}" --serve --ai`,
       cwd: backendRoot,
       url: 'http://127.0.0.1:8001/api/v1/health',
       timeout: 120000,
-      env: {
-        ENGLISH_TEST_PILOT_PDF_SHA256: englishTestHash,
-        ASSESSMENT_PILOT_PDF_SHA256: assessmentHashes,
-      },
       reuseExistingServer: false,
     },
     {

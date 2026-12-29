@@ -18,6 +18,7 @@ import { evidenceSummaryContent } from './components/assessment/EvidenceSummary.
 import { outcomeOptionsContent } from './components/assessment/OutcomeOptions.content'
 import { recommendationPanelContent } from './components/assessment/RecommendationPanel.content'
 import { recommendationSummaryContent } from './components/assessment/RecommendationSummary.content'
+import { tutorCorrectionsContent } from './components/assessment/TutorCorrections.content'
 import { reviewFlagsContent } from './components/assessment/ReviewFlags.content'
 import { sectionAssessmentsContent } from './components/assessment/SectionAssessments.content'
 import { authScreenContent } from './components/auth/AuthScreen.content'
@@ -106,6 +107,7 @@ export const content = {
   recommendationSummary: recommendationSummaryContent,
   reviewFlags: reviewFlagsContent,
   sectionAssessments: sectionAssessmentsContent,
+  tutorCorrections: tutorCorrectionsContent,
   serviceHealthPage: serviceHealthPageContent,
   signInIntro: signInIntroContent,
   uploadBatchesPage: uploadBatchesPageContent,

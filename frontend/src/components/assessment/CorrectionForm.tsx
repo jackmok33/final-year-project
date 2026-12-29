@@ -1,34 +1,39 @@
-/** Controlled form for correcting an extracted fact with a reason and source. */
-import FormActions from '../../mantis/components/FormActions'
-import { useId } from 'react'
+/** Controlled form for correcting a fact the AI read, with its source and a reason. */
+import { Alert, Box, Button, InputLabel, MenuItem, Stack, TextField } from '@mui/material'
+import { useId, type ReactNode } from 'react'
+import { MAX_FACT_LENGTH } from '../../domain/corrections'
+import type { Citation, DocumentRecord, SectionKey } from '../../domain/types'
 import { useContent } from '../../hooks/useContent'
-import { InputLabel, Alert, Box, Button, Stack, TextField } from '@mui/material'
-import { type AssessmentRun, type DocumentRecord } from '../../domain/types'
+import FormActions from '../../mantis/components/FormActions'
 import { ErrorNotice } from '../shared/common'
 
+export interface CorrectionDraft {
+  section: SectionKey
+  /** The reading being replaced, or an empty string when the AI missed the fact. */
+  original: string
+  value: string
+  documentId: string
+  page: string
+  reason: string
+}
+
 export function CorrectionForm({
-  run,
-  transcript,
-  value,
-  setValue,
-  page,
-  setPage,
-  reason,
-  setReason,
+  draft,
+  sections,
+  facts,
+  documents,
+  change,
   saving,
   error,
   submit,
   cancel,
   disabled,
 }: {
-  run: AssessmentRun
-  transcript: DocumentRecord | undefined
-  value: string
-  setValue: (value: string) => void
-  page: string
-  setPage: (page: string) => void
-  reason: string
-  setReason: (reason: string) => void
+  draft: CorrectionDraft
+  sections: SectionKey[]
+  facts: Citation[]
+  documents: DocumentRecord[]
+  change: (field: keyof CorrectionDraft, value: string) => void
   saving: boolean
   error?: unknown
   submit: () => Promise<void>
@@ -37,6 +42,48 @@ export function CorrectionForm({
 }) {
   const content = useContent('correctionForm')
   const fieldId = useId()
+  const pages = documents.find((document) => document.id === draft.documentId)?.pages ?? 1
+  function field(
+    name: keyof CorrectionDraft,
+    label: string,
+    options: { choices?: ReactNode; helper?: string; rows?: number; number?: boolean } = {},
+  ) {
+    const id = `${fieldId}-${name}`
+    const select = options.choices !== undefined
+    // An empty choice is valid here: it means the AI missed the fact.
+    const required = name !== 'original'
+    return (
+      <Stack sx={{ gap: 1, minWidth: 0, flex: 1 }}>
+        <InputLabel id={`${id}-label`} htmlFor={id} required={required}>
+          {label}
+        </InputLabel>
+        <TextField
+          id={id}
+          select={select}
+          required={required}
+          disabled={saving}
+          type={options.number ? 'number' : 'text'}
+          multiline={Boolean(options.rows)}
+          minRows={options.rows}
+          value={draft[name]}
+          onChange={(event) => change(name, event.target.value)}
+          helperText={options.helper}
+          slotProps={{
+            select: {
+              displayEmpty: true,
+              SelectDisplayProps: { 'aria-labelledby': `${id}-label ${id}` },
+            },
+            htmlInput: {
+              ...(options.number && { min: 1, max: pages, step: 1 }),
+              ...(name === 'value' && { maxLength: MAX_FACT_LENGTH }),
+            },
+          }}
+        >
+          {options.choices}
+        </TextField>
+      </Stack>
+    )
+  }
   return (
     <Box
       component="form"
@@ -47,91 +94,37 @@ export function CorrectionForm({
     >
       <Stack spacing={2.5}>
         <Alert severity="info">{content.correctionNotice}</Alert>
-        <Stack sx={{ gap: 1, minWidth: 0, flex: 1 }}>
-          <InputLabel id={`${fieldId}-fact-label`} htmlFor={`${fieldId}-fact`}>
-            {content.fact}
-          </InputLabel>
-          <TextField
-            id={`${fieldId}-fact`}
-            value={content.finalWeightedAverage}
-            slotProps={{ input: { readOnly: true } }}
-          />
-        </Stack>
+        {field('section', content.section, {
+          choices: sections.map((key) => (
+            <MenuItem key={key} value={key}>
+              {content.sectionNames[key]}
+            </MenuItem>
+          )),
+        })}
+        {field('original', content.original, {
+          choices: [
+            ...facts.map((fact) => (
+              <MenuItem key={fact.claim} value={fact.claim} sx={{ whiteSpace: 'normal' }}>
+                {fact.claim}
+              </MenuItem>
+            )),
+            <MenuItem key="" value="">
+              {content.notListed}
+            </MenuItem>,
+          ],
+        })}
+        {field('value', content.correctedFact, { helper: content.correctedFactHelp, rows: 2 })}
         <Stack direction={{ xs: 'column', sm: 'row' }} sx={{ gap: 2 }}>
-          <Stack sx={{ gap: 1, minWidth: 0, flex: 1 }}>
-            <InputLabel
-              id={`${fieldId}-originalExtraction-label`}
-              htmlFor={`${fieldId}-originalExtraction`}
-            >
-              {content.originalExtraction}
-            </InputLabel>
-            <TextField
-              id={`${fieldId}-originalExtraction`}
-              value={run.extractedGrade ?? ''}
-              slotProps={{ input: { readOnly: true } }}
-            />
-          </Stack>
-          <Stack sx={{ gap: 1, minWidth: 0, flex: 1 }}>
-            <InputLabel
-              id={`${fieldId}-correctedValue-label`}
-              htmlFor={`${fieldId}-correctedValue`}
-              required
-            >
-              {content.correctedValue}
-            </InputLabel>
-            <TextField
-              id={`${fieldId}-correctedValue`}
-              disabled={saving}
-              type="number"
-              required
-              value={value}
-              onChange={(e) => setValue(e.target.value)}
-              slotProps={{ htmlInput: { min: 0, max: 100, step: 0.1 } }}
-            />
-          </Stack>
+          {field('documentId', content.sourceDocument, {
+            choices: documents.map((document) => (
+              <MenuItem key={document.id} value={document.id}>
+                {document.name}
+              </MenuItem>
+            )),
+          })}
+          {field('page', content.sourcePage, { number: true })}
         </Stack>
-        <Stack sx={{ gap: 1, minWidth: 0, flex: 1 }}>
-          <InputLabel id={`${fieldId}-sourceDocument-label`} htmlFor={`${fieldId}-sourceDocument`}>
-            {content.sourceDocument}
-          </InputLabel>
-          <TextField
-            id={`${fieldId}-sourceDocument`}
-            value={transcript?.name ?? ''}
-            slotProps={{ input: { readOnly: true } }}
-          />
-        </Stack>
-        <Stack sx={{ gap: 1, minWidth: 0, flex: 1 }}>
-          <InputLabel id={`${fieldId}-sourcePage-label`} htmlFor={`${fieldId}-sourcePage`} required>
-            {content.sourcePage}
-          </InputLabel>
-          <TextField
-            id={`${fieldId}-sourcePage`}
-            disabled={saving}
-            type="number"
-            required
-            value={page}
-            onChange={(e) => setPage(e.target.value)}
-            slotProps={{ htmlInput: { min: 1, max: transcript?.pages ?? 1, step: 1 } }}
-          />
-        </Stack>
-        <Stack sx={{ gap: 1, minWidth: 0, flex: 1 }}>
-          <InputLabel
-            id={`${fieldId}-reasonForCorrection-label`}
-            htmlFor={`${fieldId}-reasonForCorrection`}
-            required
-          >
-            {content.reasonForCorrection}
-          </InputLabel>
-          <TextField
-            id={`${fieldId}-reasonForCorrection`}
-            required
-            disabled={saving}
-            multiline
-            minRows={3}
-            value={reason}
-            onChange={(e) => setReason(e.target.value)}
-          />
-        </Stack>
+        {field('reason', content.reasonForCorrection, { rows: 3 })}
         <ErrorNotice error={error} />
         <FormActions>
           <Button type="submit" variant="contained" disabled={disabled}>

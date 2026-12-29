@@ -197,8 +197,9 @@ export function workspaceResponse(value: unknown): Dataset & { subject: string }
           (c) =>
             text(c.id) &&
             text(c.runId) &&
-            score(c.original) &&
-            numericScore(c.value) &&
+            oneOf(c.section, [...sectionKeys]) &&
+            (c.original === null || text(c.original)) &&
+            text(c.value) &&
             text(c.reason) &&
             text(c.actor) &&
             timestamp(c.at) &&

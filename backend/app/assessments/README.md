@@ -37,7 +37,8 @@ assessments/
     rubric-context-v1.json        Shared rubric version, demo status and capabilities
     pdf_preparation.py            Bounded child processes, page encoding and rendering
     pdf_pages.py                  Bounded page preparation for scored specialists
-    prompts/                      Shared extraction and judgement instructions
+    corrections.py                Tutor corrections as evidence for one specialist
+    prompts/                      Shared extraction, judgement and correction instructions
   baseline/
     single-agent-v1.md            Extra instructions for the single-agent comparison
     workflow.py                   One agent for all four sections; experiments only
@@ -45,7 +46,7 @@ assessments/
     orchestrator.py               Parallel LangGraph and aggregate scoring/routing
     summary-v2.md                 Overall qualitative summary instructions
     schemas.py                    Workflow version and summary response schema
-    config.py                     Synthetic allowlist and workflow fingerprint
+    config.py                     Whether Qwen is connected, and the workflow fingerprint
     jobs.py                       Owned queue, leases and atomic result persistence
     worker.py                     Process full assessments and standalone English checks
   review/
@@ -110,7 +111,7 @@ assessment histories and database/API contracts are unaffected by this layout.
 `ASSESSMENT_ACADEMIC_IMAGES=true` selects `academic/workflow.py` for the academic
 node only. Default false preserves the existing route for comparison. Restart
 API and worker together; the input mode and image prompts enter the job fingerprint.
-The existing synthetic PDF allowlist and ownership checks still apply.
+The ownership checks still apply.
 
 The pilot renders pages with PDFium at at most 1,536 pixels per edge, with no
 embedded-text extraction. It sends one page image per Qwen request. If the

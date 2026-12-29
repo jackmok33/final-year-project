@@ -14,7 +14,7 @@ independent app/GPU shutdown limits have separate dated evidence in the
 
 The database stores immutable criteria, batches, accounts, applications and review
 history alongside PDF `bytea`. Synthetic examples can be re-evaluated. The
-opt-in full assessment pilot reads approved synthetic PDFs through academic,
+full assessment reads any uploaded applicant's PDFs through academic,
 CV, statement, reference and English specialists. It saves four section scores,
 an overall summary and separate English eligibility. UCL single sign-on
 remains future work.
@@ -61,7 +61,7 @@ The [assessment code map](app/assessments/README.md) lists the agent, shared and
 orchestration folders. Each specialist owns its active prompt and rubric.
 `assessments/flow/` owns the full graph and durable jobs; `assessments/shared/`
 owns common contracts, extraction, evidence validation and section scoring.
-The separate fixture evaluator remains available when the full pilot is disabled.
+The separate fixture evaluator scores the built-in samples when no Qwen connection is configured.
 
 ## Start
 
@@ -103,9 +103,9 @@ tutor's application/document data. All modifications commit before success.
 | `POST /api/v1/programmes/{id}/applications` | Multipart applicant manifest plus original PDF parts |
 | `POST /api/v1/programmes/{id}/batches` | Multipart batch manifest plus original PDF parts; one transaction |
 | `DELETE /api/v1/applications/{id}` | Confirmed owner deletion and cascading originals |
-| `POST /api/v1/applications/{id}/evaluations` | Queue a full assessment with HTTP 202 when the pilot is enabled. Otherwise evaluate a supported synthetic presentation fixture. |
-| `POST /api/v1/applications/{id}/english-test-checks` | Queue an English-test check for an allowlisted synthetic report. Returns 202 and the active job ID and status. |
-| `POST /api/v1/applications/{id}/corrections` | Validate a source/reason and append correction/new synthetic run atomically |
+| `POST /api/v1/applications/{id}/evaluations` | Queue a full assessment with HTTP 202 when Qwen is configured. Otherwise evaluate a supported synthetic presentation fixture, or return 503. |
+| `POST /api/v1/applications/{id}/english-test-checks` | Queue an English-test check. Returns 202 and the active job ID and status, or 503 when Qwen is not configured. |
+| `POST /api/v1/applications/{id}/corrections` | Save a corrected fact with its section, source and reason, and queue that section's agent (202). See [Correcting a fact](#correcting-a-fact). |
 | `POST /api/v1/applications/{id}/decisions` | Record an outcome on the latest available run; flags stay advisory |
 
 Application multipart fields are `manifest` (JSON) and repeated `file` parts. Each
@@ -317,7 +317,7 @@ sanitised messages. PostgreSQL statements/locks have bounded waits. No request
 invokes a model, saves an assessment or changes the browser's existing data.
 
 The connected frontend and batch APIs use these stored documents. The
-[full assessment worker](#full-assessment-workflow) processes approved synthetic
+[full assessment worker](#full-assessment-workflow) processes uploaded
 documents through a separate queued workflow. UCL single sign-on
 remains a future milestone.
 
@@ -443,7 +443,7 @@ The default Python suite tests the wire contract with fake responses and a real
 loopback HTTP fake server. It never connects to AWS or a real Qwen model, and
 isolates both providers' environment/file configuration. Real GPU memory fit,
 model output and the SSH connection still require live deployment acceptance checks.
-The full synthetic assessment pilot below uses LangGraph and document extraction.
+The full assessment below uses LangGraph and document extraction.
 Calibration for real admissions evaluation remains a later milestone.
 
 References: [vLLM chat API](https://docs.vllm.ai/en/latest/serving/online_serving/openai_compatible_server/),
@@ -453,18 +453,18 @@ References: [vLLM chat API](https://docs.vllm.ai/en/latest/serving/online_servin
 [HTTPX timeout semantics](https://www.python-httpx.org/advanced/timeouts/) and
 [FastAPI lifespan](https://fastapi.tiangolo.com/advanced/events/).
 
-## English-test pilot
+## English test check
 
-Use the pilot on a synthetic development database. With the pinned dependencies
+Use a synthetic development database for this example. With the pinned dependencies
 installed, run `alembic upgrade head` and generate the sample from `backend/`:
 
 ```sh
 python -m tests.english_test_browser_worker --write-fixture /tmp/synthetic-ielts.pdf
 ```
 
-Set `ENGLISH_TEST_PILOT_PDF_SHA256` in the private backend `.env` to the
-printed SHA-256 value. Restart FastAPI and start one worker with the same
-database and Qwen configuration:
+Set the [Qwen connection](#inference-client-and-provider-switch) in the private
+backend `.env`. Restart FastAPI and start one worker with the same database and
+Qwen configuration:
 
 ```sh
 python -m app.assessments.english_test.worker
@@ -531,16 +531,22 @@ are explicitly numbered from zero through three. Shared capabilities and the
 bundle version live in `shared/rubric-context-v1.json`. Judgements use bounded
 explanations and verified source IDs. The stored programme name supplies course
 context and the initial capability list is common across
-courses. These defaults provide a complete pilot for later prompt calibration.
+courses. These defaults are a starting point for later prompt calibration.
 
-From `backend/`, generate the synthetic upload files and their allowed hashes:
+Any uploaded applicant can be assessed once the API and the worker both have the
+[Qwen connection settings](#inference-client-and-provider-switch). There is no list of
+approved files, so upload only documents that may be sent to that Qwen server. The API
+uses the settings to decide whether to queue work; only the worker sends documents.
+Without them, the built-in samples keep their scripted results and other applicants
+receive a clear "AI model is not connected" error.
+
+From `backend/`, generate synthetic upload files to try it:
 
 ```sh
 python -m tests.full_assessment_preview --write-dir /tmp/synthetic-assessment
 ```
 
-Set the printed hashes as `ASSESSMENT_PILOT_PDF_SHA256` in the private backend
-`.env`. Apply `alembic upgrade head`, restart FastAPI and run one worker using
+Apply `alembic upgrade head`, restart FastAPI and run one worker using
 the same database, model version and private Qwen tunnel:
 
 ```sh
@@ -571,10 +577,31 @@ returned by the API. The run's `provenance.usage` holds totals only, and
 `provenance.servedModel` holds the checkpoint name reported by vLLM. An assessment may
 run for 30 minutes and its lease lasts 35, because its calls run one after another.
 
-This pilot supports up to twelve pages per document, sixteen pages per
+An assessment supports up to twelve pages per document, sixteen pages per
 specialist and 8,000 extracted characters per page. Pages without embedded text
 are skipped and noted; a section with no such page, or a page over the text
 bound, receives an explicit review state. General PDF upload limits still apply.
+
+### Correcting a fact
+
+When documents conflict or the AI misreads something, the tutor corrects the fact on
+the review page: a grade, university, award or anything else in the four scored
+sections. The request holds the `section`, the AI's `original` reading (`null` when it
+missed the fact), the corrected `value`, the source page and a reason.
+
+- The correction and its new run are saved together. Only that section's agent runs
+  again, then Python recalculates the overall score and Qwen rewrites the summary. Other
+  sections and the English result are carried over unchanged.
+- If the documents, criteria, model or prompts changed since the last run, every section
+  runs again, because the saved scores no longer match them.
+- The agent reads the pages again. The replaced reading is removed from its evidence and
+  the corrected fact is added with its own ID, under the rules in
+  `shared/prompts/corrections-v1.md`. The tutor's reason and account are not sent.
+- Later runs keep applying every current correction. Correcting a corrected fact replaces
+  the earlier one. A section holds at most eight.
+- The agent still chooses the rubric level, so a corrected fact may leave the score as it was.
+- A section whose pages have no readable text still needs manual review; corrected facts
+  alone do not produce a score. English test results cannot be corrected yet.
 
 For a preview with simulated model responses:
 

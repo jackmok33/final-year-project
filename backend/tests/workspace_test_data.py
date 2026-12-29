@@ -12,6 +12,7 @@ from app.db import BACKEND_DIR, create_db_engine, get_database_url, session_fact
 from app.import_browser import import_browser_backup
 from app.models import User
 from tests.database_safety import require_test_database
+from tests.inference_fakes import SETTINGS
 
 
 def account_password(user_id):
@@ -54,6 +55,9 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--backup", required=True)
     parser.add_argument("--serve", action="store_true")
+    parser.add_argument(
+        "--ai", action="store_true", help="Queue AI assessments; the API never contacts a model."
+    )
     args = parser.parse_args()
     prepare(args.backup)
     if args.serve:
@@ -72,6 +76,8 @@ if __name__ == "__main__":
         ):
             env[name] = ""
         env["INFERENCE_PROVIDER"] = "qwen"
+        if args.ai:
+            env.update(QWEN_BASE_URL=SETTINGS.base_url, QWEN_API_KEY=SETTINGS.api_key)
         env["INFERENCE_PROBE_ENABLED"] = "false"
         os.execve(
             sys.executable,

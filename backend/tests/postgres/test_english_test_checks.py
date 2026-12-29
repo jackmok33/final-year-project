@@ -1,7 +1,6 @@
 """PostgreSQL tests for durable English-test jobs, ownership and worker leases."""
 
 import asyncio
-import hashlib
 import json
 from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime, timedelta
@@ -11,11 +10,11 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import select, update
 
-from app.assessments.english_test.config import PilotConfig
 from app.assessments.english_test.graph import EnglishTestWorkflow
 from app.assessments.english_test.jobs import claim, finish
 from app.assessments.english_test.schemas import EligibilityResult
 from app.assessments.english_test.worker import run_one
+from app.assessments.flow.config import load_assessment_config
 from app.db import session_factory
 from app.inference.client import InferenceClient
 from app.main import create_app
@@ -23,7 +22,7 @@ from app.models import EnglishTestCheck
 from app.seed import seed_demo
 from tests.document_fixtures import auth, make_pdf, sign_in_everyone
 from tests.english_test_fixtures import RESULT, english_pdf
-from tests.inference_fakes import SETTINGS, completion
+from tests.inference_fakes import SETTINGS, completion, connect_qwen
 
 pytestmark = pytest.mark.postgres
 
@@ -34,10 +33,9 @@ def pilot_client(db_engine, db_session, monkeypatch, tmp_path):
     db_session.commit()
     sign_in_everyone(db_session)
     monkeypatch.setenv("DATABASE_URL", db_engine.url.render_as_string(hide_password=False))
-    pilot = PilotConfig(frozenset({hashlib.sha256(english_pdf()).hexdigest()}))
-    monkeypatch.setenv("ENGLISH_TEST_PILOT_PDF_SHA256", " ".join(pilot.document_hashes))
+    connect_qwen(monkeypatch)
     with TestClient(create_app()) as client:
-        yield client, session_factory(db_engine), pilot
+        yield client, session_factory(db_engine), load_assessment_config()
 
 
 def submit(client, pdf, kind="english_test"):
@@ -119,12 +117,16 @@ def test_english_check_is_owned_durable_and_safe_to_retry(pilot_client):
         assert checks[1].rule_version == result["ruleVersion"]
 
 
-@pytest.mark.parametrize(("kind", "status"), [("english_test", 403), ("cv", 422)])
-def test_unapproved_or_missing_report_never_creates_a_job(pilot_client, kind, status):
+def test_a_missing_report_or_model_never_creates_a_job(pilot_client, monkeypatch):
     client, sessions, _ = pilot_client
-    path = submit(client, make_pdf(), kind)
+    path = submit(client, make_pdf(), "cv")
     assert "englishTestCheck" not in snapshot(client)["applications"][0]
-    assert client.post(path, headers=auth()).status_code == status
+    assert client.post(path, headers=auth()).status_code == 422
+    monkeypatch.delenv("QWEN_BASE_URL")
+    monkeypatch.delenv("QWEN_API_KEY")
+    with TestClient(create_app()) as disconnected:
+        response = disconnected.post(path, headers=auth())
+    assert response.json()["detail"]["code"] == "AI_NOT_CONNECTED"
     with sessions() as session:
         assert session.scalar(select(EnglishTestCheck)) is None
 

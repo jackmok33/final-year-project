@@ -5,13 +5,18 @@ import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useApplicationQuery, useCommandMutation } from '../../app/api'
 import { applicationPath, matchesRouteScope } from '../../app/paths'
 import { applicationIntakeYear } from '../../domain/intakes'
-import { CorrectionForm } from '../../components/assessment/CorrectionForm'
+import { correctableFacts, sectionDocumentTypes } from '../../domain/corrections'
+import { CorrectionForm, type CorrectionDraft } from '../../components/assessment/CorrectionForm'
 import { ErrorNotice, Loading } from '../../components/shared/common'
 import {
   isAssessmentReady,
   latestRun,
+  sectionKeys,
   type AssessmentRun,
+  type Citation,
+  type Correction,
   type DocumentRecord,
+  type SectionKey,
 } from '../../domain/types'
 import { useContent } from '../../hooks/useContent'
 import { useIsMounted } from '../../hooks/useIsMounted'
@@ -51,26 +56,26 @@ export function CorrectionPage({
     (!routeParams.programmeId || programme) &&
     (routeParams.id === undefined || routeParams.id === app.id),
   )
-  const canCorrect = Boolean(
-    validScope && run && isAssessmentReady(run) && run.extractedGrade !== null,
-  )
+  const canCorrect = Boolean(validScope && run && isAssessmentReady(run))
   const basePath = applicationPath({ ...scope, applicationId: app?.id ?? id })
   function close() {
     if (mutation.isLoading) return
     if (onClose) onClose()
     else if (validScope) navigate(`${basePath}?tab=flags`)
   }
-  async function save(value: number, page: number, reason: string, documentId: string) {
+  async function save(draft: CorrectionDraft) {
     if (!app || !run || !canCorrect || historic || mutation.isLoading) return false
     try {
       await command({
         op: 'correct',
         id: app.id,
         runId: run.id,
-        value,
-        reason,
-        documentId,
-        page,
+        section: draft.section,
+        original: draft.original || null,
+        value: draft.value,
+        reason: draft.reason,
+        documentId: draft.documentId,
+        page: Number(draft.page),
       }).unwrap()
       return true
     } catch {
@@ -101,7 +106,9 @@ export function CorrectionPage({
         <CorrectionEditor
           key={`${user?.id}:${data.application.id}:${run.id}`}
           run={run}
+          corrections={data.application.corrections}
           documents={data.documents}
+          initialSection={sectionKeys.find((key) => key === params.get('section'))}
           saving={mutation.isLoading}
           error={mutation.error ?? error}
           save={save}
@@ -120,7 +127,9 @@ export function CorrectionPage({
 // Keep the draft tied to the account, record and run in the page that owns it.
 function CorrectionEditor({
   run,
+  corrections,
   documents,
+  initialSection,
   saving,
   error,
   save,
@@ -128,46 +137,74 @@ function CorrectionEditor({
   cancel,
 }: {
   run: AssessmentRun
+  corrections: Correction[]
   documents: DocumentRecord[]
+  initialSection: SectionKey | undefined
   saving: boolean
   error?: unknown
-  save: (value: number, page: number, reason: string, documentId: string) => Promise<boolean>
+  save: (draft: CorrectionDraft) => Promise<boolean>
   onSaved: () => void
   cancel: () => void
 }) {
   const isMounted = useIsMounted()
-  const transcript = documents.find((document) => document.type === 'transcript')
-  const [value, setValue] = useState(String(run.extractedGrade))
-  const [page, setPage] = useState(String(Math.min(2, transcript?.pages ?? 1)))
-  const [reason, setReason] = useState('')
-  const grade = Number(value)
-  const sourcePage = Number(page)
+  const sections = sectionKeys.filter((key) => run.sections.some((item) => item.key === key))
+  /** Start from what the AI read and where, so only the wrong part needs retyping. */
+  function startFrom(section: SectionKey, fact: Citation | undefined) {
+    const source =
+      documents.find((document) => document.id === fact?.documentId) ??
+      documents.find((document) => document.type === sectionDocumentTypes[section]) ??
+      documents.at(0)
+    return {
+      section,
+      original: fact?.claim ?? '',
+      value: fact?.claim ?? '',
+      documentId: source?.id ?? '',
+      page: String(fact && source?.id === fact.documentId ? fact.page : 1),
+    }
+  }
+  const [draft, setDraft] = useState<CorrectionDraft>(() => {
+    const section =
+      initialSection && sections.includes(initialSection)
+        ? initialSection
+        : (sections.at(0) ?? 'academic')
+    return { ...startFrom(section, correctableFacts(run, corrections, section).at(0)), reason: '' }
+  })
+  const facts = correctableFacts(run, corrections, draft.section)
+  const source = documents.find((document) => document.id === draft.documentId)
+  const page = Number(draft.page)
+  const value = draft.value.trim()
   const valid = Boolean(
-    transcript &&
-    value.trim() &&
-    Number.isFinite(grade) &&
-    grade >= 0 &&
-    grade <= 100 &&
-    Number.isInteger(sourcePage) &&
-    sourcePage >= 1 &&
-    sourcePage <= transcript.pages &&
-    reason.trim(),
+    source &&
+    value &&
+    value !== draft.original &&
+    (draft.original || !facts.some((fact) => fact.claim === value)) &&
+    Number.isInteger(page) &&
+    page >= 1 &&
+    page <= source.pages &&
+    draft.reason.trim(),
   )
+  function change(field: keyof CorrectionDraft, next: string) {
+    if (field === 'section') {
+      const section = next as SectionKey
+      const fact = correctableFacts(run, corrections, section).at(0)
+      setDraft({ ...startFrom(section, fact), reason: draft.reason })
+    } else if (field === 'original') {
+      const fact = facts.find((item) => item.claim === next)
+      setDraft({ ...startFrom(draft.section, fact), reason: draft.reason })
+    } else setDraft({ ...draft, [field]: next })
+  }
   return (
     <CorrectionForm
-      run={run}
-      transcript={transcript}
-      value={value}
-      setValue={setValue}
-      page={page}
-      setPage={setPage}
-      reason={reason}
-      setReason={setReason}
+      draft={draft}
+      sections={sections}
+      facts={facts}
+      documents={documents}
+      change={change}
       saving={saving}
       error={error}
       submit={async () => {
-        if (!valid || saving || !transcript) return
-        const saved = await save(grade, sourcePage, reason, transcript.id)
+        if (!valid || saving) return
+        const saved = await save({ ...draft, value })
         if (saved && isMounted()) onSaved()
       }}
       cancel={cancel}

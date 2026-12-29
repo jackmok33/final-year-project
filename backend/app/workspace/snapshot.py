@@ -5,9 +5,10 @@ import copy
 from sqlalchemy import select, text
 from sqlalchemy.orm import Session, sessionmaker
 
-from app.assessments.english_test.config import PilotConfig
 from app.assessments.english_test.jobs import latest_checks
+from app.assessments.flow.config import AssessmentConfig
 from app.assessments.flow.jobs import project_expired
+from app.assessments.shared.corrections import correction_record
 from app.auth.permissions import active_account
 from app.models import Application, Document, Programme, StoredRubric, UploadBatch, User
 from app.transactions import transaction
@@ -45,6 +46,7 @@ def _application_record(row: Application, documents: list[dict]) -> dict:
         "documentIds": [doc["id"] for doc in documents if doc["applicationId"] == row.id],
         **copy.deepcopy(row.review_state),
     }
+    result["corrections"] = [correction_record(saved) for saved in result["corrections"]]
     if row.batch_id is not None:
         result["batchId"] = row.batch_id
     if row.fixture is not None:
@@ -70,7 +72,7 @@ def _account_record(user: User, programmes: list[Programme]) -> dict:
 
 
 def read_workspace(
-    sessions: sessionmaker[Session], subject: str, english_test_pilot: PilotConfig = PilotConfig()
+    sessions: sessionmaker[Session], subject: str, config: AssessmentConfig = AssessmentConfig()
 ) -> dict:
     with transaction(sessions) as session:
         session.execute(text("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ"))
@@ -111,7 +113,7 @@ def read_workspace(
             .order_by(Document.position, Document.uploaded_at, Document.id)
         ).all()
         documents = [_document_record(d) for d in doc_rows]
-        english_checks = latest_checks(session, documents, english_test_pilot)
+        english_checks = latest_checks(session, documents, config)
         application_records = [_application_record(row, documents) for row in applications]
         project_expired(session, application_records)
         for record in application_records:

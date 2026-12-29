@@ -8,12 +8,12 @@ from sqlalchemy.dialects.postgresql import distinct_on
 from sqlalchemy.orm import load_only
 
 from app.api import ApiError
-from app.assessments.english_test.config import PilotConfig
 from app.assessments.english_test.schemas import (
     PROMPT_VERSION,
     RULE_VERSION,
     EligibilityResult,
 )
+from app.assessments.flow.config import AssessmentConfig
 from app.audit import record_audit
 from app.auth.permissions import active_account, owned_application
 from app.models import Document, EnglishTestCheck
@@ -32,7 +32,7 @@ def expire_checks(session, now: datetime, application_id: str | None = None) -> 
     session.execute(statement.values(status="failed", lease_until=None, error="interrupted"))
 
 
-def enqueue(sessions, subject: str, application_id: str, pilot: PilotConfig) -> dict:
+def enqueue(sessions, subject: str, application_id: str, config: AssessmentConfig) -> dict:
     with transaction(sessions) as session:
         actor = active_account(session, subject, tutor=True)
         application = owned_application(session, actor.id, application_id, write=True)
@@ -44,10 +44,6 @@ def enqueue(sessions, subject: str, application_id: str, pilot: PilotConfig) -> 
         if document is None:
             raise ApiError(
                 422, "ENGLISH_TEST_MISSING", "Upload an English test PDF before checking."
-            )
-        if document.sha256 not in pilot.document_hashes:
-            raise ApiError(
-                403, "ENGLISH_TEST_PILOT_ONLY", "This report is outside the synthetic pilot."
             )
         expire_checks(session, datetime.now(UTC), application.id)
         active = session.execute(
@@ -66,7 +62,7 @@ def enqueue(sessions, subject: str, application_id: str, pilot: PilotConfig) -> 
             created_at=datetime.now(UTC),
             status="queued",
             prompt_version=PROMPT_VERSION,
-            model_version=pilot.model_version,
+            model_version=config.model_version,
             rule_version=RULE_VERSION,
         )
         session.add(check)
@@ -92,15 +88,14 @@ def claim(sessions) -> EnglishTestCheck | None:
         return check
 
 
-def load_report(sessions, check: EnglishTestCheck, pilot: PilotConfig) -> tuple[bytes, int]:
+def load_report(sessions, check: EnglishTestCheck, config: AssessmentConfig) -> tuple[bytes, int]:
     if (
-        check.document_hash not in pilot.document_hashes
-        or check.model_version != pilot.model_version
+        check.model_version != config.model_version
         or check.prompt_version != PROMPT_VERSION
         or check.rule_version != RULE_VERSION
     ):
         raise ApiError(
-            403, "ENGLISH_TEST_PILOT_CHANGED", "Start a new check with the active pilot settings."
+            409, "ENGLISH_TEST_VERSION_CHANGED", "Start a new check with the current settings."
         )
     with transaction(sessions) as session:
         active_account(session, check.requested_by, tutor=True)
@@ -120,7 +115,7 @@ def load_report(sessions, check: EnglishTestCheck, pilot: PilotConfig) -> tuple[
             or hashlib.sha256(document.pdf_bytes).hexdigest() != check.document_hash
         ):
             raise ApiError(
-                422, "ENGLISH_TEST_SOURCE_CHANGED", "Upload the expected synthetic report."
+                422, "ENGLISH_TEST_SOURCE_CHANGED", "The report changed after it was queued."
             )
         return document.pdf_bytes, document.page_count
 
@@ -150,11 +145,12 @@ def finish(
         )
 
 
-def latest_checks(session, documents: list[dict], pilot: PilotConfig) -> dict[str, dict | None]:
+def latest_checks(
+    session, documents: list[dict], config: AssessmentConfig
+) -> dict[str, dict | None]:
+    """Latest check per report. Reports without one are listed only when a check can be run."""
     eligible = {
-        doc["applicationId"]: doc["id"]
-        for doc in documents
-        if doc["type"] == "english_test" and doc["hash"] in pilot.document_hashes
+        doc["applicationId"]: doc["id"] for doc in documents if doc["type"] == "english_test"
     }
     if not eligible:
         return {}
@@ -172,7 +168,7 @@ def latest_checks(session, documents: list[dict], pilot: PilotConfig) -> dict[st
             EnglishTestCheck.id.desc(),
         )
     )
-    result = dict.fromkeys(eligible)
+    result = dict.fromkeys(eligible) if config.enabled else {}
     now = datetime.now(UTC)
     for check in checks:
         expired = check.status == "running" and check.lease_until <= now
