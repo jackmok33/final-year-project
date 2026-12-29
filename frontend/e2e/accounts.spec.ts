@@ -3,7 +3,7 @@ import { resetBackend, accountPassword } from './helpers/server'
 import { test, expect, type Browser, type Page } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
 
-const PASSWORD = 'Violet7!'
+const PASSWORD = 'Mango!42x'
 const tutor = 'tutor@demo.ucl.local'
 
 test.beforeEach(resetBackend)

@@ -114,13 +114,13 @@ def change_password(
     """Every session ends, including this one, which continues under a new cookie."""
     with transaction(sessions) as session:
         user = session.get_one(User, user_id)
-        email, stored = user.email, user.password_hash
+        name, email, stored = user.name, user.email, user.password_hash
     count_attempt(sessions, email)
     if not verify_password(stored, request.current_password):
         raise ApiError(422, "CURRENT_PASSWORD_INCORRECT", "Your current password is incorrect.")
     if request.new_password == request.current_password:
         raise ApiError(422, "PASSWORD_INVALID", "Choose a different new password.")
-    check_new_password(request.new_password, email=email)
+    check_new_password(request.new_password, name=name, email=email)
     replacement = hash_password(request.new_password)
     with transaction(sessions) as session:
         user = session.get_one(User, user_id, with_for_update=True)
@@ -139,7 +139,7 @@ def request_account(sessions: sessionmaker[Session], request: RegistrationReques
     name, email = request.name.strip(), request.email.strip().lower()
     if not name or not name.isprintable():
         raise ApiError(422, "ACCOUNT_NAME_INVALID", "Enter your name.")
-    check_new_password(request.password, email=email)
+    check_new_password(request.password, name=name, email=email)
     password_hash = hash_password(request.password)
     with transaction(sessions) as session:
         waiting = session.scalar(

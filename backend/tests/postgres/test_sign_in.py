@@ -16,8 +16,8 @@ from app.seed import seed_demo
 from tests.document_fixtures import SITE
 
 pytestmark = pytest.mark.postgres
-PASSWORD = "Violet7!"
-OTHER = "Kettle4?"
+PASSWORD = "Mango!42x"
+OTHER = "Blue-river7"
 TUTOR, ADMIN = "tutor@demo.ucl.local", "admin@demo.ucl.local"
 SESSION = "/api/v1/auth/session"
 

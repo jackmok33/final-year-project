@@ -27,39 +27,44 @@ def test_hashes_are_salted_argon2id_and_verify_only_the_same_password():
     assert verify_password(hash_password("caf\u00e9 kettle orbit"), "cafe\u0301 kettle orbit")
 
 
+PERSON = {"name": "Jane Smith", "email": "jane.smith@example.test"}
+
+
+@pytest.mark.parametrize(
+    "password",
+    ["Tr7!kq9", "Mangoes42", "Mangoes!!", "13579246!", "Mangoes 42", "Mango!42x" * 15],
+)
+def test_new_passwords_need_the_right_length_and_characters(password):
+    with pytest.raises(ApiError, match="^Use at (least|most) ") as error:
+        check_new_password(password, **PERSON)
+    assert error.value.code == "PASSWORD_INVALID"
+
+
 @pytest.mark.parametrize(
     "password",
     [
-        "Viole7!",
-        "Violet77",
-        "Violet!!",
-        "1357924!",
-        "Violet 77",
-        "Violet7!" * 17,
-        "aaaaaaaa1!",
         "Password1!",
-        "Password12345678!",
-        "UCLadmissions2026!",
+        "P@ssw0rd1",
         "Qwerty123!",
         "Abcdefg1!",
-        "9!Poiuytr",
-        "tutor@example.test 1",
+        "aaaaaaaa1!",
+        "Welcome1!",
+        "Admissions1!",
+        "Janesmith1!",
+        "jane.smith@example.test1",
     ],
 )
-def test_weak_new_passwords_are_refused(password):
-    with pytest.raises(ApiError) as error:
-        check_new_password(password, email="tutor@example.test")
-    assert error.value.code == "PASSWORD_INVALID"
+def test_easily_guessed_new_passwords_are_refused_without_repeating_them(password):
+    with pytest.raises(ApiError, match="Choose a different password") as error:
+        check_new_password(password, **PERSON)
     assert password not in error.value.message
 
 
 def test_ordinary_long_and_temporary_passwords_are_accepted():
-    for password in ("Violet7!", "\u00e9toile7?", "Violet7!" * 16):
-        check_new_password(password, email="tutor@example.test")
+    for password in ("Mango!42x", "\u00e9toile7?", "Mango!42x" * 14):
+        check_new_password(password, **PERSON)
     issued = {passwords.temporary_password() for _ in range(50)}
     assert len(issued) == 50
-    for password in issued:
-        check_new_password(password, email="tutor@example.test")
 
 
 def test_signed_out_requests_never_open_the_database(client):

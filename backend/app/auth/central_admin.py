@@ -24,7 +24,7 @@ def save_central_admin(
 ) -> str:
     """Return what was done. The caller owns the transaction."""
     email = email.strip().lower()
-    check_new_password(password, email=email)
+    check_new_password(password, name=name or "", email=email)
     users = session.scalars(select(User).order_by(User.id).with_for_update()).all()
     current = next((u for u in users if u.is_central_admin), None)
     user = next((u for u in users if u.email == email), None)

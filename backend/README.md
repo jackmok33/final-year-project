@@ -218,8 +218,9 @@ the app, and only this command can create it or reset its password.
   password. It works for 72 hours and must be replaced before anything else is allowed.
   Accounts made before passwords existed, including seeded ones, need one too.
 - **Passwords.** 8 to 128 characters with at least one letter, one number and one special
-  character. Common and sequential passwords are refused. Stored as Argon2id
-  (19 MiB, two passes); at most four are hashed at once.
+  character. The [zxcvbn](https://github.com/dwolfhub/zxcvbn-python) library refuses
+  passwords it scores below 2 of 4, such as common passwords, keyboard rows and the
+  person's own name. Stored as Argon2id (19 MiB, two passes); at most four are hashed at once.
 - **Sessions.** The browser holds a random value in an HttpOnly, Secure, SameSite=Strict
   cookie. PostgreSQL stores only its SHA-256 digest. A session ends after 1 hour without
   requests or 12 hours in total, and at once on deactivation or a password reset. Open

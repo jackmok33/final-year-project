@@ -9,6 +9,7 @@ from functools import cache
 
 from argon2 import PasswordHasher
 from argon2.exceptions import InvalidHashError, VerificationError
+from zxcvbn import zxcvbn
 
 from app.api import ApiError
 
@@ -17,15 +18,15 @@ TEMPORARY_PASSWORD_HOURS = 72
 # No 0/o, 1/l/i: an administrator may read a temporary password aloud.
 TEMPORARY_ALPHABET = "abcdefghjkmnpqrstuvwxyz23456789"
 
+SITE_WORDS = ("ucl", "admission", "admissions", "ucladmissions", "tutor")
+
 _hasher = PasswordHasher(time_cost=2, memory_cost=19456, parallelism=1)
 # Each hash uses 19 MiB; a burst of sign-ins must not exhaust the API container.
 _slots = threading.BoundedSemaphore(4)
-_COMMON = re.compile(
-    r"(?:password|passw0rd|admissions?|administrator|admin|university|college|london|ucl|"
-    r"qwerty(?:uiop)?|asdfgh(?:jkl)?|zxcvbn?m?|letmein|welcome|iloveyou|changeme|secret|"
-    r"login|tutor|correct|horse|battery|staple|[\d\W_])+"
-)
-_SEQUENCES = ("abcdefghijklmnopqrstuvwxyz", "qwertyuiopasdfghjklzxcvbnm")
+# zxcvbn scores from 0 (guessed at once) to 4. Sign-in also pauses repeated guesses.
+MIN_STRENGTH = 2
+# zxcvbn keeps each person's details in one shared dictionary, so check one password at a time.
+_strength_lock = threading.Lock()
 
 
 @contextmanager
@@ -50,14 +51,7 @@ def _has_required_characters(value: str) -> bool:
     )
 
 
-def _is_common(value: str) -> bool:
-    if len(set(value)) < 6 or _COMMON.fullmatch(value):
-        return True
-    letters = re.sub(r"[\W\d_]", "", value)
-    return len(letters) >= 4 and any(letters in row or letters in row[::-1] for row in _SEQUENCES)
-
-
-def check_new_password(password: str, *, email: str) -> None:
+def check_new_password(password: str, *, name: str, email: str) -> None:
     value = _normalise(password)
     if len(value) < MIN_LENGTH or not _has_required_characters(value):
         message = (
@@ -66,12 +60,21 @@ def check_new_password(password: str, *, email: str) -> None:
         )
     elif len(value) > MAX_LENGTH:
         message = f"Use at most {MAX_LENGTH} characters."
-    elif _is_common(value.lower()):
-        message = "This password is too easy to guess. Choose a less common one."
-    elif email.lower() in value.lower():
-        message = "Your password must not contain your email address."
     else:
-        return
+        # The person's own details and this site's words are easy guesses too.
+        guesses = [
+            email,
+            "".join(name.split()),
+            *re.findall(r"\w+", f"{name} {email}"),
+            *SITE_WORDS,
+        ]
+        with _strength_lock:
+            # The first 72 characters are all that zxcvbn accepts, and enough to judge.
+            result = zxcvbn(value[:72], user_inputs=guesses)
+        if result["score"] >= MIN_STRENGTH:
+            return
+        reason = result["feedback"]["warning"] or "This password is easy to guess."
+        message = f"{reason} Choose a different password."
     raise ApiError(422, "PASSWORD_INVALID", message)
 
 
