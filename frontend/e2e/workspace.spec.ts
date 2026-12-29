@@ -522,7 +522,9 @@ test('flag correction popup preserves review context and original facts while cr
   const correctionDialog = page.getByRole('dialog', { name: 'Correct extracted fact', exact: true })
   await expect(correctionDialog).toBeVisible()
   await expect(page).toHaveURL(/tab=flags.*correction=edit/)
-  await correctionDialog.getByLabel('Corrected value', { exact: false }).fill('74')
+  await correctionDialog
+    .getByLabel('Corrected fact', { exact: false })
+    .fill('Final weighted average: 74%.')
   await correctionDialog.getByLabel('Reason for correction', { exact: false }).fill('Unsaved note')
   await page.keyboard.press('Escape')
   await expect(correctionDialog).toHaveCount(0)
@@ -531,11 +533,13 @@ test('flag correction popup preserves review context and original facts while cr
     (await dataset(page)).applications.find((a) => a.id === 'APP-2026-0142')!.runs,
   ).toHaveLength(1)
   await updateDetail.click()
-  await expect(correctionDialog.getByLabel('Corrected value', { exact: false })).toHaveValue('71')
+  await expect(correctionDialog.getByLabel('Corrected fact', { exact: false })).toHaveValue(/71%/)
   await expect(correctionDialog.getByLabel('Reason for correction', { exact: false })).toBeEmpty()
   await audit(page)
   await page.screenshot({ path: info.outputPath('correction-popup.png'), fullPage: true })
-  await correctionDialog.getByLabel('Corrected value', { exact: false }).fill('74')
+  await correctionDialog
+    .getByLabel('Corrected fact', { exact: false })
+    .fill('Final weighted average: 74%.')
   await correctionDialog
     .getByLabel('Reason for correction', { exact: false })
     .fill('Transcript page 2 confirms 74%.')
@@ -560,7 +564,7 @@ test('flag correction popup preserves review context and original facts while cr
   const app = (await dataset(page)).applications.find((a) => a.id === 'APP-2026-0142')!
   expect(app.runs).toHaveLength(2)
   expect(app.runs[0].extractedGrade).toBe(71)
-  expect(app.corrections[0].value).toBe(74)
+  expect(app.corrections[0].value).toBe('Final weighted average: 74%.')
   await page.goto(`/applications/APP-2026-0142?run=${encodeURIComponent(app.runs[0].id)}`)
   await expect(page.getByText(/Viewing a previous assessment/)).toBeVisible()
   await expect(page.getByText('Grade: 71%', { exact: true })).toBeVisible()
@@ -582,7 +586,7 @@ test('flag correction popup preserves review context and original facts while cr
     exact: true,
   })
   await expect(historicalCorrection).toBeVisible()
-  await expect(historicalCorrection.getByLabel('Corrected value', { exact: false })).toHaveCount(0)
+  await expect(historicalCorrection.getByLabel('Corrected fact', { exact: false })).toHaveCount(0)
   await page.keyboard.press('Escape')
   await expect(historicalCorrection).toHaveCount(0)
   await expect(page.getByText(/Viewing a previous assessment/)).toBeVisible()
@@ -650,7 +654,7 @@ test('an individual applicant joins the selected batch without fabricated assess
   expect(app.runs).toEqual([])
   await page.getByRole('button', { name: 'Request evaluation', exact: true }).click()
   await expect(page.getByRole('alert')).toContainText(
-    'AI assessment is not available for this application.',
+    'The AI model is not connected to this server.',
   )
   await expect(page.getByRole('region', { name: 'Application review' })).toHaveCount(0)
   await expect(page.getByRole('button', { name: 'Decision', exact: true })).toHaveCount(0)

@@ -16,12 +16,12 @@ def run_english_test(
     subject: AuthenticatedSubject,
     sessions: DatabaseSessions,
 ):
-    pilot = request.app.state.english_test_pilot
-    if not pilot.document_hashes:
-        raise ApiError(404, "ENGLISH_TEST_PILOT_DISABLED", "The English-test pilot is disabled.")
+    config = request.app.state.assessment_config
+    if not config.enabled:
+        raise ApiError(503, "AI_NOT_CONNECTED", "The AI model is not connected to this server.")
     from app.assessments.english_test.jobs import enqueue
 
-    return enqueue(sessions, subject, application_id, pilot)
+    return enqueue(sessions, subject, application_id, config)
 
 
 @router.post("/applications/{application_id}/evaluations")
@@ -32,12 +32,12 @@ def evaluate(
     subject: AuthenticatedSubject,
     sessions: DatabaseSessions,
 ):
-    pilot = request.app.state.assessment_pilot
-    if pilot.document_hashes:
+    config = request.app.state.assessment_config
+    if config.enabled:
         from app.assessments.flow.jobs import enqueue
 
         response.status_code = 202
-        return enqueue(sessions, subject, application_id, pilot)
+        return enqueue(sessions, subject, application_id, config)
     from app.assessments.review.service import run_evaluation
 
     return run_evaluation(sessions, subject, application_id)
@@ -59,9 +59,14 @@ def decide(
 def correct(
     application_id: str,
     payload: CorrectionRequest,
+    request: Request,
+    response: Response,
     subject: AuthenticatedSubject,
     sessions: DatabaseSessions,
 ):
     from app.assessments.review.service import record_correction
 
-    return record_correction(sessions, subject, application_id, payload)
+    config = request.app.state.assessment_config
+    if config.enabled:
+        response.status_code = 202
+    return record_correction(sessions, subject, application_id, payload, config)

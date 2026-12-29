@@ -5,6 +5,7 @@ import base64
 import json
 import math
 import subprocess
+from collections.abc import Sequence
 from decimal import Decimal
 from pathlib import Path
 from typing import TypedDict
@@ -27,6 +28,14 @@ from app.assessments.shared.contracts import (
     SectionResult,
     SourceEvidence,
     judgement_schema,
+)
+from app.assessments.shared.corrections import (
+    TutorCorrection,
+    correction_evidence,
+    correction_facts,
+    normalise,
+    replaced_readings,
+    with_correction_rules,
 )
 from app.assessments.shared.documents import SourceDocument
 from app.assessments.shared.pdf_pages import MAX_SECTION_PAGES
@@ -56,6 +65,7 @@ class AcademicState(TypedDict, total=False):
     transcript: list[SourceDocument]
     forms: list[SourceDocument]
     criteria: CourseCriteria
+    corrections: list[TutorCorrection]
     images: list[dict]
     record: AcademicRecord
     reading: SectionReading
@@ -274,7 +284,18 @@ class AcademicImageWorkflow:
 
     async def _judge(self, state: AcademicState) -> dict:
         record = state["record"]
-        if not record.facts:
+        corrections = state["corrections"]
+        corrected = correction_evidence("academic", corrections)
+        if corrections:
+            # Drop readings the tutor replaced, so a settled conflict no longer blocks eligibility.
+            replaced = replaced_readings(corrections)
+            record = record.model_copy(
+                update={
+                    "facts": [f for f in record.facts if normalise(f.fact.quote) not in replaced]
+                }
+            )
+            record.eligibility_notes = eligibility_notes(record)
+        if not record.facts and not corrected:
             return {
                 "result": SectionResult(
                     key="academic",
@@ -290,19 +311,22 @@ class AcademicImageWorkflow:
             "eligibilityNotes": record.eligibility_notes,
             "facts": [{"id": f.id, **f.fact.model_dump(exclude_none=True)} for f in record.facts],
         }
+        if corrections:
+            findings["tutorCorrections"] = correction_facts("academic", corrections)
         system, user = self.judge_prompt.format_messages(
             findings=json.dumps(findings, separators=(",", ":"))
         )
-        if len(system.content) + len(user.content) + 400 > MAX_PROMPT_CHARACTERS:
+        rules = with_correction_rules(system.content, corrections)
+        if len(rules) + len(user.content) + 400 > MAX_PROMPT_CHARACTERS:
             return {
                 "result": SectionResult(
                     key="academic",
                     academic=record,
                     reading=state["reading"],
-                    uncertainty="Academic facts exceed this pilot's bounded judgement context.",
+                    uncertainty="Academic facts exceed the judgement size limit.",
                 )
             }
-        ids = {f.id for f in record.facts}
+        ids = {item.id for item in [*corrected, *record.facts]}
         schema = judgement_schema(list(RUBRICS["academic"]), sorted(ids), True)
         del schema["properties"]["extracted_grade"]
         schema["required"].remove("extracted_grade")
@@ -316,7 +340,7 @@ class AcademicImageWorkflow:
                 self.client,
                 user.content,
                 parse,
-                system_prompt=system.content,
+                system_prompt=rules,
                 json_schema=schema,
                 **judgement_options(self.client),
             )
@@ -346,11 +370,14 @@ class AcademicImageWorkflow:
                 if not record.eligibility_notes
                 else None,
                 citations=[
-                    SourceEvidence(
-                        id=f.id, document_id=f.document_id, page=f.page, claim=f.fact.quote
-                    )
-                    for f in record.facts
-                    if f.id in used
+                    *(item for item in corrected if item.id in used),
+                    *(
+                        SourceEvidence(
+                            id=f.id, document_id=f.document_id, page=f.page, claim=f.fact.quote
+                        )
+                        for f in record.facts
+                        if f.id in used
+                    ),
                 ],
             )
         }
@@ -360,6 +387,7 @@ class AcademicImageWorkflow:
         transcripts: list[SourceDocument],
         criteria: CourseCriteria,
         forms: list[SourceDocument] | None = None,
+        corrections: Sequence[TutorCorrection] = (),
     ) -> SectionResult:
         forms = forms or []
         if not transcripts:
@@ -371,7 +399,12 @@ class AcademicImageWorkflow:
                 async with asyncio.timeout(IMAGE_TIMEOUT_SECONDS):
                     with call_source(agent="academic", section="academic"):
                         state = await self.graph.ainvoke(
-                            {"transcript": transcripts, "forms": forms, "criteria": criteria}
+                            {
+                                "transcript": transcripts,
+                                "forms": forms,
+                                "criteria": criteria,
+                                "corrections": [c for c in corrections if c.section == "academic"],
+                            }
                         )
                 return state["result"]
             except InferenceError:

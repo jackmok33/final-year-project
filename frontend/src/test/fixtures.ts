@@ -2,6 +2,7 @@
 import type {
   Application,
   AssessmentRun,
+  Correction,
   Dataset,
   DocumentRecord,
   Programme,
@@ -93,6 +94,17 @@ export const run: AssessmentRun = {
     rules: ['Above offer threshold.'],
     citations: [{ documentId: documents[0].id, page: 2, claim: 'Final average 74%.' }],
   },
+}
+export const correction: Correction = {
+  id: 'correction-1',
+  runId: run.id,
+  section: 'academic',
+  original: 'Overall average: 71%',
+  value: 'Overall average: 74%',
+  reason: 'Page 2 of the transcript shows 74%.',
+  citation: { documentId: documents[0].id, page: 2, claim: 'Overall average: 74%' },
+  actor: tutor.id,
+  at: '2026-10-10T10:00:00Z',
 }
 export const application: Application = {
   id: 'APP-TEST',

@@ -108,11 +108,14 @@ def fake_response(request):
         context, sources = user.split("\nSource material:\n", 1)
         rubric = json.loads(context.split("\n", 1)[1])["criteria"]
         evidence = json.loads(sources)["evidence"]
+        # A corrected fact is cited and marked higher, so tests can see that it was used.
+        corrected = json.loads(sources).get("tutorCorrections", [])
+        evidence = corrected or evidence
         payload = {
             "judgements": [
                 {
                     "criterion": criterion,
-                    "level": 2,
+                    "level": 3 if corrected else 2,
                     "evidence": [evidence[0]["id"]],
                     "reason": "The source describes a specific activity and relevant context.",
                 }

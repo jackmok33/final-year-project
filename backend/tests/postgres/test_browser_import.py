@@ -178,7 +178,9 @@ def test_server_reviews_preserve_history_zero_grade_and_advisory_decisions(
         assert len(saved["decisions"]) == 1 and saved["runs"] == [original]
         correction = {
             "runId": original["id"],
-            "value": 74,
+            "section": "academic",
+            "original": None,
+            "value": "Final weighted average: 74%",
             "reason": "Read source",
             "documentId": "APP-2026-0143-transcript",
             "page": 2,
@@ -188,7 +190,7 @@ def test_server_reviews_preserve_history_zero_grade_and_advisory_decisions(
         )
         saved = client.get("/api/v1/workspace", headers=auth()).json()["applications"][0]
         assert len(saved["runs"]) == 2 and saved["runs"][0] == original
-        assert saved["corrections"][0]["original"] == 0
+        assert saved["corrections"][0]["section"] == "academic"
         assert saved["runs"][-1]["extractedGrade"] == 74
         assert saved["runs"][-1]["parentRunId"] == original["id"]
         assert client.post(base + "/decisions", headers=auth(), json=decision).status_code == 409

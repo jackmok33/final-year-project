@@ -23,7 +23,7 @@ router = APIRouter(prefix="/api/v1", tags=["Workspace"], dependencies=[Depends(p
 def workspace_snapshot(request: Request, subject: AuthenticatedSubject, sessions: DatabaseSessions):
     from app.workspace.snapshot import read_workspace
 
-    return read_workspace(sessions, subject, request.app.state.english_test_pilot)
+    return read_workspace(sessions, subject, request.app.state.assessment_config)
 
 
 @router.get("/me")

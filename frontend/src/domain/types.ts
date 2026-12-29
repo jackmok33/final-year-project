@@ -83,6 +83,8 @@ export interface Citation {
   documentId: string
   page: number
   claim: string
+  /** Set when the fact came from a tutor's correction instead of the document text. */
+  tutorCorrection?: boolean
 }
 export interface SectionScore {
   key: SectionKey
@@ -122,8 +124,10 @@ export interface AssessmentRun {
 export interface Correction {
   id: string
   runId: string
-  original: number | null
-  value: number
+  section: SectionKey
+  /** What the AI read; null when the tutor added a fact it had missed. */
+  original: string | null
+  value: string
   reason: string
   citation: Citation
   actor: string

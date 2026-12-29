@@ -1,9 +1,10 @@
-/** Review flag list with severity and an Update detail action. */
+/** Review flag list with severity, and the actions for correcting a fact. */
 import CheckCircleFilled from '@ant-design/icons/CheckCircleFilled'
 import InfoCircleFilled from '@ant-design/icons/InfoCircleFilled'
 import WarningFilled from '@ant-design/icons/WarningFilled'
-import { Alert, AlertTitle, Button, Stack } from '@mui/material'
-import type { AssessmentRun } from '../../domain/types'
+import { Alert, AlertTitle, Button, Stack, Typography } from '@mui/material'
+import { flagSection } from '../../domain/corrections'
+import type { AssessmentRun, SectionKey } from '../../domain/types'
 import { useContent } from '../../hooks/useContent'
 
 export function ReviewFlags({
@@ -12,7 +13,7 @@ export function ReviewFlags({
   canCorrect,
 }: {
   run: AssessmentRun
-  onCorrect: () => void
+  onCorrect: (section?: SectionKey) => void
   canCorrect: boolean
 }) {
   const content = useContent('reviewFlags')
@@ -36,12 +37,12 @@ export function ReviewFlags({
             )
           }
           action={
-            canCorrect && flag.code === 'GRADE_MISMATCH' ? (
+            canCorrect && flagSection(flag.code) ? (
               <Button
                 variant="outlined"
                 color="secondary"
                 size="small"
-                onClick={onCorrect}
+                onClick={() => onCorrect(flagSection(flag.code))}
                 // The theme squeezes buttons inside alerts to 2px of padding.
                 sx={{ whiteSpace: 'nowrap', '&&&&': { px: 1.25, py: 0.5 } }}
               >
@@ -57,6 +58,17 @@ export function ReviewFlags({
           {flag.message}
         </Alert>
       ))}
+      {canCorrect && (
+        <Stack
+          direction={{ xs: 'column', sm: 'row' }}
+          sx={{ gap: 2, alignItems: { sm: 'center' }, justifyContent: 'space-between' }}
+        >
+          <Typography color="text.secondary">{content.correctFactHint}</Typography>
+          <Button variant="outlined" onClick={() => onCorrect()} sx={{ flexShrink: 0 }}>
+            {content.correctFact}
+          </Button>
+        </Stack>
+      )}
     </Stack>
   )
 }

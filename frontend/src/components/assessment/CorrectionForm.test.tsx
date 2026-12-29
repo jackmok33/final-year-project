@@ -9,36 +9,47 @@ import { renderPage } from '../../test/renderPage'
 import { CorrectionForm } from './CorrectionForm'
 
 describe('CorrectionForm', () => {
-  it('keeps the original fact read-only while forwarding correction fields and submission', async () => {
-    const setValue = vi.fn(),
-      setPage = vi.fn(),
-      setReason = vi.fn(),
-      submit = vi.fn().mockResolvedValue(undefined)
+  it('forwards every field of the draft and its submission', async () => {
+    const change = vi.fn(),
+      submit = vi.fn().mockResolvedValue(undefined),
+      fact = run.sections[0].citations[0]
     renderPage(
       <CorrectionForm
-        run={run}
-        transcript={documents[0]}
-        value="74"
-        setValue={setValue}
-        page="2"
-        setPage={setPage}
-        reason="Source checked"
-        setReason={setReason}
+        draft={{
+          section: 'academic',
+          original: fact.claim,
+          value: 'University A',
+          documentId: documents[0].id,
+          page: '2',
+          reason: 'Source checked',
+        }}
+        sections={['academic', 'cv']}
+        facts={[fact]}
+        documents={documents}
+        change={change}
         saving={false}
         cancel={vi.fn()}
         submit={submit}
         disabled={false}
       />,
     )
-    expect(screen.getByLabelText(/Original extraction/)).toHaveAttribute('readonly')
-    fireEvent.change(screen.getByLabelText(/Corrected value/), { target: { value: '79' } })
-    fireEvent.change(screen.getByLabelText(/Source page/), { target: { value: '3' } })
-    fireEvent.change(screen.getByLabelText(/Reason for correction/), {
-      target: { value: 'Verified page 3' },
-    })
-    expect(setValue).toHaveBeenCalledWith('79')
-    expect(setPage).toHaveBeenCalledWith('3')
-    expect(setReason).toHaveBeenCalledWith('Verified page 3')
+    for (const [label, option, field, value] of [
+      ['Section', 'CV & experience', 'section', 'cv'],
+      ['What the AI read', 'Not listed: add a missing fact', 'original', ''],
+      ['Source document', 'cv.pdf', 'documentId', documents[1].id],
+    ]) {
+      await userEvent.click(screen.getByRole('combobox', { name: new RegExp(label) }))
+      await userEvent.click(screen.getByRole('option', { name: option }))
+      expect(change).toHaveBeenLastCalledWith(field, value)
+    }
+    for (const [label, field, value] of [
+      [/Corrected fact/, 'value', 'University B'],
+      [/Source page/, 'page', '3'],
+      [/Reason for correction/, 'reason', 'Verified page 3'],
+    ] as const) {
+      fireEvent.change(screen.getByLabelText(label), { target: { value } })
+      expect(change).toHaveBeenLastCalledWith(field, value)
+    }
     await userEvent.click(screen.getByRole('button', { name: 'Save & re-evaluate' }))
     expect(submit).toHaveBeenCalledOnce()
   })

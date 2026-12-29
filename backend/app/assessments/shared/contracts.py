@@ -66,6 +66,7 @@ class SourceEvidence(ApiModel):
     document_id: str
     page: int
     claim: str
+    tutor_correction: bool = Field(default=False, exclude_if=lambda value: not value)
 
 
 class SectionReading(ApiModel):

@@ -200,7 +200,7 @@ async def test_scans_and_excessive_text_remain_visible_review_cases():
         unreadable = await agent.evaluate([SourceDocument("blank", make_pdf(), 1)], CRITERIA)
         long = await agent.evaluate([SourceDocument("long", cv_pdf((("A" * 9200,),)), 1)], CRITERIA)
     assert unreadable.score is None and "embedded text" in unreadable.uncertainty
-    assert long.score is None and "context limit" in long.uncertainty
+    assert long.score is None and "more text than one page" in long.uncertainty
 
 
 @pytest.mark.anyio

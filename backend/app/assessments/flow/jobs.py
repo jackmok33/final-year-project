@@ -10,8 +10,10 @@ from sqlalchemy import select
 from app.api import ApiError
 from app.assessments.english_test.schemas import PROMPT_VERSION, RULE_VERSION
 from app.assessments.flow.config import AssessmentConfig, workflow_fingerprint
+from app.assessments.flow.orchestrator import PreviousAssessment
 from app.assessments.flow.schemas import FLOW_VERSION
-from app.assessments.shared.contracts import CourseCriteria
+from app.assessments.shared.contracts import CourseCriteria, SectionKey, SectionResult
+from app.assessments.shared.corrections import TutorCorrection, current_corrections
 from app.assessments.shared.documents import SourceDocument
 from app.audit import record_audit
 from app.auth.permissions import active_account, owned_application
@@ -23,6 +25,7 @@ from app.models import (
     EnglishTestCheck,
     Programme,
     StoredRubric,
+    User,
 )
 from app.transactions import transaction
 
@@ -87,67 +90,86 @@ def enqueue(sessions, subject: str, application_id: str, config: AssessmentConfi
             active.lease_until = None
             save_run(session, active, failed_run({}, "The assessment worker was interrupted."))
             session.flush()
-        documents = session.execute(
-            select(Document.id, Document.sha256, Document.document_type, Document.page_count)
-            .where(Document.application_id == application.id)
-            .order_by(Document.position, Document.id)
-        ).all()
-        if not documents or any(doc.sha256 not in config.document_hashes for doc in documents):
-            raise ApiError(
-                403,
-                "ASSESSMENT_PILOT_ONLY",
-                "Use approved synthetic PDFs for this assessment pilot.",
-            )
-        programme = session.get(Programme, application.programme_id)
-        rubric = session.get(StoredRubric, programme.active_rubric_id)
-        if rubric is None:
-            raise ApiError(422, "CRITERIA_MISSING", "Save course criteria before assessing.")
-        criteria = CourseCriteria.model_validate(
-            {**rubric.criteria, "id": rubric.id, "version": rubric.version, "name": programme.name}
-        )
-        identity = str(uuid4())
-        job = AssessmentJob(
+        return queue_run(session, actor, application, config)
+
+
+def queue_run(
+    session,
+    actor: User,
+    application: Application,
+    config: AssessmentConfig,
+    *,
+    corrected_section: SectionKey | None = None,
+) -> dict:
+    """Queue an assessment, or only the corrected section when nothing else has changed."""
+    documents = session.execute(
+        select(Document.id, Document.sha256, Document.document_type, Document.page_count)
+        .where(Document.application_id == application.id)
+        .order_by(Document.position, Document.id)
+    ).all()
+    if not documents:
+        raise ApiError(422, "DOCUMENTS_MISSING", "Upload the applicant's PDFs before assessing.")
+    programme = session.get(Programme, application.programme_id)
+    rubric = session.get(StoredRubric, programme.active_rubric_id)
+    if rubric is None:
+        raise ApiError(422, "CRITERIA_MISSING", "Save course criteria before assessing.")
+    criteria = CourseCriteria.model_validate(
+        {**rubric.criteria, "id": rubric.id, "version": rubric.version, "name": programme.name}
+    )
+    identity = str(uuid4())
+    state = copy.deepcopy(application.review_state)
+    previous = state["runs"][-1] if state["runs"] else None
+    inputs = {
+        "documents": [
+            dict(id=d.id, sha256=d.sha256, type=d.document_type, pages=d.page_count)
+            for d in documents
+        ],
+        "criteria": criteria.model_dump(by_alias=True),
+        "model": config.model_version,
+        "flow": FLOW_VERSION,
+        "workflowHash": workflow_fingerprint(),
+    }
+    # Saved sections can be kept only if they came from these same inputs and prompts.
+    unchanged = previous is not None and all(
+        (previous.get("provenance") or {}).get(key) == value for key, value in inputs.items()
+    )
+    inputs["corrections"] = [
+        item.model_dump(by_alias=True) for item in current_corrections(state["corrections"])
+    ]
+    if corrected_section and unchanged:
+        inputs["reassess"] = {"section": corrected_section, "runId": previous["id"]}
+    session.add(
+        AssessmentJob(
             id=identity,
             application_id=application.id,
-            requested_by=subject,
+            requested_by=actor.id,
             status="queued",
-            inputs={
-                "documents": [
-                    dict(id=d.id, sha256=d.sha256, type=d.document_type, pages=d.page_count)
-                    for d in documents
-                ],
-                "criteria": criteria.model_dump(by_alias=True),
-                "model": config.model_version,
-                "flow": FLOW_VERSION,
-                "workflowHash": workflow_fingerprint(),
-            },
+            inputs=inputs,
         )
-        session.add(job)
-        now = datetime.now(UTC).isoformat()
-        state = copy.deepcopy(application.review_state)
-        parent = state["runs"][-1]["id"] if state["runs"] else None
-        state["runs"].append(
-            {
-                "id": identity,
-                "applicationId": application.id,
-                "rubricId": rubric.id,
-                "startedAt": now,
-                "finishAt": now,
-                "status": "queued",
-                "sections": [],
-                "overall": None,
-                "recommendation": "Further review",
-                "justification": {"summary": "", "citations": [], "rules": []},
-                "flags": [],
-                "extractedGrade": None,
-                "parentRunId": parent,
-                "simulated": False,
-                "evaluationSource": "qwen-langgraph",
-            }
-        )
-        application.review_state = state
-        record_audit(session, actor, "queue_assessment", application.id)
-        return {"id": identity, "status": "queued"}
+    )
+    now = datetime.now(UTC).isoformat()
+    state["runs"].append(
+        {
+            "id": identity,
+            "applicationId": application.id,
+            "rubricId": rubric.id,
+            "startedAt": now,
+            "finishAt": now,
+            "status": "queued",
+            "sections": [],
+            "overall": None,
+            "recommendation": "Further review",
+            "justification": {"summary": "", "citations": [], "rules": []},
+            "flags": [],
+            "extractedGrade": None,
+            "parentRunId": previous["id"] if previous else None,
+            "simulated": False,
+            "evaluationSource": "qwen-langgraph",
+        }
+    )
+    application.review_state = state
+    record_audit(session, actor, "queue_assessment", application.id)
+    return {"id": identity, "status": "queued"}
 
 
 def claim(sessions):
@@ -167,6 +189,21 @@ def claim(sessions):
         return job
 
 
+def load_corrections(application: Application, inputs: dict) -> dict:
+    """The corrected facts, and the saved results to keep when one section runs again."""
+    options: dict = {
+        "corrections": [TutorCorrection.model_validate(c) for c in inputs.get("corrections", [])]
+    }
+    if reassess := inputs.get("reassess"):
+        run = next(r for r in application.review_state["runs"] if r["id"] == reassess["runId"])
+        options["previous"] = PreviousAssessment(
+            section=reassess["section"],
+            sections={s["key"]: SectionResult.model_validate(s) for s in run["sections"]},
+            english=run["englishEligibility"],
+        )
+    return options
+
+
 def load_inputs(sessions, job, config):
     if (
         job.inputs["model"] != config.model_version
@@ -176,7 +213,7 @@ def load_inputs(sessions, job, config):
         raise ValueError("The worker version changed. Retry with the active worker.")
     with transaction(sessions) as session:
         active_account(session, job.requested_by, tutor=True)
-        owned_application(session, job.requested_by, job.application_id)
+        application = owned_application(session, job.requested_by, job.application_id)
         documents = {}
         for source in job.inputs["documents"]:
             document = session.get(Document, source["id"])
@@ -186,14 +223,14 @@ def load_inputs(sessions, job, config):
                 or document.document_type != source["type"]
                 or document.sha256 != source["sha256"]
                 or document.page_count != source["pages"]
-                or hashlib.sha256(document.pdf_bytes).hexdigest() not in config.document_hashes
                 or hashlib.sha256(document.pdf_bytes).hexdigest() != source["sha256"]
             ):
-                raise ValueError("An assessment source changed or is outside the synthetic pilot.")
+                raise ValueError("An assessment source changed after it was queued.")
             documents.setdefault(source["type"], []).append(
                 SourceDocument(document.id, document.pdf_bytes, document.page_count)
             )
-        return documents, CourseCriteria.model_validate(job.inputs["criteria"])
+        criteria = CourseCriteria.model_validate(job.inputs["criteria"])
+        return documents, criteria, load_corrections(application, job.inputs)
 
 
 def finish(sessions, job, *, result=None, error=None, calls=None, served_model=None):
@@ -229,7 +266,9 @@ def finish(sessions, job, *, result=None, error=None, calls=None, served_model=N
             "usage": summarise_calls(calls or []),
         }
         save_run(session, current, values)
-        english = (result or {}).get("englishEligibility")
+        # A section run on corrected facts keeps the English result that is already saved.
+        reused = "reassess" in current.inputs
+        english = None if reused else (result or {}).get("englishEligibility")
         english_source = next(
             (source for source in current.inputs["documents"] if source["type"] == "english_test"),
             None,

@@ -9,16 +9,21 @@ import { renderPage } from '../../test/renderPage'
 import { ReviewFlags } from './ReviewFlags'
 
 describe('ReviewFlags', () => {
-  it('offers a correction only for supported grade flags with permission', async () => {
+  it('opens the correction for the section a flag is about, with permission', async () => {
     const flagged = {
       ...run,
-      flags: [{ code: 'GRADE_MISMATCH', message: 'Check transcript', critical: true }],
+      flags: [
+        { code: 'CV_NEEDS_REVIEW', message: 'Check transcript', critical: true },
+        { code: 'SUMMARY_NEEDS_REVIEW', message: 'Check summary', critical: true },
+      ],
     }
     const onCorrect = vi.fn()
     const view = renderPage(<ReviewFlags run={flagged} onCorrect={onCorrect} canCorrect />)
-    expect(screen.getByRole('alert')).toHaveTextContent('Check transcript')
+    expect(screen.getAllByRole('alert')[0]).toHaveTextContent('Check transcript')
     await userEvent.click(screen.getByRole('button', { name: 'Update detail' }))
-    expect(onCorrect).toHaveBeenCalledOnce()
+    expect(onCorrect).toHaveBeenLastCalledWith('cv')
+    await userEvent.click(screen.getByRole('button', { name: 'Correct a fact' }))
+    expect(onCorrect).toHaveBeenLastCalledWith()
     view.rerender(<ReviewFlags run={flagged} onCorrect={onCorrect} canCorrect={false} />)
     expect(screen.queryByRole('button')).not.toBeInTheDocument()
   })

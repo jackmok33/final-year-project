@@ -52,12 +52,11 @@ export async function resetBackend() {
 }
 
 export async function prepareEnglishTestReport() {
-  const { stdout } = await promisify(execFile)(
+  await promisify(execFile)(
     backendPython,
     ['-B', '-m', 'tests.english_test_browser_worker', '--write-fixture', englishTestReport],
     { cwd: backendRoot, env: process.env, timeout: 30000 },
   )
-  return stdout.trim()
 }
 
 export async function processEnglishTestCheck() {
@@ -70,13 +69,12 @@ export async function processEnglishTestCheck() {
 }
 
 export async function prepareFullAssessment() {
-  if (process.env.UCL_FULL_ASSESSMENT_TEST !== 'true') return ''
-  const { stdout } = await promisify(execFile)(
+  if (process.env.UCL_FULL_ASSESSMENT_TEST !== 'true') return
+  await promisify(execFile)(
     backendPython,
     ['-B', '-m', 'tests.full_assessment_preview', '--write-dir', fullAssessmentDirectory],
     { cwd: backendRoot, env: process.env, timeout: 30000 },
   )
-  return stdout.trim()
 }
 
 export async function processFullAssessment() {

@@ -156,7 +156,7 @@ renders supplied evidence groups without extraction. Why this recommendation and
 Evidence summary use Mantis MainCard's prominent section headers; evidence groups
 use smaller headings inside a two-column grid of MainCards, following supplied
 group order instead of separate fixed academic/project columns. `ReviewFlags` renders Mantis
-alerts and a controlled correction action. `SectionAssessments` renders section
+alerts and the correction actions; `TutorCorrections` lists the facts corrected so far. `SectionAssessments` renders section
 accordions with scores, explanations and uncertainty. Score breakdown has four
 sections including References; an absent section renders an unavailable
 placeholder without mutating the saved assessment. Neither section renders PDF
@@ -185,8 +185,9 @@ outcome rules. Review flags remain visible as guidance and do not block tutor de
 Original recommendations and legacy decisions remain separate stored records.
 
 `CorrectionPage` now renders only within the review dialog, with no standalone
-page layout. Its keyed draft starts from the selected current run, including zero,
-and validates the corrected value, transcript page and required reason. Busy saves
+page layout. Its keyed draft starts from a fact the AI read in the chosen section and
+validates the corrected fact, source page and required reason. `domain/corrections.ts`
+decides which facts can be corrected and which flags link to a section. Busy saves
 disable fields and dismissal; failure keeps the draft, and late completion cannot
 redirect a different screen. A successful correction returns to the latest run
 while retaining the selected tab. The obsolete full-page correction guidance is removed.
@@ -284,12 +285,12 @@ original hashes/page counts and rejects conflicts; it is never called on startup
 or exposed as an HTTP reset/import route. Actual exported user data stays outside
 Git.
 
-The opt-in synthetic assessment pilot is connected through authenticated FastAPI
+AI assessment is connected through authenticated FastAPI
 evaluation and English-check routes. The backend worker performs PDF extraction
 and sequential LangGraph/Qwen evaluation; workspace polling reads its saved
 progress, evidence and results. Prompts, rubrics, model configuration and keys
-stay server-side. Only explicitly allowlisted synthetic PDFs can enter the pilot;
-other uploads must not receive invented or presentation-fixture assessments.
+stay server-side. Any uploaded applicant can be assessed when Qwen is
+configured; otherwise uploads must not receive invented or presentation-fixture assessments.
 See the [assessment code map](../../backend/app/assessments/README.md) and
 [backend guide](../../backend/README.md) for configuration and limits.
 

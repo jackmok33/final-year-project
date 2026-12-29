@@ -21,6 +21,9 @@ vi.mock('../../hooks/redux', async () => (await import('../../test/pageMocks')).
 vi.mock('../../hooks/useWorkspace', async () => ({
   useWorkspace: (await import('../../test/pageMocks')).workspaceMock,
 }))
+function changeFact(value = 'Final average 79%') {
+  fireEvent.change(screen.getByLabelText(/Corrected fact/), { target: { value } })
+}
 describe('fact correction page', () => {
   beforeEach(resetPageMocks)
   it('blocks correction controls under another canonical programme', () => {
@@ -30,18 +33,44 @@ describe('fact correction page', () => {
       '/programmes/:programmeId/intakes/:intake/applications/:id/correct',
     )
     expect(screen.getByRole('alert')).toHaveTextContent('This application is unavailable')
-    expect(screen.queryByLabelText(/Corrected value/)).not.toBeInTheDocument()
+    expect(screen.queryByLabelText(/Corrected fact/)).not.toBeInTheDocument()
     expect(command).not.toHaveBeenCalled()
   })
-  it.each([0, 67.5, 92])('initialises the correction from the extracted grade %s', (grade) => {
-    apiMocks.useApplicationQuery.mockReturnValue(
-      queryResult({
-        ...detail,
-        application: { ...application, runs: [{ ...run, extractedGrade: grade }] },
+  it('starts from the fact the AI read and its source page', () => {
+    renderPage(<CorrectionPage />)
+    expect(screen.getByLabelText(/Corrected fact/)).toHaveValue('Synthetic source claim')
+    expect(screen.getByLabelText(/Source page/)).toHaveValue(2)
+    expect(screen.getByRole('button', { name: 'Save & re-evaluate' })).toBeDisabled()
+  })
+  it('adds a missing award to the section named in the link', async () => {
+    renderPage(<CorrectionPage />, `/applications/${application.id}/correct?section=cv`)
+    await userEvent.click(screen.getByRole('combobox', { name: /What the AI read/ }))
+    await userEvent.click(screen.getByRole('option', { name: /Not listed/ }))
+    expect(screen.getByLabelText(/Corrected fact/)).toHaveValue('')
+    fireEvent.change(screen.getByLabelText(/Corrected fact/), {
+      target: { value: ' National award ' },
+    })
+    await userEvent.type(screen.getByLabelText(/Reason for correction/), 'Certificate')
+    await userEvent.click(screen.getByRole('button', { name: 'Save & re-evaluate' }))
+    expect(command).toHaveBeenCalledWith(
+      expect.objectContaining({
+        section: 'cv',
+        original: null,
+        value: 'National award',
+        documentId: documents[1].id,
+        page: 1,
       }),
     )
+  })
+  it("loads the other section's facts when the section changes and keeps the reason", async () => {
     renderPage(<CorrectionPage />)
-    expect(screen.getByLabelText(/Corrected value/)).toHaveValue(grade)
+    await userEvent.type(screen.getByLabelText(/Reason for correction/), 'Checked')
+    await userEvent.click(screen.getByRole('combobox', { name: /Section/ }))
+    await userEvent.click(screen.getByRole('option', { name: 'Personal statement' }))
+    expect(screen.getByRole('combobox', { name: /Source document/ })).toHaveTextContent(
+      documents[2].name,
+    )
+    expect(screen.getByLabelText(/Reason for correction/)).toHaveValue('Checked')
   })
   it('does not offer corrections for the previous application while the next record loads', () => {
     apiMocks.useApplicationQuery.mockReturnValue({
@@ -50,7 +79,7 @@ describe('fact correction page', () => {
     })
     renderPage(<CorrectionPage />, '/applications/APP-OTHER/correct')
     expect(screen.getByRole('progressbar')).toBeInTheDocument()
-    expect(screen.queryByLabelText(/Corrected value/)).not.toBeInTheDocument()
+    expect(screen.queryByLabelText(/Corrected fact/)).not.toBeInTheDocument()
   })
   it.each(['queued', 'running', 'failed'] as const)(
     'prevents correction during a %s run',
@@ -59,13 +88,13 @@ describe('fact correction page', () => {
         queryResult({ ...detail, application: { ...application, runs: [{ ...run, status }] } }),
       )
       renderPage(<CorrectionPage />)
-      expect(screen.getByText(/completed extraction is required/)).toBeInTheDocument()
-      expect(screen.queryByLabelText('Corrected value (%)')).not.toBeInTheDocument()
+      expect(screen.getByText(/completed assessment is required/)).toBeInTheDocument()
+      expect(screen.queryByLabelText(/Corrected fact/)).not.toBeInTheDocument()
     },
   )
   it('starts on a valid source page for a one-page transcript', () => {
     apiMocks.useApplicationQuery.mockReturnValue(
-      queryResult({ ...detail, documents: [{ ...documents[0], pages: 1 }] }),
+      queryResult({ ...detail, documents: [{ ...documents[0], id: 'replaced', pages: 1 }] }),
     )
     renderPage(<CorrectionPage />)
     expect(screen.getByLabelText(/Source page/)).toHaveValue(1)
@@ -73,7 +102,9 @@ describe('fact correction page', () => {
   it('requires a reason and submits the original run with the source reference', async () => {
     renderPage(<CorrectionPage />)
     expect(screen.getByRole('button', { name: 'Save & re-evaluate' })).toBeDisabled()
-    fireEvent.change(screen.getByLabelText(/Corrected value/), { target: { value: '79' } })
+    fireEvent.change(screen.getByLabelText(/Corrected fact/), {
+      target: { value: 'Final average 79%' },
+    })
     fireEvent.change(screen.getByLabelText(/Source page/), { target: { value: '3' } })
     await userEvent.type(
       screen.getByLabelText(/Reason for correction/),
@@ -84,7 +115,9 @@ describe('fact correction page', () => {
       op: 'correct',
       id: application.id,
       runId: run.id,
-      value: 79,
+      section: 'academic',
+      original: 'Synthetic source claim',
+      value: 'Final average 79%',
       reason: 'Transcript page 3 confirms 79%.',
       documentId: documents[0].id,
       page: 3,
@@ -99,9 +132,10 @@ describe('fact correction page', () => {
     unwrap.mockRejectedValue(new Error('Save failed'))
     mutation.error = { data: 'Save failed' }
     renderPage(<CorrectionPage />)
+    changeFact()
     await userEvent.type(screen.getByLabelText(/Reason for correction/), 'Check transcript')
     await userEvent.click(screen.getByRole('button', { name: 'Save & re-evaluate' }))
-    expect(screen.getByText(/original value is preserved/)).toBeInTheDocument()
+    expect(screen.getByText(/Earlier results are kept/)).toBeInTheDocument()
     expect(screen.getByText('Save failed')).toBeInTheDocument()
     expect(screen.getByLabelText(/Reason for correction/)).toHaveValue('Check transcript')
   })
@@ -129,6 +163,7 @@ it('calls the saved callback only after a valid correction succeeds', async () =
   resetPageMocks()
   const saved = vi.fn()
   renderPage(<CorrectionPage onSaved={saved} />)
+  changeFact()
   await userEvent.type(screen.getByLabelText(/Reason for correction/), 'Verified transcript')
   await userEvent.click(screen.getByRole('button', { name: 'Save & re-evaluate' }))
   await waitFor(() => expect(saved).toHaveBeenCalledOnce())
@@ -146,14 +181,17 @@ it.each(['0', '-1', '1.5', '5', ''])(
   },
 )
 
-it.each(['-1', '101', ''])('rejects invalid corrected grade %s before saving', async (grade) => {
-  resetPageMocks()
-  renderPage(<CorrectionPage />)
-  fireEvent.change(screen.getByLabelText(/Corrected value/), { target: { value: grade } })
-  await userEvent.type(screen.getByLabelText(/Reason for correction/), 'Verified transcript')
-  expect(screen.getByRole('button', { name: 'Save & re-evaluate' })).toBeDisabled()
-  expect(command).not.toHaveBeenCalled()
-})
+it.each(['Synthetic source claim', '  ', ''])(
+  'rejects unchanged or empty fact %j before saving',
+  async (fact) => {
+    resetPageMocks()
+    renderPage(<CorrectionPage />)
+    fireEvent.change(screen.getByLabelText(/Corrected fact/), { target: { value: fact } })
+    await userEvent.type(screen.getByLabelText(/Reason for correction/), 'Verified transcript')
+    expect(screen.getByRole('button', { name: 'Save & re-evaluate' })).toBeDisabled()
+    expect(command).not.toHaveBeenCalled()
+  },
+)
 
 it('keeps historical correction bookmarks read-only', () => {
   resetPageMocks()
@@ -166,7 +204,7 @@ it('keeps historical correction bookmarks read-only', () => {
   renderPage(<CorrectionPage />, '/applications/APP-TEST/correct?run=older')
   expect(screen.getByRole('dialog', { name: 'Correct extracted fact' })).toBeInTheDocument()
   expect(screen.getByText(/latest assessment before correcting/)).toBeInTheDocument()
-  expect(screen.queryByLabelText(/Corrected value/)).not.toBeInTheDocument()
+  expect(screen.queryByLabelText(/Corrected fact/)).not.toBeInTheDocument()
   expect(command).not.toHaveBeenCalled()
 })
 
@@ -175,7 +213,7 @@ it('disables edits and dismissal while a correction is saving', async () => {
   mutation.isLoading = true
   const close = vi.fn()
   renderPage(<CorrectionPage onClose={close} />)
-  for (const label of [/Corrected value/, /Source page/, /Reason for correction/]) {
+  for (const label of [/Corrected fact/, /Source page/, /Reason for correction/]) {
     expect(screen.getByLabelText(label)).toBeDisabled()
   }
   expect(screen.getByRole('button', { name: 'Cancel' })).toBeDisabled()
@@ -195,6 +233,7 @@ it('does not dismiss another screen after an in-flight save finishes', async () 
   )
   const saved = vi.fn()
   const view = renderPage(<CorrectionPage onSaved={saved} />)
+  changeFact()
   await userEvent.type(screen.getByLabelText(/Reason for correction/), 'Verified transcript')
   await userEvent.click(screen.getByRole('button', { name: 'Save & re-evaluate' }))
   view.unmount()
@@ -213,6 +252,7 @@ it('does not close a replacement run draft when an earlier save finishes', async
   )
   const saved = vi.fn()
   const view = renderPage(<CorrectionPage onSaved={saved} />)
+  changeFact()
   await userEvent.type(screen.getByLabelText(/Reason for correction/), 'Earlier run note')
   await userEvent.click(screen.getByRole('button', { name: 'Save & re-evaluate' }))
   apiMocks.useApplicationQuery.mockReturnValue(
@@ -228,21 +268,20 @@ it('does not close a replacement run draft when an earlier save finishes', async
   expect(saved).not.toHaveBeenCalled()
 })
 
-it('blocks corrections without a transcript, grade, or assessed result', () => {
+it('blocks corrections without a document or assessed result', () => {
   resetPageMocks()
   apiMocks.useApplicationQuery.mockReturnValue(queryResult({ ...detail, documents: [] }))
   const view = renderPage(<CorrectionPage />)
   expect(screen.getByRole('button', { name: 'Save & re-evaluate' })).toBeDisabled()
   for (const runs of [
     [],
-    [{ ...run, extractedGrade: null }],
     [{ ...run, flags: [{ code: 'BACKEND_UNAVAILABLE', message: 'Unavailable', critical: true }] }],
   ]) {
     apiMocks.useApplicationQuery.mockReturnValue(
       queryResult({ ...detail, application: { ...application, runs } }),
     )
     view.rerender(<CorrectionPage />)
-    expect(screen.getByText(/completed extraction is required/)).toBeInTheDocument()
-    expect(screen.queryByLabelText(/Corrected value/)).not.toBeInTheDocument()
+    expect(screen.getByText(/completed assessment is required/)).toBeInTheDocument()
+    expect(screen.queryByLabelText(/Corrected fact/)).not.toBeInTheDocument()
   }
 })

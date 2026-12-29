@@ -11,12 +11,10 @@ from app.main import create_app
 @pytest.fixture(autouse=True)
 def isolate_inference_configuration(monkeypatch, tmp_path):
     # A developer's real model URL/key must never affect the default test suite.
-    from app.assessments.english_test import config as english_test_config
     from app.assessments.flow import config as assessment_config
     from app.inference import config as inference_config
 
     monkeypatch.setattr(inference_config, "BACKEND_DIR", tmp_path)
-    monkeypatch.setattr(english_test_config, "BACKEND_DIR", tmp_path)
     monkeypatch.setattr(assessment_config, "BACKEND_DIR", tmp_path)
     for name in list(os.environ):
         if name.startswith(

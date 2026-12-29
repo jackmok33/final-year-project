@@ -4,9 +4,9 @@ import asyncio
 import logging
 
 from app.api import ApiError
-from app.assessments.english_test.config import PilotConfig, load_pilot_config
 from app.assessments.english_test.graph import EnglishTestWorkflow
 from app.assessments.english_test.jobs import claim, finish, load_report
+from app.assessments.flow.config import AssessmentConfig, load_assessment_config
 from app.db import create_db_engine, session_factory
 from app.inference.client import InferenceClient, InferenceError
 from app.inference.config import load_inference_config
@@ -14,12 +14,12 @@ from app.inference.config import load_inference_config
 logger = logging.getLogger(__name__)
 
 
-async def run_one(sessions, pilot: PilotConfig, workflow: EnglishTestWorkflow) -> bool:
+async def run_one(sessions, config: AssessmentConfig, workflow: EnglishTestWorkflow) -> bool:
     check = claim(sessions)
     if check is None:
         return False
     try:
-        contents, pages = load_report(sessions, check, pilot)
+        contents, pages = load_report(sessions, check, config)
         result = await workflow.evaluate(contents, pages)
     except asyncio.CancelledError:
         finish(sessions, check, error="interrupted")
@@ -39,13 +39,9 @@ async def run_one(sessions, pilot: PilotConfig, workflow: EnglishTestWorkflow) -
 
 
 async def run() -> None:
-    pilot = load_pilot_config()
-    if not pilot.document_hashes:
-        raise SystemExit(
-            "Configure the synthetic English-test PDF hashes before starting the worker."
-        )
+    config = load_assessment_config()
     inference = load_inference_config().connection
-    if inference is None or inference.provider != "qwen":
+    if not config.enabled:
         raise SystemExit("The English-test worker requires the configured Qwen endpoint.")
     engine = create_db_engine()
     try:
@@ -54,7 +50,7 @@ async def run() -> None:
             workflow = EnglishTestWorkflow(client)
             while True:
                 try:
-                    if await run_one(sessions, pilot, workflow):
+                    if await run_one(sessions, config, workflow):
                         continue
                 except ApiError:
                     logger.warning("English-test storage is unavailable. The worker will retry.")

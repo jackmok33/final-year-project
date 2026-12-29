@@ -147,7 +147,17 @@ describe('HTTP admissions adapter', () => {
       'POST',
     ],
     [
-      { op: 'correct', id: 'a', runId: 'r', value: 0, reason: 'source', documentId: 'd', page: 1 },
+      {
+        op: 'correct',
+        id: 'a',
+        runId: 'r',
+        section: 'cv',
+        original: null,
+        value: 'Prize',
+        reason: 'source',
+        documentId: 'd',
+        page: 1,
+      },
       '/applications/a/corrections',
       'POST',
     ],

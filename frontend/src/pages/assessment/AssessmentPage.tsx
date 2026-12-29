@@ -26,6 +26,7 @@ import { RecommendationSummary } from '../../components/assessment/Recommendatio
 import { ReviewFlags } from '../../components/assessment/ReviewFlags'
 import { EnglishTestCheckCard } from '../../components/assessment/EnglishTestCheckCard'
 import { SectionAssessments } from '../../components/assessment/SectionAssessments'
+import { TutorCorrections } from '../../components/assessment/TutorCorrections'
 import { RecommendationPanel } from '../../components/assessment/RecommendationPanel'
 import { ErrorNotice, Loading, Page } from '../../components/shared/common'
 import TabsCard from '../../mantis/components/TabsCard'
@@ -42,6 +43,7 @@ import {
   latestRun,
   type Application,
   type Rubric,
+  type SectionKey,
 } from '../../domain/types'
 import { useContent } from '../../hooks/useContent'
 import { EvidencePage } from './EvidencePage'
@@ -96,7 +98,7 @@ function AssessmentReview({
       : run
   const busy = ['queued', 'running'].includes(latest?.status ?? '')
   const assessed = isAssessmentReady(run)
-  const canCorrect = Boolean(assessed && !historic && !busy && run?.extractedGrade !== null)
+  const canCorrect = Boolean(assessed && !historic && !busy)
   const correctionOpen =
     location.pathname.endsWith('/correct') || params.get('correction') === 'edit'
   const decisionOpen =
@@ -162,6 +164,7 @@ function AssessmentReview({
   function selectTab(next: string) {
     const query = new URLSearchParams(params)
     query.delete('correction')
+    query.delete('section')
     query.delete('decision')
     if (historic && run) query.set('run', run.id)
     if (next === 'documents') {
@@ -172,14 +175,17 @@ function AssessmentReview({
       navigate(`${basePath}?${query}`)
     }
   }
-  function openCorrection() {
+  function openCorrection(section?: SectionKey) {
     const query = new URLSearchParams(params)
     query.set('correction', 'edit')
+    if (section) query.set('section', section)
+    else query.delete('section')
     navigate(`${contextPath}?${query}`)
   }
   function closeCorrection(saved = false) {
     const query = new URLSearchParams(params)
     query.delete('correction')
+    query.delete('section')
     if (saved) query.delete('run')
     const legacyPath = location.pathname.endsWith('/correct')
     if (legacyPath && !query.has('tab')) query.set('tab', 'flags')
@@ -324,6 +330,7 @@ function AssessmentReview({
                       {content.noFlags}
                     </Alert>
                   ) : null}
+                  {!historic && <TutorCorrections corrections={app.corrections} />}
                   {!historic && englishCheck !== undefined && (
                     <>
                       {englishMutation.error && <ErrorNotice error={englishMutation.error} />}

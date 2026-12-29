@@ -42,7 +42,7 @@ def test_unavailable_qwen_fails_queued_job_before_assessment(monkeypatch):
     workflow = SimpleNamespace(fingerprint="version")
     saved = []
     monkeypatch.setattr(worker, "claim", lambda _: job)
-    monkeypatch.setattr(worker, "load_inputs", lambda *_: ([], {}))
+    monkeypatch.setattr(worker, "load_inputs", lambda *_: ([], {}, {}))
     monkeypatch.setattr(worker, "finish", lambda *_, **kwargs: saved.append(kwargs))
 
     async def unavailable():
@@ -62,7 +62,7 @@ def test_cancelled_assessment_saves_failure_and_propagates_cancellation(monkeypa
 
     workflow = SimpleNamespace(fingerprint="version", evaluate=cancelled)
     monkeypatch.setattr(worker, "claim", lambda _: job)
-    monkeypatch.setattr(worker, "load_inputs", lambda *_: ([], {}))
+    monkeypatch.setattr(worker, "load_inputs", lambda *_: ([], {}, {}))
     monkeypatch.setattr(worker, "finish", lambda *_, **kwargs: saved.append(kwargs))
     with pytest.raises(asyncio.CancelledError):
         asyncio.run(worker.run_one(None, None, workflow))

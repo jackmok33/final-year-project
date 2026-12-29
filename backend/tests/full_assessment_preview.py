@@ -2,12 +2,11 @@
 
 import argparse
 import asyncio
-import hashlib
 from pathlib import Path
 
 import httpx
 
-from app.assessments.flow.config import AssessmentConfig
+from app.assessments.flow.config import load_assessment_config
 from app.assessments.flow.orchestrator import AssessmentWorkflow
 from app.assessments.flow.worker import run_one
 from app.assessments.shared.documents import SourceDocument
@@ -31,8 +30,7 @@ async def preview(live: bool, job: bool):
             url = require_test_database(get_database_url("TEST_DATABASE_URL"), get_database_url())
             engine = create_db_engine(url)
             try:
-                hashes = frozenset(hashlib.sha256(data).hexdigest() for data in DOCUMENTS.values())
-                if not await run_one(session_factory(engine), AssessmentConfig(hashes), workflow):
+                if not await run_one(session_factory(engine), load_assessment_config(), workflow):
                     raise SystemExit("No queued test assessment was found.")
             finally:
                 engine.dispose()
@@ -61,6 +59,5 @@ if __name__ == "__main__":
         args.write_dir.mkdir(mode=0o700, parents=True, exist_ok=True)
         for kind, contents in DOCUMENTS.items():
             (args.write_dir / f"{kind}.pdf").write_bytes(contents)
-        print(" ".join(hashlib.sha256(data).hexdigest() for data in DOCUMENTS.values()))
     else:
         asyncio.run(preview(args.live, args.job))

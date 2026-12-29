@@ -18,13 +18,13 @@ scoring/recommendation routing, and tutors retain the final decision.
   interface preferences remain in browser storage.
 - `backend/`: FastAPI, password sign-in with server sessions, PostgreSQL workspace/application/
   document/review APIs, and optional async inference client/connection probe.
-  The full synthetic assessment pilot in `app/assessments/flow/` has academic,
+  The full assessment workflow in `app/assessments/flow/` has academic,
   CV, statement, reference and English specialists, deterministic scoring and a
   summary node. Each agent owns its active prompt/rubric in its named assessment
   folder; `shared/` owns common execution and `flow/` owns orchestration/jobs.
   See the [assessment code map](backend/app/assessments/README.md).
-  An opt-in PDF allowlist enables queued evaluation
-  through the tutor UI and a Python worker. UCL SSO remains future work.
+  Any uploaded applicant can be queued from the tutor UI once the Qwen connection
+  is configured; a Python worker processes the queue. UCL SSO remains future work.
 - Hosted development architecture: React, FastAPI, one Python assessment worker
   and PostgreSQL run on a separate AWS `t3.medium` app VM. The worker calls
   Qwen3.5-9B FP8 through vLLM on the existing `g6.xlarge`, using an app-owned
@@ -298,8 +298,8 @@ and migrations; never reset saved data to simplify UI.
   Recommendation sections use MainCard's larger headers for Why this recommendation
   and Evidence summary. Evidence categories use smaller headings and MainCards in
   a two-column desktop grid, preserving supplied order rather than fixed columns.
-- Review flag's Update detail opens a correction popup using the same Mantis
-  dialog. No standalone correction page layout remains; legacy `/correct` links
+- Review flag's Update detail and Correct a fact open a correction popup using the
+  same Mantis dialog. No standalone correction page layout remains; legacy `/correct` links
   open the popup in the assessment shell. Cancel preserves the underlying tab,
   success selects the latest run, failures retain the draft, and busy saves block
   editing/dismissal. Historical links stay read-only. Preserve source/reason
@@ -347,9 +347,14 @@ and migrations; never reset saved data to simplify UI.
   recommendation intact. Preserve active ownership and current/available assessment
   checks. There is no override reason, acknowledgement checkbox or extra save-confirmation dialog.
   Keep confirmation for applicant deletion; do not reintroduce removed admin maintenance UI.
-- Corrections require a reason and valid source reference, preserve the original
-  fact and create a new run. Prefill the selected run's extracted grade, including
-  zero. Course owners can tune numeric criteria; validate weights/thresholds,
+- Tutors can correct any fact in a scored section (grade, university, award and so
+  on). Corrections require a reason and valid source reference, preserve the original
+  reading and create a new run. Prefill what the AI read. Only the corrected
+  section's agent runs again, then the overall score and summary, unless the
+  documents, criteria, model or prompts changed. Later runs keep applying current
+  corrections. English test results are not correctable. Do not add a rule that
+  detects conflicts or sends them to Further review: the tutor decides what is wrong.
+  Course owners can tune numeric criteria; validate weights/thresholds,
   save immutable active versions, and never automatically reassess old applications.
   The mandatory rule remains internal and cannot be edited in the UI; do not add
   a disabled placeholder control.
@@ -452,26 +457,27 @@ not verify Qwen. Legacy `QWEN_PROBE_ENABLED` applies only when the shared flag i
 absent and Qwen is selected. The normal `/health` contract still describes the
 mock assessment adapter, not Qwen readiness. Use the explicit probe for inference connectivity.
 Tests isolate both providers' configuration and use fake transport/loopback HTTP only.
-The opt-in `assessments/flow/` workflow reads allowlisted synthetic uploads,
+The `assessments/flow/` workflow reads any uploaded applicant's PDFs,
 uses LangChain prompts and a LangGraph workflow, and saves scores and an overall
 summary. Four scored specialists verify page evidence and judge rubric levels;
 Python computes section scores, the weighted total and recommendation routing.
 English eligibility is separate, using the inclusive demo thresholds of 7.0
 overall and 6.5 in every component. Qwen generates the qualitative summary.
 
-Set `ASSESSMENT_PILOT_PDF_SHA256` for full assessments and
-`ENGLISH_TEST_PILOT_PDF_SHA256` for standalone English checks. Run one
+Assessment turns on when the API and worker both have the Qwen connection settings;
+there is no list of approved PDFs. Without them, only the scripted samples can be
+evaluated. Run one
 `python -m app.assessments.flow.worker` process to handle both job types. Restart
 the worker after prompt or rubric edits. Jobs pin the workflow fingerprint;
-mismatched queued jobs fail and need a new manual submission. Do not extend the
-synthetic allowlist to real applicants as part of routine testing. General upload
-limits are broader than the assessment pilot's
+mismatched queued jobs fail and need a new manual submission. Routine tests use
+synthetic PDFs and a fake model, never real applicants. General upload
+limits are broader than the assessment's
 supported bounds; unsupported or insufficient evidence must remain explicit.
 `python -m app.experiments.run` compares workflows, including the single-agent
 baseline, without the database. Keep its results and any applicant PDFs out of Git.
 Model outages and interruptions must not fabricate scores or fall back to
 presentation fixtures. Keep document assessment separate from that fixture
-assessor and the connection probe. See the backend guide for exact pilot limits.
+assessor and the connection probe. See the backend guide for exact limits.
 Hosted Caddy blocks public mock/probe/docs paths; use private operator checks
 rather than exposing diagnostics to test connectivity.
 
@@ -499,7 +505,7 @@ with extra document metadata to retain the legacy synthetic request shape. Do no
 silently fall back or imply that the server assessed uploaded references.
 
 The core domain tables are users, programmes, programme_memberships, applications,
-documents, rubrics, upload_batches and audit_events. The assessment pilots add
+documents, rubrics, upload_batches and audit_events. Assessments add
 english_test_checks and assessment_jobs. SQLAlchemy models in `backend/app/models/` are separate from
 Pydantic HTTP schemas. Use lazy synchronous Psycopg 3 sessions; never migrate,
 seed or call `create_all()` at FastAPI startup. Use explicit Alembic migrations.

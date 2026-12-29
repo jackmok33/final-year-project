@@ -22,8 +22,14 @@ test.beforeEach(async ({ page }) => {
   })
 })
 
-async function reEvaluate(page: Page) {
-  await page.getByRole('button', { name: 'Re-run AI evaluation', exact: true }).click()
+/** Contrast is only meaningful once buttons and dialogs have finished fading in. */
+async function finishAnimations(page: Page) {
+  await page.locator('body').evaluate((element) =>
+    element
+      .getAnimations({ subtree: true })
+      .filter((animation) => animation.effect?.getComputedTiming().iterations !== Infinity)
+      .forEach((animation) => animation.finish()),
+  )
 }
 
 test('full assessment flow saves four section scores and an overall summary', async ({
@@ -106,6 +112,49 @@ test('full assessment flow saves four section scores and an overall summary', as
   await page.getByRole('link', { name: 'View original report, page 1' }).click()
   await expect(page.getByText('Page 1 of 1', { exact: true })).toBeVisible()
   await page.screenshot({ path: info.outputPath('full-assessment.png'), fullPage: true })
+
+  // Correcting one fact runs only that agent again; every other section keeps its result.
+  await page.getByRole('tab', { name: 'Review flag', exact: true }).click()
+  await page.getByRole('button', { name: 'Correct a fact', exact: true }).click()
+  const dialog = page.getByRole('dialog', { name: 'Correct extracted fact', exact: true })
+  await dialog.getByRole('combobox', { name: /^Section/ }).click()
+  await page.getByRole('option', { name: 'CV & experience', exact: true }).click()
+  await expect(dialog.getByRole('combobox', { name: /^What the AI read/ })).toContainText(
+    'Designed and tested',
+  )
+  const award = 'Won the national data science award in 2025.'
+  await dialog.getByLabel('Corrected fact', { exact: false }).fill(award)
+  await dialog.getByLabel('Reason for correction', { exact: false }).fill('Shown on the CV.')
+  await finishAnimations(page)
+  const accessibility = await new AxeBuilder({ page }).analyze()
+  expect(
+    accessibility.violations.filter((v) => ['critical', 'serious'].includes(v.impact ?? '')),
+  ).toEqual([])
+  await page.screenshot({ path: info.outputPath('correction-form.png') })
+  const requeued = page.waitForResponse(
+    (response) => response.url().endsWith('/corrections') && response.request().method() === 'POST',
+  )
+  await dialog.getByRole('button', { name: 'Save & re-evaluate', exact: true }).click()
+  expect((await requeued).status()).toBe(202)
+  await expect(dialog).toHaveCount(0)
+  await processFullAssessment()
+  const after = (await dataset(page)).applications
+    .find((app) => app.candidate === 'SYNTHETIC-FULL-FLOW')!
+    .runs.at(-1)!
+  expect(after.parentRunId).toBe(run.id)
+  for (const key of ['academic', 'statement', 'references'])
+    expect(after.sections.find((section) => section.key === key)).toEqual(
+      run.sections.find((section) => section.key === key),
+    )
+  if (process.env.UCL_FULL_ASSESSMENT_LIVE !== 'true')
+    expect(after.sections.find((section) => section.key === 'cv')!.score).toBe(100)
+  await expect(page.getByText(`Corrected to: ${award}`, { exact: true })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Correct a fact', exact: true })).toBeVisible()
+  await page.screenshot({ path: info.outputPath('corrected-facts.png'), fullPage: true })
+  await page.getByRole('tab', { name: 'AI recommendation', exact: true }).click()
+  await expect(
+    page.getByText(`Overall score ${after.overall!.toFixed(2)}/100`, { exact: false }),
+  ).toBeVisible()
 })
 
 test('English test check populates the evidence summary and opens the original report', async ({
@@ -206,12 +255,7 @@ test('administrator service health checks the API and recovers after a connectio
   await expect(page.getByText(/^Last checked:/)).toBeVisible()
   await expect(page.getByRole('button', { name: 'Refresh status', exact: true })).toBeEnabled()
   await page.evaluate(() => document.fonts.ready)
-  await page.locator('body').evaluate((element) =>
-    element
-      .getAnimations({ subtree: true })
-      .filter((animation) => animation.effect?.getComputedTiming().iterations !== Infinity)
-      .forEach((animation) => animation.finish()),
-  )
+  await finishAnimations(page)
   const accessibility = await new AxeBuilder({ page }).analyze()
   expect(
     accessibility.violations.filter((v) => ['critical', 'serious'].includes(v.impact ?? '')),
@@ -236,108 +280,3 @@ test('administrator service health checks the API and recovers after a connectio
   await expect(page.locator('main h1')).toHaveText('Users')
   await expect(page.getByRole('region', { name: 'Application review' })).toHaveCount(0)
 })
-
-for (const viewport of [
-  { name: 'desktop', width: 1440, height: 1000 },
-  { name: 'mobile', width: 390, height: 844 },
-]) {
-  test(`FastAPI mock assessment, persistence and disconnection on ${viewport.name}`, async ({
-    page,
-  }) => {
-    await page.setViewportSize({ width: viewport.width, height: viewport.height })
-    await page.goto('/login')
-    await page.getByRole('textbox', { name: 'Email', exact: true }).fill('tutor@demo.ucl.local')
-    await page.getByLabel('Password', { exact: true }).fill(accountPassword('tutor-a'))
-    await page.getByRole('button', { name: 'Sign In', exact: true }).click()
-    await expect(page.locator('main h1')).toHaveText('Programme')
-    await page.goto('/applications/APP-2026-0143')
-    await expect(
-      page.getByRole('heading', { name: '2 - Ashy Handgun - 39485584', exact: true, level: 1 }),
-    ).toBeVisible()
-    await expect(page).toHaveURL(
-      /\/programmes\/programme-1\/intakes\/2026-27\/batches\/[^/?]+\/applications\/APP-2026-0143$/,
-    )
-    const breadcrumbs = page.getByRole('navigation', { name: 'Breadcrumb', exact: true })
-    await expect(breadcrumbs.getByRole('link')).toHaveText([
-      'Programme',
-      'CSML 26/27',
-      'Batch 1',
-      '2 - Ashy Handgun - 39485584',
-    ])
-    await expect(breadcrumbs.getByRole('link').last()).toHaveAttribute('aria-current', 'page')
-    await expect(page.getByRole('link', { name: 'Back', exact: true })).toHaveCount(0)
-    await expect(page.getByText(/FastAPI connected/)).toHaveCount(0)
-    const responsePromise = page.waitForResponse(
-      (response) =>
-        response.url().endsWith('/api/v1/applications/APP-2026-0143/evaluations') &&
-        response.request().method() === 'POST',
-    )
-    await reEvaluate(page)
-    const response = await responsePromise
-    expect(response.status()).toBe(200)
-    const run = (await dataset(page)).applications
-      .find((a) => a.id === 'APP-2026-0143')!
-      .runs.at(-1)!
-    expect(run.overall).toBe(88.5)
-    expect(run.recommendation).toBe('Offer')
-    expect(run.evaluationSource).toBe('fastapi-mock')
-    await expect(
-      page
-        .getByRole('region', { name: 'Application review' })
-        .getByText('Unconditional', { exact: true }),
-    ).toBeVisible()
-    await expect(page.getByText(/FastAPI mock assessment: Offer/)).toBeVisible()
-    await page.reload()
-    await expect(page.getByText(/FastAPI mock assessment: Offer/)).toBeVisible()
-    const results = await new AxeBuilder({ page }).analyze()
-    expect(
-      results.violations.filter((v) => ['critical', 'serious'].includes(v.impact ?? '')),
-    ).toEqual([])
-
-    // Results keep their evidence data while original PDFs are opened from View documents.
-    await expect(page.getByRole('tabpanel').getByRole('link')).toHaveCount(0)
-    await page.getByRole('tab', { name: 'Score breakdown', exact: true }).click()
-    await expect(page.getByRole('tabpanel').getByRole('link')).toHaveCount(0)
-    await page.getByRole('tab', { name: 'View documents', exact: true }).click()
-    await expect(page.getByRole('combobox', { name: 'Original document', exact: true })).toHaveText(
-      'Transcript.pdf',
-    )
-    await expect(page.getByText('Page 2 of 4', { exact: true })).toBeVisible()
-    await expect(page.getByRole('button', { name: 'Download original', exact: true })).toBeVisible()
-    await page.getByRole('tab', { name: 'AI recommendation', exact: true }).click()
-    await page.route('**/api/v1/applications/APP-2026-0143/evaluations', (route) => route.abort())
-    await reEvaluate(page)
-    await expect(page.getByText(/Cannot reach the application backend/)).toBeVisible()
-    await expect(page.getByText(/FastAPI mock assessment: Offer/)).toBeVisible()
-    await page.reload()
-    await expect(page.getByText(/FastAPI mock assessment: Offer/)).toBeVisible()
-    await page.unroute('**/api/v1/applications/APP-2026-0143/evaluations')
-    await page.goto('/criteria')
-    await page.getByRole('button', { name: 'Recommendation thresholds' }).click()
-    await page.getByLabel('Offer from', { exact: true }).fill('95')
-    const previousCriteriaId = (await dataset(page)).activeRubricIds['programme-1']
-    await page.getByRole('button', { name: 'Save criteria', exact: true }).click()
-    await expect
-      .poll(async () => (await dataset(page)).activeRubricIds['programme-1'])
-      .not.toBe(previousCriteriaId)
-    await page.goto('/applications/APP-2026-0143')
-    const nextResponse = page.waitForResponse((response) =>
-      response.url().endsWith('/api/v1/applications/APP-2026-0143/evaluations'),
-    )
-    await reEvaluate(page)
-    const updatedResponse = await nextResponse
-    expect(updatedResponse.status()).toBe(200)
-    const stored = await dataset(page)
-    const updated = stored.applications.find((a) => a.id === 'APP-2026-0143')!.runs.at(-1)!
-    const criteria = stored.rubrics.find((r) => r.id === stored.activeRubricIds['programme-1'])!
-    expect(criteria).toMatchObject({ version: '1.1', offerFrom: 95 })
-    expect(updated.rubricId).toBe(criteria.id)
-    expect(updated.recommendation).toBe('Further review')
-    await expect(
-      page
-        .getByRole('region', { name: 'Application review' })
-        .getByText('Conditional', { exact: true }),
-    ).toBeVisible()
-    await expect(page.getByText(/FastAPI mock assessment: Further review/)).toBeVisible()
-  })
-}

@@ -3,6 +3,8 @@
 import asyncio
 import json
 import re
+from collections.abc import Sequence
+from dataclasses import dataclass
 from decimal import Decimal
 from typing import Annotated, TypedDict
 
@@ -20,8 +22,10 @@ from app.assessments.shared.contracts import (
     SECTION_DOCUMENTS,
     SECTION_KEYS,
     CourseCriteria,
+    SectionKey,
     SectionResult,
 )
+from app.assessments.shared.corrections import TutorCorrection
 from app.assessments.shared.documents import SourceDocument
 from app.assessments.shared.rubrics import summary_prompt
 from app.assessments.shared.specialist import (
@@ -55,9 +59,21 @@ def merge_sections(
     return {**(current or {}), **(update or {})}
 
 
+@dataclass(frozen=True)
+class PreviousAssessment:
+    """Saved results to keep while one specialist runs again on corrected facts."""
+
+    section: SectionKey
+    sections: dict[str, SectionResult]
+    english: dict
+
+
 class FlowState(TypedDict, total=False):
     documents: dict[str, list[SourceDocument]]
     criteria: CourseCriteria
+    corrections: list[TutorCorrection]
+    # Set when only one specialist runs again; the others keep their saved results.
+    only: SectionKey | None
     sections: Annotated[dict[str, SectionResult], merge_sections]
     english: dict
     flags: list[dict]
@@ -111,10 +127,13 @@ class AssessmentWorkflow:
                 image_agent = AcademicImageWorkflow(client)
 
                 async def image_academic(state):
+                    if state["only"] not in (None, key):
+                        return {}
                     result = await image_agent.evaluate(
                         state["documents"].get("transcript", []),
                         state["criteria"],
                         state["documents"].get("application_form", []),
+                        state["corrections"],
                     )
                     return {"sections": {"academic": result}}
 
@@ -122,8 +141,10 @@ class AssessmentWorkflow:
             agent = SectionWorkflow(client, key)
 
             async def evaluate(state):
+                if state["only"] not in (None, key):
+                    return {}
                 documents = section_sources(state["documents"], key)
-                result = await agent.evaluate(documents, state["criteria"])
+                result = await agent.evaluate(documents, state["criteria"], state["corrections"])
                 return {"sections": {key: result}}
 
             return evaluate
@@ -155,6 +176,8 @@ class AssessmentWorkflow:
         self.graph = graph.compile()
 
     async def english(self, state: FlowState) -> dict:
+        if state["only"] is not None:
+            return {}
         documents = state["documents"].get("english_test", [])
         if not documents:
             return {"english": {"outcome": "needs_review", "reason": "missing_report"}}
@@ -320,13 +343,26 @@ class AssessmentWorkflow:
         }
 
     async def evaluate(
-        self, documents: dict[str, list[SourceDocument]], criteria: CourseCriteria
+        self,
+        documents: dict[str, list[SourceDocument]],
+        criteria: CourseCriteria,
+        *,
+        corrections: Sequence[TutorCorrection] = (),
+        previous: PreviousAssessment | None = None,
     ) -> dict:
+        """Assess every section, or only the previous assessment's corrected section."""
+        state: FlowState = {
+            "documents": documents,
+            "criteria": criteria,
+            "corrections": list(corrections),
+            "only": previous.section if previous else None,
+            "sections": previous.sections if previous else {},
+        }
+        if previous:
+            state["english"] = previous.english
         with tracing_context(enabled=False):
             async with asyncio.timeout(RUN_TIMEOUT_SECONDS):
-                state = await self.graph.ainvoke(
-                    {"documents": documents, "criteria": criteria, "sections": {}}
-                )
+                state = await self.graph.ainvoke(state)
         return {
             "sections": [state["sections"][key].model_dump(by_alias=True) for key in SECTION_KEYS],
             "overall": state["overall"],

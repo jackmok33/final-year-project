@@ -11,7 +11,6 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
 from app.api import ApiError
-from app.assessments.english_test.config import PilotConfig, load_pilot_config
 from app.assessments.flow.config import load_assessment_config
 from app.assessments.review.mock_routes import router
 from app.assessments.review.routes import router as review_router
@@ -28,13 +27,7 @@ def create_app(*, inference_transport: httpx.AsyncBaseTransport | None = None) -
     @asynccontextmanager
     async def lifespan(app: FastAPI):
         config = load_inference_config()
-        english_pilot = load_pilot_config()
-        assessment_pilot = load_assessment_config()
-        app.state.assessment_pilot = assessment_pilot
-        app.state.english_test_pilot = PilotConfig(
-            english_pilot.document_hashes | assessment_pilot.document_hashes,
-            english_pilot.model_version,
-        )
+        app.state.assessment_config = load_assessment_config()
         app.state.document_database_lock = threading.Lock()
         app.state.document_database = None
         app.state.document_sessions = None
@@ -60,7 +53,7 @@ def create_app(*, inference_transport: httpx.AsyncBaseTransport | None = None) -
         version="0.5.0",
         description=(
             "Password sign-in, PostgreSQL workspaces, applications, originals and review history. "
-            "Synthetic assessments, an opt-in English-test pilot and optional inference probes."
+            "AI assessment when Qwen is connected, scripted samples and optional inference probes."
         ),
         lifespan=lifespan,
     )

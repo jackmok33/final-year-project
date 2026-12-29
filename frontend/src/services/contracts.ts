@@ -6,6 +6,7 @@ import type {
   DocumentType,
   Programme,
   Rubric,
+  SectionKey,
   TutorOutcome,
   User,
 } from '../domain/types'
@@ -81,7 +82,9 @@ export type Command =
       op: 'correct'
       id: string
       runId: string
-      value: number
+      section: SectionKey
+      original: string | null
+      value: string
       reason: string
       documentId: string
       page: number

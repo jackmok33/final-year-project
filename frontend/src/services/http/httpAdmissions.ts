@@ -164,6 +164,8 @@ async function mutate(command: Command, userId: string) {
         `/applications/${encodeURIComponent(command.id)}/corrections`,
         json('POST', {
           runId: command.runId,
+          section: command.section,
+          original: command.original,
           value: command.value,
           reason: command.reason,
           documentId: command.documentId,

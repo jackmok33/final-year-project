@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 /** Tests for AssessmentPage.tsx. */
-import { screen, waitFor, within } from '@testing-library/react'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import type { ReactElement } from 'react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -325,6 +325,7 @@ it('removes the current-run bookmark after saving a correction so the new result
     <AssessmentPage />,
     `/applications/APP-TEST?tab=flags&correction=edit&run=${run.id}`,
   )
+  fireEvent.change(screen.getByLabelText(/Corrected fact/), { target: { value: 'Average 79%' } })
   await userEvent.type(screen.getByLabelText(/Reason for correction/), 'Verified transcript')
   await userEvent.click(screen.getByRole('button', { name: 'Save & re-evaluate' }))
   await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())

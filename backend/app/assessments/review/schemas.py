@@ -2,7 +2,7 @@
 
 from typing import Annotated, Literal, Self
 
-from pydantic import Field, model_validator
+from pydantic import Field, StringConstraints, model_validator
 
 from app.api import ApiModel, Identifier, Score
 
@@ -123,7 +123,10 @@ class DecisionRequest(ApiModel):
 
 class CorrectionRequest(ApiModel):
     run_id: Identifier
-    value: Score
-    reason: Annotated[str, Field(min_length=1, max_length=10000)]
+    section: Literal["academic", "cv", "statement", "references"]
+    # What the AI read, exactly as saved; empty when it missed the fact altogether.
+    original: Annotated[str, Field(min_length=1, max_length=1000)] | None = None
+    value: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=160)]
+    reason: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=2000)]
     document_id: Identifier
     page: Annotated[int, Field(ge=1, le=100, strict=True)]
