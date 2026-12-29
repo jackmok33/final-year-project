@@ -238,20 +238,17 @@ test('administrator service health checks the API and recovers after a connectio
   await page.getByRole('button', { name: 'Sign In', exact: true }).click()
   await expect(page.locator('main h1')).toHaveText('Users')
 
-  const healthUrl = 'http://127.0.0.1:5174/api/v1/health'
+  const statusUrl = 'http://127.0.0.1:5174/api/v1/service-status'
   const responsePromise = page.waitForResponse(
-    (response) => response.url() === healthUrl && response.request().method() === 'GET',
+    (response) => response.url() === statusUrl && response.request().method() === 'GET',
   )
   await page.getByRole('link', { name: 'Service health', exact: true }).click()
   const response = await responsePromise
   expect(response.status()).toBe(200)
-  expect(await response.json()).toMatchObject({ status: 'ok', mode: 'mock' })
   await expect(page.locator('main h1')).toHaveText('Service health')
-  await expect(page.getByText('Available', { exact: true })).toBeVisible()
-  await expect(page.getByText('Mock', { exact: true })).toBeVisible()
-  await expect(page.getByText('Database connection', { exact: true })).toBeVisible()
-  await expect(page.getByText('AI inference', { exact: true })).toBeVisible()
-  await expect(page.getByText('Not configured', { exact: true })).toHaveCount(2)
+  await expect(page.getByText('Server and database', { exact: true })).toBeVisible()
+  await expect(page.getByText('Assessment worker', { exact: true })).toBeVisible()
+  await expect(page.getByText('Assessment queue', { exact: true })).toBeVisible()
   await expect(page.getByText(/^Last checked:/)).toBeVisible()
   await expect(page.getByRole('button', { name: 'Refresh status', exact: true })).toBeEnabled()
   await page.evaluate(() => document.fonts.ready)
@@ -262,18 +259,16 @@ test('administrator service health checks the API and recovers after a connectio
   ).toEqual([])
   await page.screenshot({ path: info.outputPath('admin-health-connected.png'), fullPage: true })
 
-  await page.route(healthUrl, (route) => route.abort())
+  await page.route(statusUrl, (route) => route.abort())
   await page.getByRole('button', { name: 'Refresh status', exact: true }).click()
-  await expect(page.getByText('Unavailable', { exact: true })).toBeVisible()
-  await expect(page.getByText('Available', { exact: true })).toHaveCount(0)
+  await expect(page.getByText('Server and database', { exact: true })).toHaveCount(0)
   await expect(page.getByRole('alert')).toBeVisible()
 
-  await page.unroute(healthUrl)
-  const recovery = page.waitForResponse(healthUrl)
+  await page.unroute(statusUrl)
+  const recovery = page.waitForResponse(statusUrl)
   await page.getByRole('button', { name: 'Refresh status', exact: true }).click()
   expect((await recovery).status()).toBe(200)
-  await expect(page.getByText('Available', { exact: true })).toBeVisible()
-  await expect(page.getByRole('alert')).toHaveCount(0)
+  await expect(page.getByText('Server and database', { exact: true })).toBeVisible()
 
   await page.goto('/applications/APP-2026-0142')
   await expect(page).toHaveURL('/admin/users')

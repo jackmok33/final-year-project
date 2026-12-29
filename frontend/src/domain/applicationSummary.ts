@@ -1,5 +1,5 @@
 /** Counts applications by current classified tutor decision for summary cards. */
-import { finalDecision, type Application } from './types'
+import { finalDecision, type ReviewedApplication } from './types'
 
 export interface ApplicationSummary {
   total: number
@@ -11,7 +11,9 @@ export interface ApplicationSummary {
 }
 
 /** Count current, classified tutor decisions consistently across lists and dashboards. */
-export function summarizeApplications(applications: readonly Application[]): ApplicationSummary {
+export function summarizeApplications(
+  applications: readonly ReviewedApplication[],
+): ApplicationSummary {
   const counts = { unconditional: 0, conditional: 0, reject: 0 }
   for (const application of applications) {
     switch (finalDecision(application)?.outcome) {

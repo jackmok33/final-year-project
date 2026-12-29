@@ -3,8 +3,7 @@
 import hashlib
 from datetime import UTC, datetime, timedelta
 
-from sqlalchemy import select, tuple_, update
-from sqlalchemy.dialects.postgresql import distinct_on
+from sqlalchemy import select, update
 from sqlalchemy.orm import load_only
 
 from app.api import ApiError
@@ -17,7 +16,7 @@ from app.assessments.flow.config import AssessmentConfig
 from app.audit import record_audit
 from app.auth.permissions import active_account, owned_application
 from app.models import Document, EnglishTestCheck
-from app.transactions import transaction
+from app.transactions import read_transaction, transaction
 
 LEASE_DURATION = timedelta(seconds=150)
 ACTIVE = ("queued", "running")
@@ -97,7 +96,7 @@ def load_report(sessions, check: EnglishTestCheck, config: AssessmentConfig) -> 
         raise ApiError(
             409, "ENGLISH_TEST_VERSION_CHANGED", "Start a new check with the current settings."
         )
-    with transaction(sessions) as session:
+    with read_transaction(sessions) as session:
         active_account(session, check.requested_by, tutor=True)
         owned_application(session, check.requested_by, check.application_id)
         document = session.scalar(
@@ -145,40 +144,25 @@ def finish(
         )
 
 
-def latest_checks(
-    session, documents: list[dict], config: AssessmentConfig
-) -> dict[str, dict | None]:
-    """Latest check per report. Reports without one are listed only when a check can be run."""
-    eligible = {
-        doc["applicationId"]: doc["id"] for doc in documents if doc["type"] == "english_test"
-    }
-    if not eligible:
-        return {}
-    checks = session.scalars(
+def latest_check(session, application_id: str, document_id: str) -> dict | None:
+    check = session.scalar(
         select(EnglishTestCheck)
         .where(
-            tuple_(EnglishTestCheck.application_id, EnglishTestCheck.document_id).in_(
-                list(eligible.items())
-            ),
+            EnglishTestCheck.application_id == application_id,
+            EnglishTestCheck.document_id == document_id,
         )
-        .ext(distinct_on(EnglishTestCheck.application_id))
-        .order_by(
-            EnglishTestCheck.application_id,
-            EnglishTestCheck.created_at.desc(),
-            EnglishTestCheck.id.desc(),
-        )
+        .order_by(EnglishTestCheck.created_at.desc(), EnglishTestCheck.id.desc())
+        .limit(1)
     )
-    result = dict.fromkeys(eligible) if config.enabled else {}
-    now = datetime.now(UTC)
-    for check in checks:
-        expired = check.status == "running" and check.lease_until <= now
-        result[check.application_id] = {
-            "id": check.id,
-            "status": "failed" if expired else check.status,
-            "documentId": check.document_id,
-            "page": 1,
-            "ruleVersion": check.rule_version,
-            "result": check.result,
-            "error": "interrupted" if expired else check.error,
-        }
-    return result
+    if check is None:
+        return None
+    expired = check.status == "running" and check.lease_until <= datetime.now(UTC)
+    return {
+        "id": check.id,
+        "status": "failed" if expired else check.status,
+        "documentId": check.document_id,
+        "page": 1,
+        "ruleVersion": check.rule_version,
+        "result": check.result,
+        "error": "interrupted" if expired else check.error,
+    }

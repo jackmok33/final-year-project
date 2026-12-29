@@ -1,42 +1,29 @@
 // @vitest-environment jsdom
 /** Tests for httpAdmissions.ts. */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import {
-  application,
-  documents,
-  programme,
-  rubric,
-  tutor,
-  administrator,
-} from '../../test/fixtures'
+import { application, documents, programme, rubric, tutor } from '../../test/fixtures'
+import { serverResponses } from '../../test/responseFixtures'
 import { setCurrentAccountId } from './backendSession'
 import { httpAdmissionsService as service } from './httpAdmissions'
 import { uploads, archives } from '../files/fileStaging'
 import { readApplicantArchive } from '../files/zip'
 vi.mock('../files/zip', () => ({ readApplicantArchive: vi.fn() }))
-function fixture() {
-  return structuredClone({
-    version: 2,
-    subject: tutor.id,
-    users: [tutor],
-    programmes: [programme],
-    applications: [{ ...application, intakeYear: programme.year }],
-    documents,
-    rubrics: [rubric],
-    activeRubricIds: { [programme.id]: rubric.id },
-    batches: [],
-    audit: [],
-    modelAvailable: true,
+/** Answer each path like the server; anything unknown is a missing record. */
+function serve(paths = serverResponses()) {
+  vi.mocked(fetch).mockImplementation(async (url) => {
+    const path = String(url).replace('/api/v1', '')
+    return path in paths
+      ? Response.json(paths[path])
+      : Response.json({ detail: { message: 'Not found.' } }, { status: 404 })
   })
 }
+const requested = () => vi.mocked(fetch).mock.calls.map(([url]) => String(url))
 beforeEach(() => {
   setCurrentAccountId(undefined)
   setCurrentAccountId(tutor.id)
   vi.stubEnv('VITE_API_BASE_URL', '')
-  vi.stubGlobal(
-    'fetch',
-    vi.fn().mockImplementation(() => Promise.resolve(Response.json(fixture()))),
-  )
+  vi.stubGlobal('fetch', vi.fn())
+  serve()
 })
 afterEach(() => {
   setCurrentAccountId(undefined)
@@ -52,85 +39,68 @@ describe('HTTP admissions adapter', () => {
       'Your session has ended. Sign in again.',
     )
   })
-  it('projects read models and coalesces concurrent reads', async () => {
-    const [me, programmes] = await Promise.all([
-      service.query({ op: 'me' }, tutor.id),
+  it('asks only for what a query needs, and shares a request already on its way', async () => {
+    const [programmes, intakes] = await Promise.all([
       service.query({ op: 'programmes' }, tutor.id),
+      service.query({ op: 'programmeIntakes' }, tutor.id),
     ])
-    expect(me).toEqual(tutor)
-    expect(programmes).toEqual([programme])
-    expect(fetch).toHaveBeenCalledTimes(1)
-    expect(await service.query({ op: 'accounts' }, tutor.id)).toHaveLength(1)
-    expect(await service.query({ op: 'programmeIntakes' }, tutor.id)).toEqual([
+    expect(programmes).toMatchObject([programme])
+    expect(intakes).toEqual([
       { programmeId: programme.id, years: [programme.year, '2025 / 26', '2024 / 25'] },
     ])
-    expect(await service.query({ op: 'application', id: application.id }, tutor.id)).toMatchObject({
-      application: { id: application.id },
-      documents,
-    })
-    expect(await service.query({ op: 'rubrics', programmeId: programme.id }, tutor.id)).toEqual({
-      rubrics: [rubric],
-      activeId: rubric.id,
-    })
-    expect(
-      await service.query(
-        { op: 'applications', programmeId: programme.id, intakeYear: '26 / 27' },
-        tutor.id,
-      ),
-    ).toMatchObject([{ id: application.id, documentTypes: ['transcript', 'cv', 'statement'] }])
-    expect(
-      await service.query(
-        { op: 'applications', programmeId: programme.id, intakeYear: '2025 / 26' },
-        tutor.id,
-      ),
-    ).toEqual([])
-    expect(
-      await service.query(
-        { op: 'batches', programmeId: programme.id, intakeYear: programme.year },
-        tutor.id,
-      ),
-    ).toEqual([])
+    expect(requested()).toEqual(['/api/v1/programmes'])
+    await service.query({ op: 'programmes' }, tutor.id)
+    expect(requested()).toHaveLength(2)
   })
-  it('enforces session and missing resource handling, and projects batches/admin users', async () => {
-    const value = fixture()
-    Object.assign(value, {
-      batches: [
-        {
-          id: 'b',
-          programmeId: programme.id,
-          intakeYear: programme.year,
-          filename: 'sample.zip',
-          source: 'zip',
-          uploadedAt: application.submittedAt,
-        },
-      ],
-    })
-    value.applications[0].batchId = 'b'
-    vi.mocked(fetch).mockImplementation(async () => Response.json(value))
-    expect(await service.query({ op: 'batch', id: 'b' }, tutor.id)).toMatchObject({ id: 'b' })
-    for (const query of [
-      { op: 'application', id: 'missing' },
-      { op: 'batch', id: 'missing' },
-      { op: 'applications', programmeId: 'missing' },
-      { op: 'users' },
-    ] as const)
-      await expect(service.query(query, tutor.id)).rejects.toThrow()
+  it.each([
+    [{ op: 'me' }, { id: tutor.id }],
+    [
+      { op: 'application', id: application.id },
+      { application: { id: application.id }, documents },
+    ],
+    [
+      { op: 'rubrics', programmeId: programme.id },
+      { rubrics: [rubric], activeId: rubric.id },
+    ],
+    [
+      { op: 'applications', programmeId: programme.id },
+      [{ id: application.id, documentTypes: ['transcript', 'cv', 'statement'] }],
+    ],
+    [
+      { op: 'batch', id: 'batch-1' },
+      { id: 'batch-1', sequence: 1 },
+    ],
+    [
+      { op: 'batches', programmeId: programme.id, intakeYear: '26 / 27' },
+      [{ id: 'batch-1', sequence: 1, applicantCount: 1, pendingReviewCount: 1 }],
+    ],
+    [{ op: 'serviceStatus' }, { model: 'available', worker: 'idle' }],
+  ] as const)('reads %j', async (query, expected) => {
+    expect(await service.query(query, tutor.id)).toMatchObject(expected)
+  })
+  it('lists accounts for an administrator', async () => {
+    const account = serverResponses()['/me']
+    serve({ '/accounts': [account] })
+    expect(await service.query({ op: 'users' }, tutor.id)).toEqual([account])
+  })
+  it('requires a session, and reports missing records and unexpected responses', async () => {
     await expect(service.query({ op: 'me' }, null)).rejects.toThrow('Sign in')
-    setCurrentAccountId(administrator.id)
-    vi.mocked(fetch).mockImplementation(async () =>
-      Response.json({
-        ...fixture(),
-        subject: administrator.id,
-        users: [administrator],
-        programmes: [],
-        applications: [],
-        documents: [],
-        rubrics: [],
-        batches: [],
-        activeRubricIds: {},
-      }),
+    await expect(service.query({ op: 'application', id: 'missing' }, tutor.id)).rejects.toThrow(
+      'Not found.',
     )
-    expect(await service.query({ op: 'users' }, administrator.id)).toEqual([administrator])
+    serve({ '/me': { id: tutor.id } })
+    await expect(service.query({ op: 'me' }, tutor.id)).rejects.toThrow('unexpected response')
+  })
+  it('does not reuse a read that started before a save', async () => {
+    let finish!: (response: Response) => void
+    vi.mocked(fetch).mockReturnValueOnce(new Promise((resolve) => (finish = resolve)))
+    const before = service.query({ op: 'me' }, tutor.id)
+    vi.mocked(fetch).mockResolvedValueOnce(Response.json({}))
+    await service.command({ op: 'evaluate', id: 'a' }, tutor.id)
+    await service.query({ op: 'me' }, tutor.id)
+    expect(requested().filter((path) => path.endsWith('/me'))).toHaveLength(2)
+    finish(Response.json(serverResponses()['/me']))
+    await before
   })
   it.each([
     [{ op: 'workspace', name: 'Course' }, '/programmes', 'POST'],
@@ -180,7 +150,7 @@ describe('HTTP admissions adapter', () => {
   it('sends staged PDF originals and a manifest, using the default intake if omitted', async () => {
     uploads.set('file', new File(['PDF'], 'cv.pdf', { type: 'application/pdf' }))
     vi.mocked(fetch)
-      .mockResolvedValueOnce(Response.json(fixture()))
+      .mockResolvedValueOnce(Response.json(serverResponses()['/programmes']))
       .mockResolvedValueOnce(Response.json({ id: 'new', batchId: 'b' }))
     await service.command(
       {
@@ -257,7 +227,7 @@ describe('HTTP admissions adapter', () => {
     )
     const query = service.query({ op: 'me' }, tutor.id)
     setCurrentAccountId('other')
-    resolve(Response.json(fixture()))
+    resolve(Response.json(serverResponses()['/me']))
     await expect(query).rejects.toThrow('account has changed')
     setCurrentAccountId(tutor.id)
     vi.mocked(fetch).mockReturnValue(

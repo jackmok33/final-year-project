@@ -20,7 +20,7 @@ from app.inference.client import InferenceClient
 from app.main import create_app
 from app.models import EnglishTestCheck
 from app.seed import seed_demo
-from tests.document_fixtures import auth, make_pdf, sign_in_everyone
+from tests.document_fixtures import auth, make_pdf, sign_in_everyone, workspace
 from tests.english_test_fixtures import RESULT, english_pdf
 from tests.inference_fakes import SETTINGS, completion, connect_qwen
 
@@ -60,10 +60,6 @@ def submit(client, pdf, kind="english_test"):
     return "/api/v1/applications/" + response.json()["id"] + "/english-test-checks"
 
 
-def snapshot(client, user="tutor-a"):
-    return client.get("/api/v1/workspace", headers=auth(user)).json()
-
-
 def work(sessions, pilot, *, provider_ok=True):
     def transport(_request):
         if not provider_ok:
@@ -80,7 +76,7 @@ def work(sessions, pilot, *, provider_ok=True):
 def test_english_check_is_owned_durable_and_safe_to_retry(pilot_client):
     client, sessions, pilot = pilot_client
     path = submit(client, english_pdf())
-    assert snapshot(client)["applications"][0]["englishTestCheck"] is None
+    assert workspace(client)["applications"][0]["englishTestCheck"] is None
     assert client.post(path).status_code == 401
     assert client.post(path, headers=auth("tutor-b")).status_code == 404
     assert client.post(path, headers=auth("admin-a")).status_code == 403
@@ -90,13 +86,13 @@ def test_english_check_is_owned_durable_and_safe_to_retry(pilot_client):
     assert first.status_code == duplicate.status_code == 202
     assert duplicate.json() == first.json()
     work(sessions, pilot, provider_ok=False)
-    check = snapshot(client)["applications"][0]["englishTestCheck"]
+    check = workspace(client)["applications"][0]["englishTestCheck"]
     assert check["status"] == "failed" and check["error"] == "unavailable"
 
     retry = client.post(path, headers=auth())
     assert retry.status_code == 202 and retry.json()["id"] != first.json()["id"]
     work(sessions, pilot)
-    data = snapshot(client)
+    data = workspace(client)
     app = data["applications"][0]
     result = app["englishTestCheck"]
     assert result["status"] == "completed" and result["error"] is None
@@ -104,9 +100,9 @@ def test_english_check_is_owned_durable_and_safe_to_retry(pilot_client):
     assert result["result"]["writing"] == 6.5
     assert result["documentId"] == data["documents"][0]["id"] and result["page"] == 1
     assert app["runs"] == app["decisions"] == []
-    assert snapshot(client, "tutor-b")["applications"] == []
+    assert workspace(client, "tutor-b")["applications"] == []
     with TestClient(create_app()) as another:
-        assert snapshot(another)["applications"][0]["englishTestCheck"] == result
+        assert workspace(another)["applications"][0]["englishTestCheck"] == result
     with sessions() as session:
         checks = session.scalars(
             select(EnglishTestCheck).order_by(EnglishTestCheck.created_at)
@@ -120,7 +116,7 @@ def test_english_check_is_owned_durable_and_safe_to_retry(pilot_client):
 def test_a_missing_report_or_model_never_creates_a_job(pilot_client, monkeypatch):
     client, sessions, _ = pilot_client
     path = submit(client, make_pdf(), "cv")
-    assert "englishTestCheck" not in snapshot(client)["applications"][0]
+    assert "englishTestCheck" not in workspace(client)["applications"][0]
     assert client.post(path, headers=auth()).status_code == 422
     monkeypatch.delenv("QWEN_BASE_URL")
     monkeypatch.delenv("QWEN_API_KEY")
@@ -144,14 +140,14 @@ def test_expired_worker_lease_is_visible_and_cannot_overwrite_retry(pilot_client
             .where(EnglishTestCheck.id == check.id)
             .values(lease_until=datetime.now(UTC) - timedelta(seconds=1))
         )
-    expired = snapshot(client)["applications"][0]["englishTestCheck"]
+    expired = workspace(client)["applications"][0]["englishTestCheck"]
     assert expired["status"] == "failed" and expired["error"] == "interrupted"
     retry = client.post(path, headers=auth()).json()
     finish(
         sessions, check, outcome=EligibilityResult(outcome="needs_review", reason="invalid_output")
     )
     work(sessions, pilot)
-    latest = snapshot(client)["applications"][0]["englishTestCheck"]
+    latest = workspace(client)["applications"][0]["englishTestCheck"]
     assert latest["id"] == retry["id"] and latest["status"] == "completed"
     with sessions() as session:
         assert session.get(EnglishTestCheck, first["id"]).error == "interrupted"

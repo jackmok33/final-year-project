@@ -8,14 +8,13 @@ import resource
 import subprocess
 import sys
 from contextlib import closing
-from pathlib import Path
 
 from app.documents.limits import MAX_PDF_BYTES
 from app.inference.client import MAX_IMAGE_BYTES
+from app.settings import BACKEND_DIR
 
 MAX_TEXT_CHARACTERS = 4800
 FULL_PAGE = (0, 0, 0, 0)
-BACKEND_DIR = Path(__file__).resolve().parents[3]
 
 
 def page_text(page, *, limit: int = MAX_TEXT_CHARACTERS) -> str:

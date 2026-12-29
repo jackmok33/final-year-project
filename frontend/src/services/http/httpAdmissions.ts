@@ -1,113 +1,78 @@
 /** Production AdmissionsService: maps queries and commands to the FastAPI REST API. */
+import type { z } from 'zod'
 import type { AdmissionsService } from '../admissions'
-import type { Command, CommandResult, Query, QueryResult } from '../contracts'
-import type { Dataset } from '../../domain/types'
+import type { Command, CommandResult, Query, QueryResult, QueryResults } from '../contracts'
 import { batchSummaries } from '../../domain/batches'
-import { intakeYears, normalizeIntakeYear, applicationIntakeYear } from '../../domain/intakes'
+import { intakeYears, normalizeIntakeYear } from '../../domain/intakes'
 import { archives, uploads } from '../files/fileStaging'
 import { backendRequest, currentAccountId, jsonRequest as json } from './backendSession'
-import { workspaceResponse } from './workspaceResponse'
-
-let pending:
-  { userId: string | undefined; promise: Promise<Dataset & { subject: string }> } | undefined
-function snapshot() {
-  const userId = currentAccountId()
-  if (pending && pending.userId === userId) return pending.promise
-  const promise = backendRequest('/workspace')
-    .then((response) => response.json())
-    .then(workspaceResponse)
-    .finally(() => {
-      if (pending?.promise === promise) pending = undefined
-    })
-  pending = { userId, promise }
-  return promise
-}
-function project(data: Dataset & { subject: string }, query: Query): QueryResult {
-  const user = data.users.find((u) => u.id === data.subject)!
-  switch (query.op) {
-    case 'accounts':
-      return data.users.map(({ id, name, email, active, roles }) => ({
-        id,
-        name,
-        email,
-        active,
-        roles,
-      }))
-    case 'me':
-      return user
-    case 'users':
-      if (!user.roles.includes('admin')) throw new Error('Administrator access is required.')
-      return data.users
-    case 'programmes':
-      return data.programmes
-    case 'programmeIntakes':
-      return data.programmes.map((p) => ({
-        programmeId: p.id,
-        years: intakeYears(p, data.applications),
-      }))
-    case 'application': {
-      const application = data.applications.find((a) => a.id === query.id)
-      if (!application) throw new Error('Application not found.')
-      return {
-        application,
-        documents: data.documents.filter((d) => d.applicationId === application.id),
-        rubrics: data.rubrics.filter((r) => r.programmeId === application.programmeId),
-      }
-    }
-    case 'batch': {
-      const batch = data.batches?.find((b) => b.id === query.id)
-      if (!batch) throw new Error('Upload batch not found.')
-      return batchSummaries(data, batch.programmeId, batch.intakeYear).find(
-        (b) => b.id === batch.id,
-      )!
-    }
-    default: {
-      const programme = data.programmes.find((p) => p.id === query.programmeId)
-      if (!programme) throw new Error('Programme not found.')
-      if (query.op === 'rubrics')
-        return {
-          rubrics: data.rubrics.filter((r) => r.programmeId === programme.id),
-          activeId: data.activeRubricIds[programme.id],
-        }
-      if (query.op === 'batches')
-        return batchSummaries(
-          data,
-          programme.id,
-          normalizeIntakeYear(query.intakeYear) ?? query.intakeYear,
-        )
-      return data.applications
-        .filter(
-          (a) =>
-            a.programmeId === programme.id &&
-            (!query.intakeYear ||
-              applicationIntakeYear(a, programme) ===
-                (normalizeIntakeYear(query.intakeYear) ?? query.intakeYear)),
-        )
-        .map((a) => ({
-          ...a,
-          documentTypes: [
-            ...new Set(data.documents.filter((d) => d.applicationId === a.id).map((d) => d.type)),
-          ],
-        }))
-    }
-  }
-}
+import { responses } from './responses'
 
 const accountChanged = 'Your signed-in account has changed. Reload the page.'
+const invalidSave = 'The backend returned an invalid save response.'
 
-async function saved(path: string, init: RequestInit, userId: string) {
+/** Requests on their way, so components that need the same data at once share one request. */
+const inFlight = new Map<string, Promise<unknown>>()
+
+async function read<T>(path: string, schema: z.ZodType<T>): Promise<T> {
+  const key = `${currentAccountId()} ${path}`
+  let request = inFlight.get(key)
+  if (!request) {
+    request = backendRequest(path)
+      .then((response) => response.json())
+      .finally(() => {
+        if (inFlight.get(key) === request) inFlight.delete(key)
+      })
+    inFlight.set(key, request)
+  }
+  const result = schema.safeParse(await request)
+  if (!result.success) throw new Error('The backend returned an unexpected response.')
+  return result.data
+}
+
+const programmePath = (id: string, part: string) => `/programmes/${encodeURIComponent(id)}/${part}`
+const readProgrammes = () => read('/programmes', responses.programmes)
+const readApplications = (programmeId: string) =>
+  read(programmePath(programmeId, 'applications'), responses.applications)
+
+type Reads = {
+  [Op in Query['op']]: (query: Extract<Query, { op: Op }>) => Promise<QueryResults[Op]>
+}
+const reads: Reads = {
+  me: () => read('/me', responses.user),
+  users: () => read('/accounts', responses.users),
+  programmes: readProgrammes,
+  programmeIntakes: async () =>
+    (await readProgrammes()).map((programme) => ({
+      programmeId: programme.id,
+      years: intakeYears(
+        programme,
+        programme.intakeYears.map((intakeYear) => ({ programmeId: programme.id, intakeYear })),
+      ),
+    })),
+  rubrics: ({ programmeId }) => read(programmePath(programmeId, 'criteria'), responses.criteria),
+  applications: ({ programmeId }) => readApplications(programmeId),
+  application: ({ id }) => read(`/applications/${encodeURIComponent(id)}`, responses.application),
+  batch: ({ id }) => read(`/batches/${encodeURIComponent(id)}`, responses.batch),
+  batches: async ({ programmeId, intakeYear }) => {
+    const [batches, applications] = await Promise.all([
+      read(programmePath(programmeId, 'batches'), responses.batches),
+      readApplications(programmeId),
+    ])
+    const year = normalizeIntakeYear(intakeYear) ?? intakeYear
+    return batchSummaries(
+      batches.filter((batch) => batch.intakeYear === year),
+      applications,
+    )
+  },
+  serviceStatus: () => read('/service-status', responses.serviceStatus),
+}
+
+async function saved(path: string, init: RequestInit, userId: string): Promise<CommandResult> {
   if (currentAccountId() !== userId) throw new Error(accountChanged)
-  const result: unknown = await (await backendRequest(path, init)).json()
-  if (
-    !result ||
-    typeof result !== 'object' ||
-    Array.isArray(result) ||
-    ('id' in result && typeof result.id !== 'string') ||
-    ('batchId' in result && typeof result.batchId !== 'string') ||
-    ('temporaryPassword' in result && typeof result.temporaryPassword !== 'string')
-  )
-    throw new Error('The backend returned an invalid save response.')
-  return result as CommandResult
+  const result = responses.saved.safeParse(await (await backendRequest(path, init)).json())
+  if (!result.success) throw new Error(invalidSave)
+  return result.data
 }
 
 async function mutate(command: Command, userId: string) {
@@ -191,7 +156,7 @@ async function mutate(command: Command, userId: string) {
           candidate: command.candidate,
           intakeYear:
             command.intakeYear ??
-            (await snapshot()).programmes.find((p) => p.id === command.programmeId)?.year,
+            (await readProgrammes()).find((p) => p.id === command.programmeId)?.year,
           ...(command.batchId ? { batchId: command.batchId } : {}),
           documents,
         }),
@@ -230,24 +195,31 @@ async function mutate(command: Command, userId: string) {
 function requireSession(userId: string | null): asserts userId is string {
   if (!userId || currentAccountId() !== userId) throw new Error('Sign in to continue.')
 }
+/** A saved record that the next screen cannot open without. */
+const requiredResult: Partial<Record<Command['op'], (keyof CommandResult)[]>> = {
+  workspace: ['id'],
+  rubric: ['id'],
+  user: ['id'],
+  create: ['id', 'batchId'],
+  importBatch: ['id', 'batchId'],
+  issuePassword: ['temporaryPassword'],
+}
+
 export const httpAdmissionsService: AdmissionsService = {
   async query<Q extends Query>(query: Q, userId: string | null): Promise<QueryResult<Q>> {
     requireSession(userId)
-    const data = await snapshot()
-    if (data.subject !== userId || currentAccountId() !== userId) throw new Error(accountChanged)
-    return project(data, query) as QueryResult<Q>
+    const readQuery = reads[query.op] as (query: Q) => Promise<QueryResult<Q>>
+    const result = await readQuery(query)
+    if (currentAccountId() !== userId) throw new Error(accountChanged)
+    return result
   },
   async command(command, userId) {
     requireSession(userId)
     const result = await mutate(command, userId)
-    if (['workspace', 'rubric', 'user', 'create', 'importBatch'].includes(command.op) && !result.id)
-      throw new Error('The backend returned an invalid save response.')
-    if (['create', 'importBatch'].includes(command.op) && !result.batchId)
-      throw new Error('The backend returned an invalid save response.')
-    if (command.op === 'issuePassword' && !result.temporaryPassword)
-      throw new Error('The backend returned an invalid save response.')
+    if (requiredResult[command.op]?.some((key) => !result[key])) throw new Error(invalidSave)
     requireSession(userId)
-    pending = undefined
+    // A read that started before this save may hold the old values.
+    inFlight.clear()
     return result
   },
   async originalDocument(id, userId) {

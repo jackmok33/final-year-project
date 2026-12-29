@@ -1,7 +1,6 @@
 """Server-side provider selection; loading never contacts a model or database."""
 
 import math
-import os
 import re
 import stat
 from dataclasses import dataclass, field
@@ -9,9 +8,8 @@ from pathlib import Path
 from typing import Literal
 from urllib.parse import urlsplit
 
-from dotenv import dotenv_values
+from app.settings import read_settings
 
-BACKEND_DIR = Path(__file__).resolve().parents[2]
 OPENAI_BASE_URL = "https://api.openai.com/v1"
 OPENAI_DEFAULT_MODEL = "gpt-6-luna"
 Provider = Literal["qwen", "openai"]
@@ -40,7 +38,7 @@ class InferenceConfig:
 
 
 def load_inference_config() -> InferenceConfig:
-    values = {**dotenv_values(BACKEND_DIR / ".env"), **os.environ}
+    values = read_settings()
 
     def get(name: str, default: str = "") -> str:
         return (values.get(name) or default).strip()

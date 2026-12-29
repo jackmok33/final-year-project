@@ -348,12 +348,10 @@ cancel discards the draft and save errors keep it for retry. Only the
 central administrator can manage other administrators, and nobody can deactivate it. Deactivation preserves
 course ownership and attribution; account deletion is not exposed.
 
-**Service health** (`/admin/health`) performs a read-only `GET /health`,
-with a ten-second timeout and a manual Refresh status action.
-It shows Available only after validating the response. Missing configuration,
-connection failures and invalid responses remain explicit; no simulated status is
-substituted. The current API reports mock assessment mode and unconfigured database/
-inference integrations. This check does not probe PostgreSQL or the model itself.
+**Service health** (`/admin/health`) reads `GET /service-status`, with a manual Refresh
+status action. It shows whether the AI model answers, whether the assessment worker is
+taking jobs, and how many assessments are waiting. A worker that leaves a job waiting for
+more than 30 seconds with nothing running is shown as not responding.
 
 Browser backup/restore, simulated service controls, programme settings, applicant
 deletion, maintenance logs and reset controls are removed from the admin interface.

@@ -2,12 +2,9 @@
 
 import hashlib
 import json
-import os
 import re
 from dataclasses import dataclass
 from pathlib import Path
-
-from dotenv import dotenv_values
 
 from app.assessments.shared.corrections import CORRECTIONS_PROMPT
 from app.assessments.shared.rubrics import (
@@ -18,8 +15,8 @@ from app.assessments.shared.rubrics import (
     summary_prompt,
 )
 from app.inference.config import load_inference_config
+from app.settings import read_settings
 
-BACKEND_DIR = Path(__file__).resolve().parents[3]
 DEFAULT_MODEL_VERSION = "RedHatAI/Qwen3.5-9B-FP8-dynamic@790f0576d2d77dd5322aa0603a470bd9e3a3d1f6"
 
 
@@ -31,7 +28,7 @@ class AssessmentConfig:
 
 def load_assessment_config() -> AssessmentConfig:
     """Any uploaded applicant can be assessed once the Qwen endpoint is configured."""
-    values = {**dotenv_values(BACKEND_DIR / ".env"), **os.environ}
+    values = read_settings()
     connection = load_inference_config().connection
     version = (values.get("ENGLISH_TEST_MODEL_VERSION") or DEFAULT_MODEL_VERSION).strip()
     if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._/@-]{0,249}", version):
@@ -40,7 +37,7 @@ def load_assessment_config() -> AssessmentConfig:
 
 
 def academic_images_enabled() -> bool:
-    values = {**dotenv_values(BACKEND_DIR / ".env"), **os.environ}
+    values = read_settings()
     value = (values.get("ASSESSMENT_ACADEMIC_IMAGES") or "false").strip().lower()
     if value not in {"true", "false"}:
         raise ValueError("ASSESSMENT_ACADEMIC_IMAGES must be true or false.")

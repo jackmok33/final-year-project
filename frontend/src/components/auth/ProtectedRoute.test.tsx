@@ -52,6 +52,20 @@ describe('ProtectedRoute', () => {
     expect(screen.getByText(destination)).toBeInTheDocument()
     expect(screen.queryByText('Protected content')).not.toBeInTheDocument()
   })
+  it('keeps the page open during a short outage, but not after the session has ended', () => {
+    const failed = (status: string) => ({
+      ...queryResult(tutor),
+      error: { status, data: 'Failed' },
+    })
+    apiMocks.useMeQuery.mockReturnValue(failed('UNAVAILABLE'))
+    const view = show()
+    expect(screen.getByText('Protected content')).toBeInTheDocument()
+    view.unmount()
+    apiMocks.useMeQuery.mockReturnValue(failed('SERVICE_ERROR'))
+    show()
+    expect(screen.queryByText('Protected content')).not.toBeInTheDocument()
+    expect(screen.getByRole('alert')).toHaveTextContent('Failed')
+  })
   it('sends a temporary password to the change screen without loading records', () => {
     state.session.mustChangePassword = true
     show()

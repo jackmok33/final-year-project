@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import type { Application, AssessmentRun, Rubric, SectionKey } from '../../domain/types'
 import { application, documents, rubric } from '../../test/fixtures'
 import { presentAssessment } from './assessmentNarrative'
-import { simulateRun } from '../legacy/seed'
+import { simulateRun } from '../../test/sampleData/seed'
 
 function fixture(kind: Application['fixture'] = 'review') {
   const id =

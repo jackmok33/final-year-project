@@ -1,18 +1,17 @@
 /** Transport-neutral request types and read models shared by the service adapters. */
 import type {
   Application,
+  ApplicationListItem,
   BatchSummary,
   DocumentRecord,
   DocumentType,
+  NumberedBatch,
   Programme,
   Rubric,
   SectionKey,
   TutorOutcome,
   User,
 } from '../domain/types'
-
-/** Frontend read models shared by the current adapter and future HTTP mappings. */
-export type AccountSummary = Pick<User, 'id' | 'name' | 'email' | 'active' | 'roles'>
 
 /** Who the session cookie belongs to, without any applicant data. */
 export type SignedInAccount = Pick<User, 'id' | 'roles'> & { mustChangePassword: boolean }
@@ -23,11 +22,6 @@ export interface ApplicationDetail {
   rubrics: Rubric[]
 }
 
-/** Source metadata for queue readiness; derive this without persisting duplicate document lists. */
-export interface ApplicationListItem extends Application {
-  documentTypes: DocumentType[]
-}
-
 export interface ProgrammeIntake {
   programmeId: string
   years: string[]
@@ -35,18 +29,23 @@ export interface ProgrammeIntake {
 
 export interface RubricCollection {
   rubrics: Rubric[]
-  activeId: string
+  activeId?: string
+}
+
+export interface ServiceStatus {
+  model: 'available' | 'unavailable' | 'not configured'
+  worker: 'working' | 'idle' | 'not responding'
+  queue: { waiting: number; running: number; oldestWaitingSince: string | null }
 }
 
 export type Query =
-  | { op: 'accounts' | 'me' | 'programmes' | 'users' | 'programmeIntakes' }
-  | { op: 'applications' | 'rubrics'; programmeId: string; intakeYear?: string }
+  | { op: 'me' | 'programmes' | 'users' | 'programmeIntakes' | 'serviceStatus' }
+  | { op: 'applications' | 'rubrics'; programmeId: string }
   | { op: 'application'; id: string }
   | { op: 'batches'; programmeId: string; intakeYear: string }
   | { op: 'batch'; id: string }
 
 export interface QueryResults {
-  accounts: AccountSummary[]
   me: User
   programmes: Programme[]
   users: User[]
@@ -55,7 +54,8 @@ export interface QueryResults {
   rubrics: RubricCollection
   application: ApplicationDetail
   batches: BatchSummary[]
-  batch: BatchSummary
+  batch: NumberedBatch
+  serviceStatus: ServiceStatus
 }
 
 export type QueryResult<Q extends Query = Query> = QueryResults[Q['op']]

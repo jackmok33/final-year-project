@@ -29,6 +29,7 @@ export function UsersAccessPage() {
     error,
   } = useUsersQuery(undefined, {
     pollingInterval: 10_000,
+    skipPollingIfUnfocused: true,
   })
   const { data: actor } = useMeQuery()
   const [command, mutation] = useCommandMutation()

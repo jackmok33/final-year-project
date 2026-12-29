@@ -3,10 +3,11 @@ import { createApi, type BaseQueryFn } from '@reduxjs/toolkit/query/react'
 import type { Command, CommandResult, Query, QueryResults } from '../services/contracts'
 import { admissionsService } from '../services/admissions'
 import { errorMessage } from '../services/errors'
-import { probeBackendHealth, type BackendHealthReport } from '../services/http/backendHealth'
+import { BackendUnavailableError } from '../services/http/backendSession'
 
-export interface ApiError {
-  status: string
+interface ApiError {
+  /** UNAVAILABLE passes by itself; anything else needs the person to act. */
+  status: 'UNAVAILABLE' | 'SERVICE_ERROR'
   data: string
 }
 type ServiceRequest = { kind: 'query'; query: Query } | { kind: 'command'; command: Command }
@@ -23,7 +24,7 @@ const serviceBaseQuery: BaseQueryFn<ServiceRequest, unknown, ApiError> = async (
   } catch (error) {
     return {
       error: {
-        status: 'SERVICE_ERROR',
+        status: error instanceof BackendUnavailableError ? 'UNAVAILABLE' : 'SERVICE_ERROR',
         data: errorMessage(error, 'The operation failed.'),
       },
     }
@@ -34,10 +35,6 @@ export const admissionsApi = createApi({
   baseQuery: serviceBaseQuery,
   tagTypes: ['Dataset'],
   endpoints: (builder) => ({
-    accounts: builder.query<QueryResults['accounts'], void>({
-      query: () => ({ kind: 'query', query: { op: 'accounts' } }),
-      providesTags: ['Dataset'],
-    }),
     me: builder.query<QueryResults['me'], void>({
       query: () => ({ kind: 'query', query: { op: 'me' } }),
       providesTags: ['Dataset'],
@@ -74,8 +71,8 @@ export const admissionsApi = createApi({
       query: () => ({ kind: 'query', query: { op: 'users' } }),
       providesTags: ['Dataset'],
     }),
-    backendHealth: builder.query<BackendHealthReport, void>({
-      queryFn: async (_arg, api) => ({ data: await probeBackendHealth(api.signal) }),
+    serviceStatus: builder.query<QueryResults['serviceStatus'], void>({
+      query: () => ({ kind: 'query', query: { op: 'serviceStatus' } }),
     }),
     command: builder.mutation<CommandResult, Command>({
       query: (args) => ({ kind: 'command', command: args }),
@@ -84,7 +81,6 @@ export const admissionsApi = createApi({
   }),
 })
 export const {
-  useAccountsQuery,
   useMeQuery,
   useApplicationsQuery,
   useBatchesQuery,
@@ -94,6 +90,6 @@ export const {
   useProgrammeIntakesQuery,
   useRubricsQuery,
   useUsersQuery,
-  useBackendHealthQuery,
+  useServiceStatusQuery,
   useCommandMutation,
 } = admissionsApi

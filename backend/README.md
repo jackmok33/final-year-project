@@ -30,7 +30,8 @@ local endpoint and API key settings.
 app/
   main.py          FastAPI wiring, lifespan and error responses
   auth/            Sign-in, sessions, passwords, central admin command and permission checks
-  workspace/       Accounts, programmes, criteria, applications, batches and snapshot
+  workspace/       Accounts, programmes, criteria, applications, batches and all reads
+  status/          Public health check and the administrator's service status
   documents/       Original PDF endpoints, storage and isolated validation
   assessments/     AI specialists, flow/jobs/worker, and review/ (runs, decisions, corrections)
   inference/       Model client, call records, configuration and synthetic connection probe
@@ -39,6 +40,8 @@ app/
   dependencies.py  Session identity and lazy PostgreSQL sessions for HTTP routes
   transactions.py Shared transaction boundaries, timeouts and safe database errors
   api.py           Shared validation types and API errors
+  settings.py      Read backend/.env and the environment
+  error_log.py     Describe errors for the log without applicant data
   audit.py         Write audit entries in the caller's transaction
   db.py            Database configuration, engine and ORM base
   seed.py          Explicit empty-dataset demo bootstrap
@@ -70,13 +73,13 @@ Use Python 3.11 or newer. From the project root:
 ```sh
 python3 -m venv /tmp/ucl-backend-venv
 source /tmp/ucl-backend-venv/bin/activate
-pip install -r backend/requirements.txt
+pip install -r backend/requirements-dev.txt
 cd backend
 python -m uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
 ```
 
 The virtual environment is outside the OneDrive project. `requirements.txt`
-pins the runtime and test dependencies used for this scaffold.
+pins what the server needs, and `requirements-dev.txt` adds the test tools.
 
 - Health: <http://127.0.0.1:8000/api/v1/health>
 - Interactive API documentation: <http://127.0.0.1:8000/docs>
@@ -96,7 +99,12 @@ tutor's application/document data. All modifications commit before success.
 
 | Route | Purpose |
 | --- | --- |
-| `GET /api/v1/workspace`, `GET /api/v1/me` | Authorised metadata/history and account identity; no PDF bytes |
+| `GET /api/v1/me`, `GET /api/v1/accounts` | The signed-in account; every account, for administrators |
+| `GET /api/v1/programmes` | The tutor's courses and the intakes that have applicants |
+| `GET /api/v1/programmes/{id}/criteria`, `.../batches`, `GET /api/v1/batches/{id}` | Criteria versions and numbered upload batches |
+| `GET /api/v1/programmes/{id}/applications` | Applicant list with only the latest score and decision |
+| `GET /api/v1/applications/{id}` | One applicant with every run, correction, decision and document record; no PDF bytes |
+| `GET /api/v1/service-status` | Model, worker and queue state, for administrators |
 | `POST /api/v1/programmes` | Create a privately owned course and initial criteria |
 | `PUT /api/v1/programmes/{id}/criteria` | Optimistic, immutable numeric criteria version |
 | `POST /api/v1/accounts`, `PUT /api/v1/accounts/{id}` | Admin account changes; the central administrator is protected |
@@ -147,7 +155,7 @@ export outside Git. Opening the frontend never imports or resets browser data.
 
 | Endpoint | Behaviour |
 | --- | --- |
-| `GET /api/v1/health` | Confirms FastAPI is reachable; reports the mock assessment adapter's database/inference integration, not Qwen connectivity. |
+| `GET /api/v1/health` | Confirms only that FastAPI is running. Administrators use `/service-status` for everything else. |
 | `POST /api/v1/mock/assessments` | Validates synthetic case/document references and read-only criteria context, then returns an assessment run. |
 | `POST /api/v1/inference/probe` | Opt-in fixed synthetic text/JSON/image checks against the selected provider. Disabled by default; response names the provider. |
 | `POST /api/v1/applications/{id}/documents` | Signed-in upload of one original PDF into an existing, owned application. |
@@ -409,8 +417,7 @@ package's synthetic page.
 The probe accepts only its mode, with no arbitrary prompts, model URLs, PDF uploads
 or applicant IDs. It is an unauthenticated **local development diagnostic**;
 keep the backend on loopback and set `INFERENCE_PROBE_ENABLED=false` after testing.
-It neither calls the mock evaluator nor saves runs or scores. The existing frontend
-continues using its current mock contract; `/health` does not probe the model.
+It neither calls the mock evaluator nor saves runs or scores.
 
 The initial client limits are: combined system/user text at most
 16,000 characters (not an exact token budget), output at most 512 tokens, one PNG
@@ -467,7 +474,7 @@ backend `.env`. Restart FastAPI and start one worker with the same database and
 Qwen configuration:
 
 ```sh
-python -m app.assessments.english_test.worker
+python -m app.assessments.flow.worker
 ```
 
 Open the private tunnel to Qwen using the project's deployment runbook. As the
@@ -556,7 +563,8 @@ python -m app.assessments.flow.worker
 Upload those PDFs in Add applicant. **Request evaluation** and **Re-run AI
 evaluation** queue the workflow. Existing page polling shows progress and the
 saved result. Score breakdown contains all four assessed sections. The worker
-also processes standalone English checks so one process can serve both actions.
+also processes standalone English checks, taking one check between assessments so a
+quick check never waits for the whole queue.
 
 The job pins original PDF hashes, course criteria, model version and a digest
 of the specialist prompts and rubrics. Duplicate submissions return the active
@@ -569,6 +577,9 @@ evaluating a claimed job. An unavailable Qwen endpoint saves a retryable failed
 job instead of a completed assessment. On SIGTERM, the worker cancels the current
 assessment, records the interruption and closes its resources while PostgreSQL
 remains available. Abrupt termination still relies on lease expiry for recovery.
+If the database is unavailable when an assessment finishes, the worker keeps the result
+and tries to save it for about two minutes. Its log names each job, and describes errors
+by type, code and line number without quoting applicant data.
 
 Each job saves its model calls in `assessment_jobs.model_calls` (migration
 `20261227_0006`): agent, stage, page, tokens, queue and model seconds, error code and

@@ -1,6 +1,7 @@
 /** Shared typed fixtures (programmes, users, runs, applications) for unit tests. */
 import type {
   Application,
+  ApplicationListItem,
   AssessmentRun,
   Correction,
   Dataset,
@@ -9,7 +10,6 @@ import type {
   Rubric,
   User,
 } from '../domain/types'
-import type { ApplicationListItem } from '../services/contracts'
 import { documentTypes } from '../domain/types'
 
 export const programme: Programme = {
@@ -129,7 +129,6 @@ export const completeDocuments: DocumentRecord[] = documentTypes.map((type) => (
 }))
 export const completeApplicationListItem: ApplicationListItem = {
   ...application,
-  documentIds: completeDocuments.map((document) => document.id),
   documentTypes: completeDocuments.map((document) => document.type),
 }
 export const detail = { application, documents, rubrics: [rubric] }

@@ -134,19 +134,29 @@ export interface Correction {
   at: string
 }
 
-function hasUnavailableAssessment(run: AssessmentRun): boolean {
+function hasUnavailableAssessment(run: RunSummary): boolean {
   return run.flags.some((flag) => flag.code === 'BACKEND_UNAVAILABLE')
 }
 
+/** The AI is still working on this applicant, so the result will change by itself. */
+export function isAssessing(app: {
+  runs: RunSummary[]
+  englishTestCheck?: EnglishTestCheck | null
+}): boolean {
+  return [latestRun(app)?.status, app.englishTestCheck?.status].some(
+    (status) => status === 'queued' || status === 'running',
+  )
+}
+
 /** Processing, failed and unavailable runs must never appear as completed assessments. */
-export function isAssessmentReady(run: AssessmentRun | undefined): boolean {
+export function isAssessmentReady(run: RunSummary | undefined): boolean {
   return Boolean(
     run && !['queued', 'running', 'failed'].includes(run.status) && !hasUnavailableAssessment(run),
   )
 }
 
 /** Prototype display adapter; retain the original mock/legacy result in storage. */
-export function aiRecommendation(run: AssessmentRun | undefined): TutorOutcome | undefined {
+export function aiRecommendation(run: RunSummary | undefined): TutorOutcome | undefined {
   if (!run || !isAssessmentReady(run)) return undefined
   if (run.recommendation === 'Offer') return 'Unconditional'
   if (run.recommendation === 'Further review') return 'Conditional'
@@ -202,6 +212,27 @@ export interface Application {
   corrections: Correction[]
   decisions: Decision[]
 }
+/** The parts of a run that decide how a result is shown, in a list or on its own page. */
+export type RunSummary = Pick<
+  AssessmentRun,
+  'id' | 'rubricId' | 'status' | 'overall' | 'recommendation' | 'flags'
+>
+export type DecisionSummary = Pick<Decision, 'runId' | 'outcome'>
+/** A complete application or a list row. Results are in order, latest last. */
+export interface ReviewedApplication {
+  runs: RunSummary[]
+  decisions: DecisionSummary[]
+}
+/** One row of the applicant list. It holds only the latest run and decision. */
+export interface ApplicationListItem
+  extends
+    ReviewedApplication,
+    Pick<
+      Application,
+      'id' | 'candidate' | 'programmeId' | 'intakeYear' | 'batchId' | 'submittedAt' | 'fixture'
+    > {
+  documentTypes: DocumentType[]
+}
 export interface AuditEvent {
   id: string
   at: string
@@ -209,6 +240,7 @@ export interface AuditEvent {
   action: string
   target: string
 }
+/** Everything in the sample data, and in a browser backup that the backend can import. */
 export interface Dataset {
   version: 2
   users: User[]
@@ -230,31 +262,37 @@ export interface UploadBatch {
   uploadedBy?: string
   source: 'zip' | 'existing'
 }
-export interface BatchSummary extends UploadBatch {
+export interface NumberedBatch extends UploadBatch {
+  /** Position within the course and intake, oldest first. */
   sequence: number
+}
+export interface BatchSummary extends NumberedBatch {
   applicantCount: number
   pendingReviewCount: number
   rejectCount?: number
   conditionalCount?: number
   unconditionalCount?: number
 }
-export function latestRun(app: Application) {
+export function latestRun<R>(app: { runs: R[] }) {
   return app.runs.at(-1)
 }
-export function latestDecision(app: Application) {
+export function latestDecision<D>(app: { decisions: D[] }) {
   return app.decisions.at(-1)
 }
-export function currentDecision(app: Application) {
+export function currentDecision<D extends DecisionSummary>(app: {
+  runs: RunSummary[]
+  decisions: D[]
+}) {
   const run = latestRun(app)
   const decision = latestDecision(app)
   return run && decision?.runId === run.id ? decision : undefined
 }
-export function finalDecision(app: Application) {
+export function finalDecision(app: ReviewedApplication) {
   const decision = currentDecision(app)
   return decision && isTutorOutcome(decision.outcome) ? decision : undefined
 }
 
-export function assessmentScore(app: Application): number | null {
+export function assessmentScore(app: ReviewedApplication): number | null {
   const run = latestRun(app)
   return run && isAssessmentReady(run) ? run.overall : null
 }

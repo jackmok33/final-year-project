@@ -6,6 +6,14 @@ from starlette.concurrency import run_in_threadpool
 
 from app.api import ApiError
 from app.dependencies import AuthenticatedSubject, DatabaseSessions, private_response
+from app.workspace.records import (
+    AccountRecord,
+    ApplicationDetail,
+    ApplicationSummary,
+    BatchRecord,
+    CriteriaHistory,
+    ProgrammeRecord,
+)
 from app.workspace.schemas import (
     AccountUpdate,
     CriteriaUpdate,
@@ -19,19 +27,77 @@ router = APIRouter(prefix="/api/v1", tags=["Workspace"], dependencies=[Depends(p
 # The route-local imports keep SQLAlchemy out of FastAPI startup and public diagnostics.
 
 
-@router.get("/workspace")
-def workspace_snapshot(request: Request, subject: AuthenticatedSubject, sessions: DatabaseSessions):
-    from app.workspace.snapshot import read_workspace
-
-    return read_workspace(sessions, subject, request.app.state.assessment_config)
-
-
 @router.get("/me")
-def me(subject: AuthenticatedSubject, sessions: DatabaseSessions):
-    from app.workspace.snapshot import read_workspace
+def me(subject: AuthenticatedSubject, sessions: DatabaseSessions) -> AccountRecord:
+    from app.workspace import queries
 
-    snapshot = read_workspace(sessions, subject)
-    return next(user for user in snapshot["users"] if user["id"] == subject)
+    return queries.read_account(sessions, subject)
+
+
+@router.get("/accounts")
+def list_accounts(subject: AuthenticatedSubject, sessions: DatabaseSessions) -> list[AccountRecord]:
+    from app.workspace import queries
+
+    return queries.list_accounts(sessions, subject)
+
+
+@router.get("/programmes")
+def list_programmes(
+    subject: AuthenticatedSubject, sessions: DatabaseSessions
+) -> list[ProgrammeRecord]:
+    from app.workspace import queries
+
+    return queries.list_programmes(sessions, subject)
+
+
+@router.get("/programmes/{programme_id}/criteria")
+def list_criteria(
+    programme_id: str, subject: AuthenticatedSubject, sessions: DatabaseSessions
+) -> CriteriaHistory:
+    from app.workspace import queries
+
+    return queries.list_criteria(sessions, subject, programme_id)
+
+
+@router.get("/programmes/{programme_id}/batches")
+def list_batches(
+    programme_id: str, subject: AuthenticatedSubject, sessions: DatabaseSessions
+) -> list[BatchRecord]:
+    from app.workspace import queries
+
+    return queries.list_batches(sessions, subject, programme_id)
+
+
+@router.get("/batches/{batch_id}")
+def read_batch(
+    batch_id: str, subject: AuthenticatedSubject, sessions: DatabaseSessions
+) -> BatchRecord:
+    from app.workspace import queries
+
+    return queries.read_batch(sessions, subject, batch_id)
+
+
+@router.get("/programmes/{programme_id}/applications")
+def list_applications(
+    programme_id: str, subject: AuthenticatedSubject, sessions: DatabaseSessions
+) -> list[ApplicationSummary]:
+    from app.workspace import queries
+
+    return queries.list_applications(sessions, subject, programme_id)
+
+
+@router.get("/applications/{application_id}")
+def read_application(
+    application_id: str,
+    request: Request,
+    subject: AuthenticatedSubject,
+    sessions: DatabaseSessions,
+) -> ApplicationDetail:
+    from app.workspace import queries
+
+    return queries.read_application(
+        sessions, subject, application_id, request.app.state.assessment_config
+    )
 
 
 @router.post("/programmes", status_code=201)

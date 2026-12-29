@@ -6,85 +6,73 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import '../../test/domSetup'
 import { apiMocks, queryResult, resetPageMocks } from '../../test/pageMocks'
 import { renderPage } from '../../test/renderPage'
+import type { ServiceStatus } from '../../services/contracts'
 import { ServiceHealthPage } from './ServiceHealthPage'
 
 vi.mock('../../app/api', async () => (await import('../../test/pageMocks')).apiMocks)
 
-const checkedAt = '2026-11-01T12:00:00Z'
 const refetch = vi.fn()
-function healthResult(report: unknown, fetching = false) {
-  apiMocks.useBackendHealthQuery.mockReturnValue({
-    ...queryResult(report),
-    isFetching: fetching,
-    refetch,
-  })
+const healthy: ServiceStatus = {
+  model: 'available',
+  worker: 'working',
+  queue: { waiting: 2, running: 1, oldestWaitingSince: '2026-11-01T11:59:00Z' },
 }
-beforeEach(resetPageMocks)
+function show(status?: ServiceStatus, changes: object = {}) {
+  apiMocks.useServiceStatusQuery.mockReturnValue({
+    ...queryResult(status),
+    isFetching: false,
+    fulfilledTimeStamp: status && Date.parse('2026-11-01T12:00:00Z'),
+    refetch,
+    ...changes,
+  })
+  return renderPage(<ServiceHealthPage />, '/admin/health', '*')
+}
+beforeEach(() => {
+  resetPageMocks()
+  refetch.mockReset()
+})
 
 describe('ServiceHealthPage', () => {
-  it('shows a real successful probe without claiming database or inference health', async () => {
-    healthResult({
-      state: 'available',
-      checkedAt,
-      health: {
-        status: 'ok',
-        mode: 'mock',
-        service: 'ucl-application-review-api',
-        database: 'not configured',
-        inference: 'not configured',
-      },
-    })
-    renderPage(<ServiceHealthPage />, '/admin/health', '*')
+  it('shows each service, the queue and when they were checked', async () => {
+    show(healthy)
     expect(screen.getByRole('heading', { name: 'Service health', level: 1 })).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Administration' })).toHaveAttribute('href', '/admin')
-    expect(screen.getByRole('link', { name: 'Service health' })).toHaveAttribute(
-      'aria-current',
-      'page',
-    )
-    expect(screen.getByText('Available', { exact: true })).toBeInTheDocument()
-    expect(screen.getByText('ucl-application-review-api')).toBeInTheDocument()
-    expect(screen.getByText('Mock', { exact: true })).toBeInTheDocument()
-    expect(screen.getAllByText('Not configured', { exact: true })).toHaveLength(2)
-    expect(screen.getByText(/does not test PostgreSQL or AI inference/)).toBeInTheDocument()
+    expect(screen.getByText('Server and database')).toBeInTheDocument()
+    expect(screen.getByText('Working', { exact: true })).toBeInTheDocument()
+    expect(screen.getByText('2 waiting, 1 running')).toBeInTheDocument()
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
     expect(screen.getByText(/^Last checked:/)).toHaveTextContent('1 Nov 2026')
-    expect(apiMocks.useBackendHealthQuery).toHaveBeenCalledWith(undefined, {
-      refetchOnMountOrArgChange: true,
-    })
     await userEvent.click(screen.getByRole('button', { name: 'Refresh status' }))
     expect(refetch).toHaveBeenCalledOnce()
-    expect(apiMocks.useCommandMutation).not.toHaveBeenCalled()
   })
 
-  it('reports absent configuration without inventing service details', () => {
-    renderPage(<ServiceHealthPage />, '/admin/health', '*')
-    expect(screen.getByRole('alert')).toHaveTextContent('No backend service has been configured.')
+  it('explains a stopped worker and an unreachable model', () => {
+    show({ ...healthy, model: 'unavailable', worker: 'not responding' })
+    const alerts = screen.getAllByRole('alert').map((alert) => alert.textContent)
+    expect(alerts[0]).toContain('The AI model cannot be reached.')
+    expect(alerts[1]).toContain('Start the assessment worker.')
+    expect(screen.getByText('Not responding', { exact: true })).toBeInTheDocument()
+  })
+
+  it('says when no model is connected', () => {
+    show({
+      model: 'not configured',
+      worker: 'idle',
+      queue: { waiting: 0, running: 0, oldestWaitingSince: null },
+    })
+    expect(screen.getByRole('alert')).toHaveTextContent('No AI model is connected')
     expect(screen.getByText('Not configured', { exact: true })).toBeInTheDocument()
-    expect(screen.queryByText('Mock', { exact: true })).not.toBeInTheDocument()
   })
 
-  it('replaces an earlier success with the latest failed check', () => {
-    healthResult({ state: 'unavailable', checkedAt, error: 'Cannot reach the backend service.' })
-    const view = renderPage(<ServiceHealthPage />, '/admin/health', '*')
-    expect(screen.getByRole('alert')).toHaveTextContent('Cannot reach the backend service.')
-    expect(screen.getByText('Unavailable', { exact: true })).toBeInTheDocument()
-    healthResult({ state: 'not-configured', checkedAt }, true)
-    view.rerender(<ServiceHealthPage />)
+  it('replaces earlier results with a failed check', () => {
+    show(healthy, { error: { data: 'Cannot reach the application backend.' } })
+    expect(screen.getByRole('alert')).toHaveTextContent('Cannot reach the application backend.')
+    expect(screen.queryByText('2 waiting, 1 running')).not.toBeInTheDocument()
+  })
+
+  it('shows progress while checking', () => {
+    show(healthy, { isFetching: true })
     expect(screen.getByRole('progressbar')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Checking…' })).toBeDisabled()
-    expect(screen.queryByText('Unavailable', { exact: true })).not.toBeInTheDocument()
-  })
-
-  it('shows unexpected query failures and permits retry', async () => {
-    apiMocks.useBackendHealthQuery.mockReturnValue({
-      ...queryResult(),
-      error: { data: 'Health check failed' },
-      isFetching: false,
-      refetch,
-    })
-    renderPage(<ServiceHealthPage />, '/admin/health', '*')
-    expect(screen.getByRole('alert')).toHaveTextContent('Health check failed')
-    await userEvent.click(screen.getByRole('button', { name: 'Refresh status' }))
-    expect(refetch).toHaveBeenCalledOnce()
-    expect(screen.queryByText('Not configured', { exact: true })).not.toBeInTheDocument()
+    expect(screen.queryByText('Server and database')).not.toBeInTheDocument()
   })
 })

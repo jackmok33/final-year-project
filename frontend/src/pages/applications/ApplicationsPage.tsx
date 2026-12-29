@@ -10,7 +10,7 @@ import {
   matchesRouteScope,
   newApplicationPath,
 } from '../../app/paths'
-import { useApplicationsQuery, useBatchQuery, useCommandMutation } from '../../app/api'
+import { useBatchQuery, useCommandMutation } from '../../app/api'
 import { useWorkspace } from '../../hooks/useWorkspace'
 import { ApplicationFilters } from '../../components/applications/ApplicationFilters'
 import {
@@ -33,12 +33,13 @@ import {
   currentDecision,
   decisionOutcome,
   latestRun,
-  type Application,
+  type ApplicationListItem,
 } from '../../domain/types'
 import { applicationIntakeYear, intakeYears, normalizeIntakeYear } from '../../domain/intakes'
 import { batchApplications } from '../../domain/batches'
 import { summarizeApplications } from '../../domain/applicationSummary'
 import { useContent } from '../../hooks/useContent'
+import { useLiveApplications } from '../../hooks/useLiveQuery'
 import { usePagination } from '../../hooks/usePagination'
 
 export function ApplicationsPage() {
@@ -68,14 +69,11 @@ export function ApplicationsPage() {
       batchId: batch?.id,
     }),
   )
-  const applications = useApplicationsQuery(programme?.id ?? '', {
-    skip: !scopeMatches,
-    pollingInterval: 1000,
-  })
+  const applications = useLiveApplications(programme?.id ?? '', { skip: !scopeMatches })
   const [status, setStatus] = useState('all')
   const [search, setSearch] = useState('')
   const [sort, setSort] = useState<ApplicantSort>({ column: 'submittedAt', direction: 'desc' })
-  const [deleting, setDeleting] = useState<Application>()
+  const [deleting, setDeleting] = useState<ApplicationListItem>()
   const [command, mutation] = useCommandMutation()
   const scoped = (
     batch

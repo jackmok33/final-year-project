@@ -172,6 +172,6 @@ describe('routed screens and lazy imports', () => {
       </MemoryRouter>,
     )
     expect(await screen.findByRole('heading', { name: 'Programme', level: 1 })).toBeInTheDocument()
-    expect(apiMocks.useBackendHealthQuery).not.toHaveBeenCalled()
+    expect(apiMocks.useServiceStatusQuery).not.toHaveBeenCalled()
   })
 })

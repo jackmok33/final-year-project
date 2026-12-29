@@ -7,12 +7,7 @@ import FlagOutlined from '@ant-design/icons/FlagOutlined'
 import ReloadOutlined from '@ant-design/icons/ReloadOutlined'
 import { Alert, Box, Button, Stack, Typography } from '@mui/material'
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
-import {
-  useApplicationQuery,
-  useApplicationsQuery,
-  useBatchQuery,
-  useCommandMutation,
-} from '../../app/api'
+import { useApplicationsQuery, useBatchQuery, useCommandMutation } from '../../app/api'
 import {
   applicationPath,
   batchPath,
@@ -46,13 +41,14 @@ import {
   type SectionKey,
 } from '../../domain/types'
 import { useContent } from '../../hooks/useContent'
+import { useLiveApplication } from '../../hooks/useLiveQuery'
 import { EvidencePage } from './EvidencePage'
 import { DecisionPage } from './DecisionPage'
 import { CorrectionPage } from './CorrectionPage'
 
 export function AssessmentPage() {
   const { id = '' } = useParams()
-  const { currentData: data, error } = useApplicationQuery(id, { pollingInterval: 1000 })
+  const { currentData: data, error } = useLiveApplication(id)
   if (!data) return error ? <ErrorNotice error={error} /> : <Loading />
   return (
     <AssessmentReview

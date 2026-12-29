@@ -8,9 +8,10 @@ from sqlalchemy import select, text
 
 from alembic import command
 from app.auth.passwords import hash_password
-from app.db import BACKEND_DIR, create_db_engine, get_database_url, session_factory
+from app.db import create_db_engine, get_database_url, session_factory
 from app.import_browser import import_browser_backup
 from app.models import User
+from app.settings import BACKEND_DIR
 from tests.database_safety import require_test_database
 from tests.inference_fakes import SETTINGS
 

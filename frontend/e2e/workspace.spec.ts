@@ -81,24 +81,24 @@ async function pdf(pages = 1) {
   return Buffer.from(await document.save())
 }
 async function storedPdfHashes(page: Page) {
-  return page.evaluate(async () => {
-    const base = '/api/v1'
-    const data = await (await fetch(base + '/workspace')).json()
-    return Promise.all(
-      data.documents.map(async (doc: { id: string }) => {
-        const file = await (await fetch(base + '/documents/' + encodeURIComponent(doc.id))).blob()
-        return {
-          id: doc.id,
-          size: file.size,
-          sha256: [
-            ...new Uint8Array(await crypto.subtle.digest('SHA-256', await file.arrayBuffer())),
-          ]
-            .map((byte) => byte.toString(16).padStart(2, '0'))
-            .join(''),
-        }
-      }),
-    )
-  })
+  const ids = (await dataset(page)).documents.map((document) => document.id)
+  return page.evaluate(
+    (ids) =>
+      Promise.all(
+        ids.map(async (id) => {
+          const file = await (await fetch('/api/v1/documents/' + encodeURIComponent(id))).blob()
+          const hash = await crypto.subtle.digest('SHA-256', await file.arrayBuffer())
+          return {
+            id,
+            size: file.size,
+            sha256: [...new Uint8Array(hash)]
+              .map((byte) => byte.toString(16).padStart(2, '0'))
+              .join(''),
+          }
+        }),
+      ),
+    ids,
+  )
 }
 async function audit(page: Page) {
   await page.evaluate(() => document.fonts.ready)
@@ -959,14 +959,14 @@ test('admin users and service health remain functional without obsolete tools', 
   await navigation.getByRole('link', { name: 'Service health', exact: true }).click()
   await expect(page.locator('main h1')).toHaveText('Service health')
   await expect(page.getByText('Available', { exact: true })).toBeVisible()
-  await expect(page.getByRole('alert')).toHaveCount(0)
+  await expect(page.getByText('0 waiting, 0 running', { exact: true })).toBeVisible()
   await page.getByRole('button', { name: 'Refresh status', exact: true }).click()
   await expect(page.getByRole('button', { name: 'Refresh status', exact: true })).toBeEnabled()
   await expect(page.getByRole('button', { name: 'Refresh status', exact: true })).toHaveCSS(
     'color',
     'rgb(0, 62, 179)',
   )
-  await expect(page.getByRole('alert')).toHaveCount(0)
+  await expect(page.getByRole('alert')).toHaveText(/^No AI model is connected/)
   await audit(page)
   await page.screenshot({
     path: info.outputPath('admin-health-connected.png'),
