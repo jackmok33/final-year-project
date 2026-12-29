@@ -1,5 +1,5 @@
 /** Playwright walkthrough of the redesigned programme, batch, review and decision flow. */
-import { resetBackend, accountToken } from './helpers/server'
+import { resetBackend, accountPassword } from './helpers/server'
 import { test, expect, type Page } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
 import { dataset } from './helpers/dataset'
@@ -18,7 +18,7 @@ async function login(page: Page, email = 'tutor@demo.ucl.local') {
   await page.getByRole('textbox', { name: 'Email', exact: true }).fill(email)
   await page
     .getByLabel('Password', { exact: true })
-    .fill(accountToken(email === 'admin@demo.ucl.local' ? 'admin-a' : 'tutor-a'))
+    .fill(accountPassword(email === 'admin@demo.ucl.local' ? 'admin-a' : 'tutor-a'))
   await page.getByRole('button', { name: 'Sign In', exact: true }).click()
   await expect(page.locator('main h1')).toBeVisible()
 }
@@ -47,8 +47,8 @@ test('redesigned programme, batch, review tabs and decision popup match the expo
   await expect(
     page.getByRole('heading', { name: 'Admission Review System', exact: true }),
   ).toBeVisible()
-  await page.getByRole('button', { name: 'Need access?', exact: true }).click()
-  const help = page.getByRole('dialog', { name: 'Account access', exact: true })
+  await page.getByRole('button', { name: 'Forgot password?', exact: true }).click()
+  const help = page.getByRole('dialog', { name: 'Reset your password', exact: true })
   await expect(help).toBeVisible()
   await audit(page)
   await help.getByRole('button', { name: 'Close help', exact: true }).click()

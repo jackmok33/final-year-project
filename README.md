@@ -34,6 +34,7 @@ cp .env.example .env            # then fill in real local credentials
 docker compose up -d --wait
 alembic upgrade head
 python -m app.seed
+python -m app.auth.central_admin --email you@example.org --name "Your name"
 python -m uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
 
 # Frontend (from frontend/, Node 24+)

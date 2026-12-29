@@ -2,23 +2,20 @@
 import { configureStore, createSlice, type Middleware, type PayloadAction } from '@reduxjs/toolkit'
 import { setupListeners } from '@reduxjs/toolkit/query'
 import { admissionsApi } from './api'
-import { backendSession, clearBackendSession } from '../services/http/backendSession'
-function savedSession() {
-  try {
-    return backendSession()?.userId ?? null
-  } catch {
-    return null
-  }
-}
+import type { SignedInAccount } from '../services/contracts'
+import { setCurrentAccountId } from '../services/http/backendSession'
 const session = createSlice({
   name: 'session',
-  initialState: { userId: savedSession() },
+  // The session itself is a cookie that scripts cannot read; main.tsx asks the server about it.
+  initialState: { userId: null as string | null, mustChangePassword: false },
   reducers: {
-    signIn(state, action: PayloadAction<string>) {
-      state.userId = action.payload
+    signIn(state, action: PayloadAction<Pick<SignedInAccount, 'id' | 'mustChangePassword'>>) {
+      state.userId = action.payload.id
+      state.mustChangePassword = action.payload.mustChangePassword
     },
     signOut(state) {
       state.userId = null
+      state.mustChangePassword = false
     },
   },
 })
@@ -92,7 +89,8 @@ const ui = createSlice({
 export const { signIn, signOut } = session.actions
 export const { setNavigationOpen, setNavigationCollapsed, selectProgramme } = ui.actions
 const authLifecycle: Middleware = () => (next) => (action) => {
-  if (signOut.match(action)) clearBackendSession()
+  if (signIn.match(action)) setCurrentAccountId(action.payload.id)
+  if (signOut.match(action)) setCurrentAccountId(undefined)
   return next(action)
 }
 export const store = configureStore({

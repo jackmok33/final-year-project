@@ -1,13 +1,13 @@
-"""FastAPI application factory: wires routers, CORS, error handling and lifespan-owned resources."""
+"""FastAPI application factory: wires routers, error handling and lifespan-owned resources."""
 
-import os
 import threading
 from contextlib import AsyncExitStack, asynccontextmanager
 
 import anyio
 import httpx
 from fastapi import FastAPI, Request
-from fastapi.middleware.cors import CORSMiddleware
+from fastapi.exception_handlers import request_validation_exception_handler
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
 from app.api import ApiError
@@ -15,7 +15,8 @@ from app.assessments.english_test.config import PilotConfig, load_pilot_config
 from app.assessments.flow.config import load_assessment_config
 from app.assessments.review.mock_routes import router
 from app.assessments.review.routes import router as review_router
-from app.auth.tokens import load_document_access
+from app.auth.browser import AuthBodyLimit
+from app.auth.routes import router as auth_router
 from app.documents.routes import router as document_router
 from app.inference.client import InferenceClient
 from app.inference.config import load_inference_config
@@ -34,7 +35,6 @@ def create_app(*, inference_transport: httpx.AsyncBaseTransport | None = None) -
             english_pilot.document_hashes | assessment_pilot.document_hashes,
             english_pilot.model_version,
         )
-        app.state.document_access = load_document_access()
         app.state.document_database_lock = threading.Lock()
         app.state.document_database = None
         app.state.document_sessions = None
@@ -59,22 +59,14 @@ def create_app(*, inference_transport: httpx.AsyncBaseTransport | None = None) -
         title="UCL Application Review API · Development scaffold",
         version="0.5.0",
         description=(
-            "Token-protected PostgreSQL workspaces, applications, originals and review history. "
+            "Password sign-in, PostgreSQL workspaces, applications, originals and review history. "
             "Synthetic assessments, an opt-in English-test pilot and optional inference probes."
         ),
         lifespan=lifespan,
     )
-    origins = os.environ.get(
-        "UCL_CORS_ORIGINS",
-        "http://127.0.0.1:5173,http://localhost:5173,http://127.0.0.1:4173,http://localhost:4173",
-    )
-    app.add_middleware(
-        CORSMiddleware,
-        allow_origins=[origin.strip() for origin in origins.split(",") if origin.strip()],
-        allow_credentials=False,
-        allow_methods=["GET", "POST", "PUT", "DELETE"],
-        allow_headers=["Content-Type", "Authorization"],
-    )
+    # The website and API share one address, so no other origin is given access.
+    app.add_middleware(AuthBodyLimit)
+    app.include_router(auth_router)
     app.include_router(router)
     app.include_router(inference_router)
     app.include_router(document_router)
@@ -83,14 +75,22 @@ def create_app(*, inference_transport: httpx.AsyncBaseTransport | None = None) -
 
     @app.exception_handler(ApiError)
     async def api_error_handler(request: Request, error: ApiError):
-        headers = {"Cache-Control": "private, no-store"}
-        if error.status_code == 401:
-            headers["WWW-Authenticate"] = "Bearer"
         return JSONResponse(
             {"detail": {"code": error.code, "message": error.message}},
             status_code=error.status_code,
-            headers=headers,
+            headers={"Cache-Control": "private, no-store"},
         )
+
+    @app.exception_handler(RequestValidationError)
+    async def validation_error_handler(request: Request, error: RequestValidationError):
+        if request.url.path.startswith("/api/v1/auth/"):
+            # The default response repeats the submitted values, which here include passwords.
+            return JSONResponse(
+                {"detail": {"code": "REQUEST_INVALID", "message": "Check the details entered."}},
+                status_code=422,
+                headers={"Cache-Control": "private, no-store"},
+            )
+        return await request_validation_exception_handler(request, error)
 
     return app
 

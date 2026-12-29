@@ -167,18 +167,11 @@ def test_invalid_evidence_and_grade(client, payload, mutation):
     assert client.post(ENDPOINT, json=payload).status_code == 422
 
 
-def test_cors_allows_local_frontend_and_rejects_other_origins(client):
-    for origin, allowed in [("http://127.0.0.1:5173", True), ("https://example.com", False)]:
-        response = client.options(
-            ENDPOINT,
-            headers={
-                "Origin": origin,
-                "Access-Control-Request-Method": "POST",
-                "Access-Control-Request-Headers": "content-type",
-            },
-        )
-        assert response.status_code == (200 if allowed else 400)
-        assert ("access-control-allow-origin" in response.headers) == allowed
+@pytest.mark.parametrize("origin", ["http://127.0.0.1:5173", "https://example.com"])
+def test_no_other_origin_can_read_the_api(client, origin):
+    response = client.get("/api/v1/health", headers={"Origin": origin})
+    assert response.status_code == 200
+    assert "access-control-allow-origin" not in response.headers
 
 
 def test_evaluator_is_replaceable_through_dependency_injection(client, payload):

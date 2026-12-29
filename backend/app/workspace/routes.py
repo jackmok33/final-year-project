@@ -76,6 +76,29 @@ def save_account(
     return accounts.save_account(sessions, subject, account_id, payload)
 
 
+@router.post("/accounts/{account_id}/approval")
+def approve_account(account_id: str, subject: AuthenticatedSubject, sessions: DatabaseSessions):
+    from app.workspace import accounts
+
+    return accounts.approve_account(sessions, subject, account_id)
+
+
+@router.delete("/accounts/{account_id}/approval")
+def reject_account(account_id: str, subject: AuthenticatedSubject, sessions: DatabaseSessions):
+    from app.workspace import accounts
+
+    return accounts.reject_account(sessions, subject, account_id)
+
+
+@router.post("/accounts/{account_id}/temporary-password")
+def issue_temporary_password(
+    account_id: str, subject: AuthenticatedSubject, sessions: DatabaseSessions
+):
+    from app.workspace import accounts
+
+    return accounts.issue_temporary_password(sessions, subject, account_id)
+
+
 async def _create(programme_id: str, request: Request, subject: str, sessions, *, batch: bool):
     from app.workspace.applications import create_applications
     from app.workspace.programmes import check_programme_access

@@ -5,7 +5,9 @@ import { brandingContent } from './src/content/branding.content.ts'
 import { createHash } from 'node:crypto'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-export default defineConfig(({ mode }) => ({
+// The API must share the website's address, because the session cookie is sent nowhere else.
+const proxy = { '/api': { target: process.env.UCL_BACKEND_URL ?? 'http://127.0.0.1:8000' } }
+export default defineConfig({
   resolve: {
     alias: [
       // Mantis uses typed per-icon imports. This template's icon-package root
@@ -14,11 +16,6 @@ export default defineConfig(({ mode }) => ({
       { find: /^@ant-design\/icons\/([^/]+)$/, replacement: '@ant-design/icons/es/icons/$1' },
     ],
   },
-  // Browser checks always use the isolated FastAPI test server.
-  define:
-    mode === 'e2e'
-      ? { 'import.meta.env.VITE_API_BASE_URL': JSON.stringify('http://127.0.0.1:8001/api/v1') }
-      : undefined,
   plugins: [
     react(),
     {
@@ -29,13 +26,14 @@ export default defineConfig(({ mode }) => ({
     },
   ],
   server: {
-    proxy: { '/api': { target: 'http://127.0.0.1:8000' } },
+    proxy,
     watch: {
       usePolling: true,
       interval: 300,
       ignored: ['**/test-results/**', '**/playwright-report/**', '**/coverage/**'],
     },
   },
+  preview: { proxy },
   cacheDir: join(
     tmpdir(),
     `ucl-admissions-vite-${createHash('sha256')
@@ -78,4 +76,4 @@ export default defineConfig(({ mode }) => ({
       thresholds: { statements: 90, branches: 85, functions: 90, lines: 95 },
     },
   },
-}))
+})

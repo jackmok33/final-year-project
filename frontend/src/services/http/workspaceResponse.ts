@@ -133,6 +133,9 @@ export function workspaceResponse(value: unknown): Dataset & { subject: string }
         text(u.email) &&
         typeof u.active === 'boolean' &&
         typeof u.canPublishCriteria === 'boolean' &&
+        ['undefined', 'boolean'].includes(typeof u.pending) &&
+        ['undefined', 'boolean'].includes(typeof u.centralAdmin) &&
+        (u.createdAt === undefined || timestamp(u.createdAt)) &&
         strings(u.programmeIds) &&
         strings(u.roles) &&
         u.roles.every((r) => ['admin', 'tutor'].includes(r)),

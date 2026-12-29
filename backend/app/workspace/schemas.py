@@ -5,6 +5,7 @@ from typing import Annotated, Literal, Self
 from pydantic import Field, model_validator
 
 from app.api import ApiModel, Identifier, Score
+from app.auth.schemas import Email, PersonName
 from app.documents.schemas import StoredDocumentType
 
 
@@ -33,10 +34,8 @@ class CriteriaUpdate(ApiModel):
 
 
 class AccountUpdate(ApiModel):
-    name: Annotated[str, Field(min_length=1, max_length=100)]
-    email: Annotated[
-        str, Field(min_length=3, max_length=320, pattern=r"^[^\s@]+@[^\s@]+\.[^\s@]+$")
-    ]
+    name: PersonName
+    email: Email
     roles: Annotated[list[Literal["tutor", "admin"]], Field(min_length=1, max_length=2)]
     active: bool
 

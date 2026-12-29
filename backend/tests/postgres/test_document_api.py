@@ -13,7 +13,7 @@ from sqlalchemy.orm import Session
 
 from app.main import create_app
 from app.models import Document, Programme, ProgrammeMembership, User
-from tests.document_fixtures import UPLOAD_PATH, auth, enable_documents, make_pdf, upload
+from tests.document_fixtures import UPLOAD_PATH, auth, make_pdf, sign_in_everyone, upload
 
 pytestmark = pytest.mark.postgres
 
@@ -22,7 +22,7 @@ pytestmark = pytest.mark.postgres
 def document_client(db_engine, db_session, sample_application, monkeypatch, tmp_path):
     db_session.get(Programme, sample_application.programme_id).created_by = "tutor-a"
     db_session.commit()
-    enable_documents(monkeypatch, tmp_path)
+    sign_in_everyone(db_session)
     monkeypatch.setenv("DATABASE_URL", db_engine.url.render_as_string(hide_password=False))
     app = create_app()
     with TestClient(app) as client:
@@ -87,7 +87,7 @@ def test_multiple_references_are_separate_original_documents(document_client):
 
 @pytest.mark.parametrize(
     "user,status",
-    [("tutor-b", 404), ("admin-a", 403), ("former-tutor", 403), ("missing-user", 403)],
+    [("tutor-b", 404), ("admin-a", 403), ("former-tutor", 403), ("missing-user", 401)],
 )
 def test_membership_admin_or_claimed_identity_do_not_grant_document_access(
     document_client, user, status
@@ -268,9 +268,8 @@ def test_metadata_listing_and_denied_download_do_not_fetch_pdf_bytes(document_cl
     assert all("pdf_bytes" not in statement for statement in statements)
 
 
-def test_openapi_exposes_binary_request_and_bearer_security(document_client):
+def test_openapi_exposes_the_binary_request(document_client):
     schema = document_client.get("/openapi.json").json()
     path = schema["paths"]["/api/v1/applications/{application_id}/documents"]["post"]
     assert "application/pdf" in path["requestBody"]["content"]
-    assert path["security"] == [{"DocumentBearer": []}]
     assert document_client.get("/api/v1/health").json()["mode"] == "mock"

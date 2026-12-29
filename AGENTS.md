@@ -15,8 +15,8 @@ scoring/recommendation routing, and tutors retain the final decision.
 
 - `frontend/`: React, TypeScript, Vite, MUI/Mantis, React Router, Redux Toolkit and
   RTK Query. Tutor/admin workflows use authenticated FastAPI/PostgreSQL; only
-  tab credentials and interface preferences remain in sessionStorage.
-- `backend/`: FastAPI, per-account Bearer tokens, PostgreSQL workspace/application/
+  interface preferences remain in browser storage.
+- `backend/`: FastAPI, password sign-in with server sessions, PostgreSQL workspace/application/
   document/review APIs, and optional async inference client/connection probe.
   The full synthetic assessment pilot in `app/assessments/flow/` has academic,
   CV, statement, reference and English specialists, deterministic scoring and a
@@ -24,7 +24,7 @@ scoring/recommendation routing, and tutors retain the final decision.
   folder; `shared/` owns common execution and `flow/` owns orchestration/jobs.
   See the [assessment code map](backend/app/assessments/README.md).
   An opt-in PDF allowlist enables queued evaluation
-  through the tutor UI and a Python worker. Password/SSO remain future work.
+  through the tutor UI and a Python worker. UCL SSO remains future work.
 - Hosted development architecture: React, FastAPI, one Python assessment worker
   and PostgreSQL run on a separate AWS `t3.medium` app VM. The worker calls
   Qwen3.5-9B FP8 through vLLM on the existing `g6.xlarge`, using an app-owned
@@ -153,8 +153,8 @@ Paths here are relative to `frontend/src/`:
   initialisation into a visual component merely to format an error.
 - `services/http/httpAdmissions.ts`: sole production adapter; explicit REST mapping,
   staged PDF/ZIP resolution and validated workspace read projections.
-  `backendSession.ts` keeps tab credentials only; server identity comes from the
-  Bearer token, never the passed userId. Guard late results after account changes.
+  `backendSession.ts` keeps the signed-in account ID only; server identity comes from the
+  session cookie, never the passed userId. Guard late results after account changes.
 - `services/http/workspaceResponse.ts`: validate unknown server envelopes and linked
   record relationships before Redux/UI. No fallback to browser storage.
 - `services/legacy/` (`seed.ts`, `migration.ts`): synthetic version-2 dataset
@@ -238,20 +238,21 @@ model/delete/backup/restore/reset commands and simulated health/audit queries ar
 removed. Keep recordAudit and stored audit/model fields used by current workflows
 and migrations; never reset saved data to simplify UI.
 
-- Login uses the active database email and its issued access token, which the screen
-  calls Password. Interface copy should read as a production system: no demo, prototype,
-  project or token wording. Do not present saved sample results as real AI output. Tokens are private account credentials, kept in
-  per-tab sessionStorage and cleared on logout. Help does not enumerate accounts.
-  Password reset/SSO are unimplemented. Test emails remain tutor@demo.ucl.local,
-  tutor.b@demo.ucl.local and admin@demo.ucl.local; issue tokens separately for new users.
+- Login uses email and password (`backend/app/auth/`). Interface copy should read as a production system: no demo, prototype,
+  project or token wording. Do not present saved sample results as real AI output. The session is an
+  HttpOnly cookie; never keep credentials in browser storage. Sign-in, registration and
+  help must not reveal whether an email has an account.
+  People request accounts at `/register`; an administrator approves them under Users. There is one
+  central administrator, created only by `python -m app.auth.central_admin`; only it manages other
+  administrators. Resets use temporary passwords because there is no email service. Test emails remain tutor@demo.ucl.local,
+  tutor.b@demo.ucl.local and admin@demo.ucl.local.
 - Programme (`/programmes`) shows a welcome banner and one card per programme, with a
   linked row per intake year showing that year's own application, offer and pending counts.
   Never add counts across years. Stored full course names/IDs remain.
   The collapsible sidebar has Dashboard and one group per programme holding its intake
   years; the current group starts open. Account, role, Change password and Logout are in the header avatar menu.
-  All programmes is removed. The password form validates its fields but cannot
-  save until real authentication is connected; never persist/transmit its values
-  or claim a password changed. Layout owns the temporary draft.
+  All programmes is removed. `usePasswordChange` owns the password draft; never
+  persist its values.
   Add Programme asks for a course name. No settings buttons, intake-picker page
   or course-management/deletion command remain. Old `/modules/:id` links fall back
   to Programme; historical deletion markers remain stored.
@@ -409,7 +410,8 @@ applicants; default counts must never overwrite saved records.
 ## FastAPI and PostgreSQL
 
 The connected frontend always uses `services/http/httpAdmissions.ts`. Vite proxies
-`/api` to port 8000; an ignored VITE_API_BASE_URL can override the server URL.
+`/api` to port 8000; `UCL_BACKEND_URL` changes the proxied server. The website and API must
+share one origin; do not add CORS access or a credential that bypasses sign-in.
 The hosted deployment uses CloudFront HTTPS and Caddy's same-origin `/api` proxy;
 API/database ports remain private. There is no browser-only storage mode.
 `app/workspace/` owns workspace reads, courses, accounts, criteria and applicant/batch
@@ -478,10 +480,8 @@ English test and reference PDFs. A partial unique index permits multiple referen
 while keeping the other five types unique per application; a full application-ID
 index also covers references. Migration `20261117_0002` preserves existing rows;
 downgrade refuses new categories instead of deleting or relabelling PDFs.
-`app/documents/routes.py` provides token-protected upload/list/download for existing
-database applications. `DOCUMENT_API_TOKENS_FILE` enables the routes and maps
-SHA-256 token digests to stored user IDs; it must be a private regular JSON file.
-Tokens are frontend account credentials, separate from Qwen/OpenAI credentials. Active tutor
+`app/documents/routes.py` provides signed-in upload/list/download for existing
+database applications. Active tutor
 role and `Programme.created_by` ownership are checked server-side on every call;
 membership/admin permission alone grants no access. Database resources are lazy,
 lifespan-owned and never imported/connected at startup. `app/documents/service.py`
@@ -489,8 +489,8 @@ uses the shared transactions and application locks. `app/documents/pdf_validatio
 bounded child parser validate PDFs without rewriting originals. Uploads enforce
 20 MiB, 1–100 pages per document and 100 combined pages, and calculate hashes/counts
 server-side. Extra concurrent uploads receive a busy response (two per process).
-Frontend HTTP persistence and application/programme APIs are connected. Interactive
-password/SSO login remains future work; never trust client role/userId claims.
+Frontend HTTP persistence and application/programme APIs are connected. UCL
+SSO remains future work; never trust client role/userId claims.
 
 The expanded frontend document types and fourth score section are not implemented
 by the mock API yet. The mock adapter rejects positive reference weights before

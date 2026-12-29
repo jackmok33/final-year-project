@@ -13,6 +13,9 @@ import type {
 /** Frontend read models shared by the current adapter and future HTTP mappings. */
 export type AccountSummary = Pick<User, 'id' | 'name' | 'email' | 'active' | 'roles'>
 
+/** Who the session cookie belongs to, without any applicant data. */
+export type SignedInAccount = Pick<User, 'id' | 'roles'> & { mustChangePassword: boolean }
+
 export interface ApplicationDetail {
   application: Application
   documents: DocumentRecord[]
@@ -92,10 +95,13 @@ export type Command =
     }
   | { op: 'rubric'; rubric: Rubric }
   | { op: 'user'; user: User }
+  | { op: 'approveUser' | 'rejectUser' | 'issuePassword'; id: string }
   | { op: 'workspace'; name: string }
   | { op: 'deleteApplicant'; id: string; confirmed: boolean }
 
 export interface CommandResult {
   id?: string
   batchId?: string
+  /** Shown once to the administrator who issued it. */
+  temporaryPassword?: string
 }

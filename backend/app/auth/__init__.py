@@ -1,1 +1,1 @@
-"""Bearer-token credentials and server-side permission checks."""
+"""Password sign-in, browser sessions and server-side permission checks."""

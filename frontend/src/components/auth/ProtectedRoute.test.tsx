@@ -14,6 +14,9 @@ import { ProtectedRoute } from './ProtectedRoute'
 vi.mock('../../app/api', async () => (await import('../../test/pageMocks')).apiMocks)
 vi.mock('../../app/store', async () => (await import('../../test/pageMocks')).storeMocks)
 vi.mock('../../hooks/redux', async () => (await import('../../test/pageMocks')).reduxMocks)
+vi.mock('../../services/http/account', () => ({
+  signOutAccount: vi.fn().mockRejectedValue(new Error('offline')),
+}))
 beforeEach(resetPageMocks)
 function show(admin = false) {
   return render(
@@ -24,6 +27,7 @@ function show(admin = false) {
             <Route path="/private" element={<p>Protected content</p>} />
           </Route>
           <Route path="/login" element={<p>Sign in destination</p>} />
+          <Route path="/set-password" element={<p>Password destination</p>} />
           <Route path="/programmes" element={<p>Tutor destination</p>} />
           <Route path="/admin/users" element={<p>Admin destination</p>} />
         </Routes>
@@ -47,6 +51,15 @@ describe('ProtectedRoute', () => {
     show(admin)
     expect(screen.getByText(destination)).toBeInTheDocument()
     expect(screen.queryByText('Protected content')).not.toBeInTheDocument()
+  })
+  it('sends a temporary password to the change screen without loading records', () => {
+    state.session.mustChangePassword = true
+    show()
+    expect(screen.getByText('Password destination')).toBeInTheDocument()
+    expect(apiMocks.useMeQuery).toHaveBeenCalledWith(
+      undefined,
+      expect.objectContaining({ skip: true }),
+    )
   })
   it('renders a permitted route after loading', () => {
     show()

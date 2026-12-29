@@ -9,8 +9,8 @@ import {
   tutor,
   administrator,
 } from '../../test/fixtures'
-import { saveBackendSession, clearBackendSession, backendSession } from './backendSession'
-import { authenticateBackend, httpAdmissionsService as service } from './httpAdmissions'
+import { setCurrentAccountId } from './backendSession'
+import { httpAdmissionsService as service } from './httpAdmissions'
 import { uploads, archives } from '../files/fileStaging'
 import { readApplicantArchive } from '../files/zip'
 vi.mock('../files/zip', () => ({ readApplicantArchive: vi.fn() }))
@@ -30,8 +30,8 @@ function fixture() {
   })
 }
 beforeEach(() => {
-  clearBackendSession()
-  saveBackendSession(tutor.id, 'a'.repeat(40))
+  setCurrentAccountId(undefined)
+  setCurrentAccountId(tutor.id)
   vi.stubEnv('VITE_API_BASE_URL', '')
   vi.stubGlobal(
     'fetch',
@@ -39,32 +39,15 @@ beforeEach(() => {
   )
 })
 afterEach(() => {
-  clearBackendSession()
+  setCurrentAccountId(undefined)
   uploads.clear()
   archives.clear()
   vi.unstubAllGlobals()
   vi.unstubAllEnvs()
 })
 describe('HTTP admissions adapter', () => {
-  it('authenticates against the server identity without changing the session', async () => {
-    clearBackendSession()
-    expect(await authenticateBackend(' TUTOR@example.test ', 'a'.repeat(40))).toEqual(tutor)
-    expect(backendSession()).toBeUndefined()
-    await expect(authenticateBackend('other@test', 'a'.repeat(40))).rejects.toThrow(
-      'The email or password is incorrect.',
-    )
-    await expect(authenticateBackend(tutor.email, 'short')).rejects.toThrow(
-      'The email or password is incorrect.',
-    )
-  })
-  it('reports a refused credential as an incorrect sign-in and later as an ended session', async () => {
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(async () => new Response('{}', { status: 401 })),
-    )
-    await expect(authenticateBackend(tutor.email, 'b'.repeat(40))).rejects.toThrow(
-      'The email or password is incorrect.',
-    )
+  it('reports an ended session', async () => {
+    vi.mocked(fetch).mockResolvedValue(new Response('{}', { status: 401 }))
     await expect(service.originalDocument('doc', tutor.id)).rejects.toThrow(
       'Your session has ended. Sign in again.',
     )
@@ -133,7 +116,7 @@ describe('HTTP admissions adapter', () => {
     ] as const)
       await expect(service.query(query, tutor.id)).rejects.toThrow()
     await expect(service.query({ op: 'me' }, null)).rejects.toThrow('Sign in')
-    saveBackendSession(administrator.id, 'b'.repeat(40))
+    setCurrentAccountId(administrator.id)
     vi.mocked(fetch).mockImplementation(async () =>
       Response.json({
         ...fixture(),
@@ -154,6 +137,8 @@ describe('HTTP admissions adapter', () => {
     [{ op: 'rubric', rubric }, '/programmes/programme-1/criteria', 'PUT'],
     [{ op: 'user', user: tutor }, '/accounts/tutor-a', 'PUT'],
     [{ op: 'user', user: { ...tutor, id: '' } }, '/accounts', 'POST'],
+    [{ op: 'approveUser', id: 'u' }, '/accounts/u/approval', 'POST'],
+    [{ op: 'rejectUser', id: 'u' }, '/accounts/u/approval', 'DELETE'],
     [{ op: 'deleteApplicant', id: 'a', confirmed: true }, '/applications/a', 'DELETE'],
     [{ op: 'evaluate', id: 'a' }, '/applications/a/evaluations', 'POST'],
     [
@@ -170,6 +155,17 @@ describe('HTTP admissions adapter', () => {
     vi.mocked(fetch).mockResolvedValue(Response.json({ id: 'saved' }))
     expect(await service.command(command, tutor.id)).toEqual({ id: 'saved' })
     expect(fetch).toHaveBeenCalledWith('/api/v1' + path, expect.objectContaining({ method }))
+  })
+  it('returns an issued temporary password once and rejects a reply without one', async () => {
+    vi.mocked(fetch).mockResolvedValueOnce(Response.json({ id: 'u', temporaryPassword: 'once' }))
+    const command = { op: 'issuePassword', id: 'u' } as const
+    expect(await service.command(command, tutor.id)).toEqual({ id: 'u', temporaryPassword: 'once' })
+    expect(fetch).toHaveBeenCalledWith(
+      '/api/v1/accounts/u/temporary-password',
+      expect.objectContaining({ method: 'POST' }),
+    )
+    vi.mocked(fetch).mockResolvedValueOnce(Response.json({ id: 'u' }))
+    await expect(service.command(command, tutor.id)).rejects.toThrow('invalid save')
   })
   it('sends staged PDF originals and a manifest, using the default intake if omitted', async () => {
     uploads.set('file', new File(['PDF'], 'cv.pdf', { type: 'application/pdf' }))
@@ -225,7 +221,7 @@ describe('HTTP admissions adapter', () => {
       { type: 'reference', fileIndex: 0 },
     ])
   })
-  it.each([null, [], { id: 1 }, { batchId: 1 }])(
+  it.each([null, [], { id: 1 }, { batchId: 1 }, { temporaryPassword: 1 }])(
     'rejects invalid save result %j',
     async (result) => {
       vi.mocked(fetch).mockResolvedValue(Response.json(result))
@@ -250,17 +246,17 @@ describe('HTTP admissions adapter', () => {
       }),
     )
     const query = service.query({ op: 'me' }, tutor.id)
-    saveBackendSession('other', 'b'.repeat(40))
+    setCurrentAccountId('other')
     resolve(Response.json(fixture()))
     await expect(query).rejects.toThrow('account has changed')
-    saveBackendSession(tutor.id, 'a'.repeat(40))
+    setCurrentAccountId(tutor.id)
     vi.mocked(fetch).mockReturnValue(
       new Promise((r) => {
         resolve = r
       }),
     )
     const command = service.command({ op: 'evaluate', id: 'a' }, tutor.id)
-    clearBackendSession()
+    setCurrentAccountId(undefined)
     resolve(Response.json({}))
     await expect(command).rejects.toThrow('Sign in')
   })

@@ -1,11 +1,11 @@
-"""Synthetic PDF bytes and credentials; never real applicant documents or keys."""
+"""Synthetic PDF bytes and signed-in sessions; never real applicant documents or passwords."""
 
-import hashlib
 import io
-import json
+from datetime import UTC, datetime, timedelta
 
 from pypdf import PdfWriter
 
+SITE = "https://testserver"
 TOKENS = {
     user: "document-test-" + user + "-" + "x" * 40
     for user in ("tutor-a", "tutor-b", "admin-a", "former-tutor", "missing-user")
@@ -24,20 +24,29 @@ def make_pdf(pages=1, *, encrypted=False):
     return stream.getvalue()
 
 
-def enable_documents(monkeypatch, tmp_path):
-    path = tmp_path / "document-tokens.json"
-    path.write_text(
-        json.dumps(
-            {hashlib.sha256(token.encode()).hexdigest(): user for user, token in TOKENS.items()}
-        )
-    )
-    path.chmod(0o600)
-    monkeypatch.setenv("DOCUMENT_API_TOKENS_FILE", str(path))
-    return path
+def sign_in_everyone(session):
+    """Give each seeded account a session, without repeating slow password checks in every test."""
+    from sqlalchemy import select
+
+    from app.auth.sessions import session_digest
+    from app.models import User, UserSession
+
+    now = datetime.now(UTC)
+    for user in session.scalars(select(User)):
+        if user.id in TOKENS:
+            session.merge(
+                UserSession(
+                    id=session_digest(TOKENS[user.id]),
+                    user_id=user.id,
+                    last_used_at=now,
+                    expires_at=now + timedelta(hours=1),
+                )
+            )
+    session.commit()
 
 
 def auth(user="tutor-a"):
-    return {"Authorization": "Bearer " + TOKENS[user]}
+    return {"Cookie": "__Host-ucl-session=" + TOKENS[user], "Origin": SITE}
 
 
 def upload(client, data=None, *, kind="cv", filename="example.pdf", user="tutor-a", **kwargs):

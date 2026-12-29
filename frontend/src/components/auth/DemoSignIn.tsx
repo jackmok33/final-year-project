@@ -23,6 +23,7 @@ export function DemoSignIn({
   onEmailChange,
   onPasswordChange,
   onTogglePassword,
+  onRegister,
   onHelp,
   error,
   isLoading,
@@ -35,7 +36,8 @@ export function DemoSignIn({
   onEmailChange: (value: string) => void
   onPasswordChange: (value: string) => void
   onTogglePassword: () => void
-  onHelp: (kind: 'accounts' | 'password') => void
+  onRegister: () => void
+  onHelp: () => void
   error: unknown
   isLoading: boolean
   login: () => void
@@ -49,7 +51,7 @@ export function DemoSignIn({
         <Typography variant="h3" component="h2">
           {content.signIn}
         </Typography>
-        <Link component="button" type="button" onClick={() => onHelp('accounts')} underline="none">
+        <Link component="button" type="button" onClick={onRegister} underline="none">
           {content.noAccount}
         </Link>
       </Stack>
@@ -78,15 +80,15 @@ export function DemoSignIn({
               />
             </Stack>
             <Stack sx={{ gap: 1 }}>
-              <InputLabel htmlFor={`${id}-token`}>{content.password}</InputLabel>
+              <InputLabel htmlFor={`${id}-password`}>{content.password}</InputLabel>
               <TextField
-                id={`${id}-token`}
+                id={`${id}-password`}
                 type={showPassword ? 'text' : 'password'}
                 required
                 placeholder={content.passwordPlaceholder}
                 value={password}
                 onChange={(event) => onPasswordChange(event.target.value)}
-                autoComplete="off"
+                autoComplete="current-password"
                 slotProps={{
                   input: {
                     endAdornment: (
@@ -117,7 +119,7 @@ export function DemoSignIn({
               type="button"
               underline="none"
               color="text.primary"
-              onClick={() => onHelp('password')}
+              onClick={onHelp}
               sx={{ alignSelf: 'flex-start' }}
             >
               {content.forgotPassword}

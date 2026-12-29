@@ -57,7 +57,7 @@ another shared state helper.
 
 | Area            | Responsibilities                                                                 |
 | --------------- | -------------------------------------------------------------------------------- |
-| `auth/`         | Mantis email/password layout, existing-account/help dialogs and UCL branding     |
+| `auth/`         | Sign-in, account request and password forms, help dialog and UCL branding        |
 | `layout/`       | Controlled Mantis header/account menu and programme/admin navigation             |
 | `workspace/`    | Programme/intake cards and name-entry dialog                                     |
 | `batches/`      | ZIP drop area, numbered batch table and outcome analytics                        |
@@ -65,7 +65,7 @@ another shared state helper.
 | `assessment/`   | Summary, evidence groups, flags, score accordions, correction and decision forms |
 | `evidence/`     | Original PDF navigation and rendering, including legacy source bookmarks         |
 | `criteria/`     | Controlled active criteria fields and save actions                               |
-| `admin/`        | User account table and form                                                      |
+| `admin/`        | Account requests, account table and form, temporary password dialog              |
 
 `ModulesPage` queries owned programmes and available intakes and controls creation.
 `ModuleCards` renders only direct intake links. The obsolete management page, its
@@ -78,10 +78,9 @@ the controlled Mantis shell. `auth/ProtectedRoute` owns route permission/session
 checks separately from the layout. Authorised deep links update programme/intake
 selection; the visual sections do not fetch or mutate application data.
 The avatar menu offers Change password and Logout without an All programmes
-shortcut. `Layout` owns the temporary password draft and validation;
-`auth/ChangePasswordForm` renders controlled fields in the shared Mantis dialog.
-No password is persisted/transmitted or claimed to have changed while real
-authentication remains unimplemented.
+shortcut. `hooks/usePasswordChange` owns the password draft, validation and save for both
+`Layout` and `SetPasswordPage`; `auth/ChangePasswordForm` renders controlled fields.
+`hooks/useIdleSignOut` ends the session after 30 minutes without activity in any tab.
 
 Administration has Users and Service health. `UsersAccessPage` owns account
 queries and success feedback; a keyed editor owns each create/edit draft and uses
@@ -250,10 +249,11 @@ adapter maps commands to explicit FastAPI routes, resolves staged originals and
 validates unknown server JSON with `http/workspaceResponse.ts`. There is no offline
 business-data cache or fallback.
 
-`http/backendSession.ts` owns the per-tab access token and API URL. It sends Bearer
-credentials without cookies and never stores applicant records. The frontend
-userId guards stale results only; server token identity, active role and course
-ownership determine permission. Account changes invalidate late read/save results.
+`http/backendSession.ts` owns the API path and the signed-in account ID; `http/account.ts`
+owns sign-in, registration and password calls. The session itself is an HttpOnly cookie
+that this code cannot read. The account ID is sent as `X-Account-Id`, so a tab still showing
+a previous account is refused; it never grants access. The server session, active role and
+course ownership determine permission. Account changes invalidate late read/save results.
 
 `http/httpAdmissions.ts` coalesces concurrent workspace reads and projects the named
 read models in `contracts.ts`. The server snapshot contains metadata/history,
@@ -436,7 +436,7 @@ Both Playwright configurations launch the server with explicit test-only CLI set
 Set distinct `DATABASE_URL`/`TEST_DATABASE_URL` values and `UCL_BACKEND_PYTHON`.
 The test URL must name an approved `_test` database. CLI setup checks this before
 migrating or truncating; the normal app exposes no reset route. Each test imports
-generated synthetic fixtures and token hashes outside the repository. IndexedDB
+generated synthetic fixtures and accounts outside the repository. IndexedDB
 is disabled in test browser contexts to verify all UI workflows use PostgreSQL.
 Run browser and PostgreSQL suites sequentially against a shared test database.
 Do not reuse the actual migrated applicant backup for automated tests.

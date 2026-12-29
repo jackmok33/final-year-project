@@ -9,6 +9,12 @@ import { PROGRAMMES_PATH } from './app/paths'
 const LoginPage = lazy(() =>
   import('./pages/auth/LoginPage').then((m) => ({ default: m.LoginPage })),
 )
+const RegisterPage = lazy(() =>
+  import('./pages/auth/RegisterPage').then((m) => ({ default: m.RegisterPage })),
+)
+const SetPasswordPage = lazy(() =>
+  import('./pages/auth/SetPasswordPage').then((m) => ({ default: m.SetPasswordPage })),
+)
 const ModulesPage = lazy(() =>
   import('./pages/programmes/ModulesPage').then((m) => ({ default: m.ModulesPage })),
 )
@@ -41,6 +47,8 @@ export function App() {
     <Suspense fallback={<Loader label={content.loadingLabel} />}>
       <Routes>
         <Route path="/login" element={<LoginPage />} />
+        <Route path="/register" element={<RegisterPage />} />
+        <Route path="/set-password" element={<SetPasswordPage />} />
         <Route element={<ProtectedRoute />}>
           <Route element={<Layout />}>
             <Route path="programmes">

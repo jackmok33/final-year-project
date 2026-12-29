@@ -1,9 +1,9 @@
 # FastAPI backend, inference client and PostgreSQL foundation
 
 The React frontend now uses authenticated FastAPI routes and PostgreSQL for all
-business records and original PDFs. Per-account Bearer tokens establish server
-identity; active tutor ownership protects applications, evidence and decisions.
-The browser retains only tab credentials and interface preferences.
+business records and original PDFs. People sign in with a password and a
+server-side session establishes identity; active tutor ownership protects applications, evidence and decisions.
+The browser retains only interface preferences and an HttpOnly session cookie.
 
 For the separate AWS app VM, production containers, private Qwen tunnel,
 operator commands and cost checkpoint, see the
@@ -16,8 +16,8 @@ The database stores immutable criteria, batches, accounts, applications and revi
 history alongside PDF `bytea`. Synthetic examples can be re-evaluated. The
 opt-in full assessment pilot reads approved synthetic PDFs through academic,
 CV, statement, reference and English specialists. It saves four section scores,
-an overall summary and separate English eligibility. Password login and SSO
-remain future work.
+an overall summary and separate English eligibility. UCL single sign-on
+remains future work.
 
 The live inference probe passed for text, JSON and a synthetic image against Qwen
 on AWS via the private SSH tunnel. The
@@ -28,15 +28,15 @@ local endpoint and API key settings.
 
 ```text
 app/
-  main.py          FastAPI wiring, lifespan, CORS and error responses
-  auth/            Token loading and database permission checks
+  main.py          FastAPI wiring, lifespan and error responses
+  auth/            Sign-in, sessions, passwords, central admin command and permission checks
   workspace/       Accounts, programmes, criteria, applications, batches and snapshot
   documents/       Original PDF endpoints, storage and isolated validation
   assessments/     AI specialists, flow/jobs/worker, and review/ (runs, decisions, corrections)
   inference/       Model client, call records, configuration and synthetic connection probe
   experiments/     Compare assessment workflows over a dataset, outside the database
   models/          SQLAlchemy tables and relationships
-  dependencies.py  Bearer identity and lazy PostgreSQL sessions for HTTP routes
+  dependencies.py  Session identity and lazy PostgreSQL sessions for HTTP routes
   transactions.py Shared transaction boundaries, timeouts and safe database errors
   api.py           Shared validation types and API errors
   audit.py         Write audit entries in the caller's transaction
@@ -82,15 +82,15 @@ pins the runtime and test dependencies used for this scaffold.
 - Interactive API documentation: <http://127.0.0.1:8000/docs>
 - OpenAPI contract: <http://127.0.0.1:8000/openapi.json>
 
-First configure/migrate PostgreSQL and issue account tokens as below. Start the
+First configure/migrate PostgreSQL and set up the
+[central administrator](#accounts-and-sign-in). Start the
 frontend in another terminal with `cd frontend && npm run dev`. Vite proxies `/api`
-to port 8000 by default; `VITE_API_BASE_URL` is an optional URL override, not a mode
-switch. Sign in with the database email and its issued access token.
+to port 8000 by default; set `UCL_BACKEND_URL` for another address.
 
 ## Connected workspace API
 
-All routes below require the private `DOCUMENT_API_TOKENS_FILE` configuration and
-a Bearer token. Unknown tokens fail before database access. Never trust a client
+All routes below require a signed-in session. Requests without a cookie fail before
+database access. Never trust a client
 userId, role or membership list. Admins can manage accounts but receive no other
 tutor's application/document data. All modifications commit before success.
 
@@ -99,7 +99,7 @@ tutor's application/document data. All modifications commit before success.
 | `GET /api/v1/workspace`, `GET /api/v1/me` | Authorised metadata/history and account identity; no PDF bytes |
 | `POST /api/v1/programmes` | Create a privately owned course and initial criteria |
 | `PUT /api/v1/programmes/{id}/criteria` | Optimistic, immutable numeric criteria version |
-| `POST /api/v1/accounts`, `PUT /api/v1/accounts/{id}` | Admin account changes with last-active-admin protection |
+| `POST /api/v1/accounts`, `PUT /api/v1/accounts/{id}` | Admin account changes; the central administrator is protected |
 | `POST /api/v1/programmes/{id}/applications` | Multipart applicant manifest plus original PDF parts |
 | `POST /api/v1/programmes/{id}/batches` | Multipart batch manifest plus original PDF parts; one transaction |
 | `DELETE /api/v1/applications/{id}` | Confirmed owner deletion and cascading originals |
@@ -150,9 +150,9 @@ export outside Git. Opening the frontend never imports or resets browser data.
 | `GET /api/v1/health` | Confirms FastAPI is reachable; reports the mock assessment adapter's database/inference integration, not Qwen connectivity. |
 | `POST /api/v1/mock/assessments` | Validates synthetic case/document references and read-only criteria context, then returns an assessment run. |
 | `POST /api/v1/inference/probe` | Opt-in fixed synthetic text/JSON/image checks against the selected provider. Disabled by default; response names the provider. |
-| `POST /api/v1/applications/{id}/documents` | Token-protected upload of one original PDF into an existing, owned application. |
-| `GET /api/v1/applications/{id}/documents` | Token-protected metadata list; PDF bytes are not included. |
-| `GET /api/v1/documents/{id}` | Token-protected download of the original PDF bytes. |
+| `POST /api/v1/applications/{id}/documents` | Signed-in upload of one original PDF into an existing, owned application. |
+| `GET /api/v1/applications/{id}/documents` | Signed-in metadata list; PDF bytes are not included. |
+| `GET /api/v1/documents/{id}` | Signed-in download of the original PDF bytes. |
 
 The mock assessment POST body contains `applicationId`, `criteria` (ID, version, weights,
 thresholds, margin and entry rule), `documents` (IDs, types and page counts),
@@ -179,17 +179,63 @@ synthetic runs in PostgreSQL.
 
 The endpoint is unauthenticated and intended only for local synthetic integration
 tests. It exposes no applicant records, original PDFs or decision operations.
-The connected routes above enforce token identity and ownership themselves;
-the legacy synthetic endpoint does not grant access to records. CORS permits local development/preview origins;
-override the comma-separated `UCL_CORS_ORIGINS` for a different local port.
+The connected routes above enforce session identity and ownership themselves;
+the legacy synthetic endpoint does not grant access to records.
+
+## Accounts and sign-in
+
+People sign in with an email and password. The code is in `app/auth/`; permission
+checks for each record stay in the features and run on every request.
+
+**Set up the central administrator once per database**, after the migrations. The
+command asks for the password, or reads one line from standard input:
+
+```sh
+python -m app.auth.central_admin --email you@example.org --name "Your name"
+# Forgotten password:
+python -m app.auth.central_admin --email you@example.org --reset-password
+```
+
+If the email already has an account, that account becomes the central administrator.
+There is exactly one, enforced by the database. Nobody can deactivate or demote it in
+the app, and only this command can create it or reset its password.
+
+| Endpoint | Behaviour |
+| --- | --- |
+| `POST /api/v1/auth/sign-in`, `/sign-out` | Start or end a server session |
+| `GET /api/v1/auth/session` | The signed-in account |
+| `POST /api/v1/auth/password` | Change your password; every other session ends |
+| `POST /api/v1/auth/registrations` | Public account request, stored as a pending tutor |
+| `POST`, `DELETE /api/v1/accounts/{id}/approval` | Admin approves a request, or rejects and deletes it |
+| `POST /api/v1/accounts/{id}/temporary-password` | Admin issues a temporary password, returned once |
+
+- **Administrators.** Any administrator can approve requests and manage tutors. Only the
+  central administrator can create, change or deactivate another administrator.
+- **Requests.** The reply is the same when the email is already known. At most 100
+  requests can wait. There is no email service, so addresses are not verified:
+  administrators must check who the person is before approving.
+- **Temporary passwords.** Creating an account or resetting one returns a temporary
+  password. It works for 72 hours and must be replaced before anything else is allowed.
+  Accounts made before passwords existed, including seeded ones, need one too.
+- **Passwords.** 8 to 128 characters with at least one letter, one number and one special
+  character. The [zxcvbn](https://github.com/dwolfhub/zxcvbn-python) library refuses
+  passwords it scores below 2 of 4, such as common passwords, keyboard rows and the
+  person's own name. Stored as Argon2id (19 MiB, two passes); at most four are hashed at once.
+- **Sessions.** The browser holds a random value in an HttpOnly, Secure, SameSite=Strict
+  cookie. PostgreSQL stores only its SHA-256 digest. A session ends after 1 hour without
+  requests or 12 hours in total, and at once on deactivation or a password reset. Open
+  screens poll, so the website itself signs people out after 30 minutes without activity.
+- **Guessing.** After five attempts an email address is paused for a minute, doubling to 15
+  minutes. This applies to unknown addresses too. Limits per IP address are not
+  implemented here; add them at the reverse proxy or CloudFront for a public deployment.
+- **Same origin.** The website and `/api` must share one address. There is no CORS access,
+  and changes sent from another site are refused. Production must use HTTPS and forward
+  the original `Host`. Plain HTTP works only on this computer.
+
+Earlier versions used access tokens from `DOCUMENT_API_TOKENS_FILE`. That setting is no
+longer read and those tokens no longer work.
 
 ## Document storage API
-
-The document routes are disabled (404) until `DOCUMENT_API_TOKENS_FILE` is set in
-the server environment or ignored `backend/.env`. This private JSON file maps
-SHA-256 digests of random Bearer tokens to existing database user IDs. API tokens
-are the frontend account credentials and are independent of Qwen/OpenAI keys. No client
-`userId`, membership list or role claim establishes server identity.
 
 Run the explicit database migrations first (`alembic upgrade head`). The API
 does not migrate, seed, connect to or import the database at startup. Its database
@@ -197,36 +243,13 @@ engine is created lazily on the first authenticated document request and dispose
 on shutdown. Missing/broken database configuration produces a sanitised 503;
 there is no fallback storage or simulated upload result.
 
-Create a local credential file outside the repository, for example by running
-this once. It refuses to overwrite an existing file and prints the token once:
-
-```sh
-python - <<'PY'
-import hashlib, json, os, secrets
-from pathlib import Path
-
-path = Path.home() / '.config/admissions-documents/tokens.json'
-path.parent.mkdir(parents=True, exist_ok=True)
-token = secrets.token_urlsafe(32)
-descriptor = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
-with os.fdopen(descriptor, 'w') as stream:
-    json.dump({hashlib.sha256(token.encode()).hexdigest(): 'tutor-a'}, stream)
-print(token)
-PY
-```
-
-Then set `DOCUMENT_API_TOKENS_FILE=~/.config/admissions-documents/tokens.json` in
-the existing backend `.env` and restart FastAPI. File permissions must be 600 or
-stricter; symlinks, duplicate digests, plaintext token keys and malformed files
-fail startup without printing their values. At most 100 digests are supported.
-To revoke/rotate a token, change its digest mapping and restart the backend.
 Account deactivation, tutor-role removal and programme ownership changes are
 checked against PostgreSQL on every operation and take effect without a restart.
 
 Every operation requires an **active tutor who owns the application's programme**
 (`programmes.created_by`). Membership alone grants no access; admin permission
 alone grants no access; an unowned programme grants no access. Tutors with both
-roles can access their own programmes. Invalid tokens return 401; inactive,
+roles can access their own programmes. Missing or ended sessions return 401; inactive,
 missing or non-tutor accounts return 403; missing and inaccessible records return
 the same 404. Use loopback for local tests and HTTPS for remote access.
 
@@ -242,21 +265,28 @@ INSERT INTO applications (id, programme_id, candidate_reference, created_by)
 VALUES ('document-api-demo-app', 'document-api-demo', 'SYNTHETIC-DOC-001', 'tutor-a');
 ```
 
-Use the generated token as `DOCUMENT_API_TOKEN` in your local shell. Send one PDF
-per POST as a raw `application/pdf` body, with `documentType` and a plain Unicode
+Sign in first; curl keeps the session cookie in a private file, and the `Origin` header
+stands in for the website. Send one PDF per POST as a raw `application/pdf` body, with
+`documentType` and a plain Unicode
 PDF `filename` in the query. This is **not multipart or ZIP upload**:
 
 ```sh
-curl --fail-with-body \
-  -H "Authorization: Bearer ${DOCUMENT_API_TOKEN:?Set the generated token first}" \
+JAR="$(mktemp)"
+read -rs PASSWORD
+printf '{"email":"tutor@demo.ucl.local","password":"%s"}' "$PASSWORD" |
+  curl --fail-with-body --cookie-jar "$JAR" -H 'Origin: http://127.0.0.1:8000' \
+  -H 'Content-Type: application/json' --data-binary @- \
+  http://127.0.0.1:8000/api/v1/auth/sign-in
+
+curl --fail-with-body --cookie "$JAR" -H 'Origin: http://127.0.0.1:8000' \
   -H 'Content-Type: application/pdf' \
   --data-binary @/absolute/path/to/cv.pdf \
   'http://127.0.0.1:8000/api/v1/applications/document-api-demo-app/documents?documentType=cv&filename=cv.pdf'
 
-curl --fail-with-body -H "Authorization: Bearer $DOCUMENT_API_TOKEN" \
+curl --fail-with-body --cookie "$JAR" \
   http://127.0.0.1:8000/api/v1/applications/document-api-demo-app/documents
 
-curl --fail-with-body -H "Authorization: Bearer $DOCUMENT_API_TOKEN" \
+curl --fail-with-body --cookie "$JAR" \
   http://127.0.0.1:8000/api/v1/documents/DOCUMENT_ID --output downloaded.pdf
 ```
 
@@ -266,7 +296,7 @@ contains `id`, `applicationId`, `documentType`, `filename`, `contentType`,
 the same shape. Download returns `application/pdf`, an encoded attachment filename
 and the original bytes. Document responses use `private, no-store`; listing and
 denied downloads do not fetch the PDF blobs. Swagger `/docs` also exposes the
-Bearer scheme and binary PDF request/response.
+binary PDF request/response.
 
 The server enforces 20 MiB per PDF, 1–100 pages per document and at most 100 pages
 per application. It parses PDFs with pinned pypdf in a separate process, rejects
@@ -288,7 +318,7 @@ invokes a model, saves an assessment or changes the browser's existing data.
 
 The connected frontend and batch APIs use these stored documents. The
 [full assessment worker](#full-assessment-workflow) processes approved synthetic
-documents through a separate queued workflow. Interactive password/SSO login
+documents through a separate queued workflow. UCL single sign-on
 remains a future milestone.
 
 ## Inference client and provider switch
@@ -604,7 +634,7 @@ cluster beneath that directory. No host database directory is mounted in the rep
 `docker compose up -d --wait` recreates it with the same data. `down -v` destroys
 the volume and is not part of normal startup or verification.
 
-Migrations create eight domain tables plus Alembic's technical `alembic_version`.
+Migrations create the domain tables, `user_sessions` and `sign_in_throttles`, plus Alembic's technical `alembic_version`.
 FastAPI never creates tables, runs migrations or seeds data. SQLAlchemy models
 describe database rows. Each feature's `schemas.py` defines its HTTP contracts.
 New model instances receive UUID strings on insert; existing IDs such as
@@ -612,7 +642,9 @@ New model instances receive UUID strings on insert; existing IDs such as
 
 | Table | Purpose and key rules |
 | --- | --- |
-| `users` | Unique normalized email, at least one of tutor/admin, active flag. Both roles may be true. No passwords or sign-in implementation. |
+| `users` | Unique normalized email, at least one of tutor/admin, active flag. Both roles may be true. Argon2id password hash, pending flag and at most one central administrator. |
+| `user_sessions` | SHA-256 digest of each session cookie, last use and expiry. Deleted with the user. |
+| `sign_in_throttles` | Attempt count and pause per SHA-256 digest of the typed email. |
 | `programmes` | Named workspace, case-insensitive unique code, optional creator ownership. Names can repeat. |
 | `programme_memberships` | Composite `(user_id, programme_id)` key; assignment and ownership are separate. |
 | `applications` | Workspace, candidate reference and submitting tutor. Candidate references can repeat. Intake/batch and review_state JSONB preserve runs/corrections/decisions. |
@@ -675,7 +707,8 @@ four memberships. Shared programmes have no creator. Applications/documents
 start empty. If **any domain table** already contains data, seeding reports that
 existing data was preserved and changes nothing, including edited names and
 removed assignments. The empty check and inserts are locked and transactional.
-These accounts are illustrative and do not enable backend sign-in.
+Seeded accounts have no password: set up the central administrator, who can then issue
+temporary passwords.
 
 Inspect the database using PostgreSQL's bundled client:
 
@@ -761,8 +794,7 @@ the latter must end in `_test`. Their CLI setup refuses development URLs before
 resetting/migrating the test database. Never run database suites concurrently.
 
 The scaffold uses FastAPI's documented [response models](https://fastapi.tiangolo.com/tutorial/response-model/),
-[dependencies](https://fastapi.tiangolo.com/tutorial/dependencies/),
-[CORS middleware](https://fastapi.tiangolo.com/tutorial/cors/) and
+[dependencies](https://fastapi.tiangolo.com/tutorial/dependencies/) and
 [TestClient workflow](https://fastapi.tiangolo.com/tutorial/testing/).
 The storage foundation follows the [SQLAlchemy ORM guide](https://docs.sqlalchemy.org/en/21/orm/quickstart.html),
 [Alembic migration tutorial](https://alembic.sqlalchemy.org/en/latest/tutorial.html)

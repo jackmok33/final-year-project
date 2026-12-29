@@ -8,7 +8,6 @@ import {
   backendPython,
   backendRoot,
   fixtureFile,
-  tokenFile,
 } from './e2e/helpers/server'
 await prepareBrowserFixture()
 const englishTestHash = await prepareEnglishTestReport()
@@ -29,8 +28,6 @@ export default defineConfig({
       url: 'http://127.0.0.1:8001/api/v1/health',
       timeout: 120000,
       env: {
-        DOCUMENT_API_TOKENS_FILE: tokenFile,
-        UCL_CORS_ORIGINS: 'http://127.0.0.1:5174',
         ENGLISH_TEST_PILOT_PDF_SHA256: englishTestHash,
         ASSESSMENT_PILOT_PDF_SHA256: assessmentHashes,
       },
@@ -39,7 +36,7 @@ export default defineConfig({
     {
       command: `"${process.execPath}" node_modules/vite/bin/vite.js --host 127.0.0.1 --port 5174 --strictPort`,
       url: 'http://127.0.0.1:5174',
-      env: { VITE_API_BASE_URL: 'http://127.0.0.1:8001/api/v1' },
+      env: { VITE_API_BASE_URL: '', UCL_BACKEND_URL: 'http://127.0.0.1:8001' },
       reuseExistingServer: false,
     },
   ],

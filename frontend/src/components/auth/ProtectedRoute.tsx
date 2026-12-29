@@ -6,16 +6,21 @@ import { admissionsApi, useMeQuery } from '../../app/api'
 import { signOut } from '../../app/store'
 import { useAppDispatch, useAppSelector } from '../../hooks/redux'
 import { useContent } from '../../hooks/useContent'
+import { signOutAccount } from '../../services/http/account'
 import { ErrorNotice, Loading } from '../shared/common'
 
 export function ProtectedRoute({ admin = false }: { admin?: boolean }) {
-  const id = useAppSelector((s) => s.session.userId)
+  const { userId: id, mustChangePassword } = useAppSelector((s) => s.session)
   const {
     data: user,
     error,
     isLoading,
-  } = useMeQuery(undefined, { skip: !id, pollingInterval: 4000 })
+  } = useMeQuery(undefined, {
+    skip: !id || mustChangePassword,
+    pollingInterval: 4000,
+  })
   if (!id) return <Navigate to="/login" replace />
+  if (mustChangePassword) return <Navigate to="/set-password" replace />
   if (isLoading) return <Loading />
   if (error || !user) return <SessionError error={error} />
   if (!(admin ? user.roles.includes('admin') : user.roles.includes('tutor')))
@@ -30,7 +35,8 @@ function SessionError({ error }: { error: unknown }) {
     <Stack spacing={2} sx={{ maxWidth: 600, mx: 'auto', p: 4 }}>
       <ErrorNotice error={error} />
       <Button
-        onClick={() => {
+        onClick={async () => {
+          await signOutAccount().catch(() => undefined)
           dispatch(signOut())
           dispatch(admissionsApi.util.resetApiState())
         }}

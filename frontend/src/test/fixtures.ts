@@ -43,6 +43,7 @@ export const administrator: User = {
   roles: ['admin'],
   programmeIds: [],
   canPublishCriteria: false,
+  centralAdmin: true,
 }
 export const rubric: Rubric = {
   id: 'rubric-1',
