@@ -12,8 +12,7 @@ from argon2.exceptions import InvalidHashError, VerificationError
 
 from app.api import ApiError
 
-# OWASP and NIST SP 800-63B-4 advise 15 characters where there is no second factor.
-MIN_LENGTH, MAX_LENGTH = 15, 128
+MIN_LENGTH, MAX_LENGTH = 8, 128
 TEMPORARY_PASSWORD_HOURS = 72
 # No 0/o, 1/l/i: an administrator may read a temporary password aloud.
 TEMPORARY_ALPHABET = "abcdefghjkmnpqrstuvwxyz23456789"
@@ -26,7 +25,7 @@ _COMMON = re.compile(
     r"qwerty(?:uiop)?|asdfgh(?:jkl)?|zxcvbn?m?|letmein|welcome|iloveyou|changeme|secret|"
     r"login|tutor|correct|horse|battery|staple|[\d\W_])+"
 )
-_SEQUENCES = ("abcdefghijklmnopqrstuvwxyz", "0123456789", "qwertyuiopasdfghjklzxcvbnm")
+_SEQUENCES = ("abcdefghijklmnopqrstuvwxyz", "qwertyuiopasdfghjklzxcvbnm")
 
 
 @contextmanager
@@ -43,19 +42,28 @@ def _normalise(password: str) -> str:
     return unicodedata.normalize("NFKC", password)
 
 
+def _has_required_characters(value: str) -> bool:
+    return (
+        any(c.isalpha() for c in value)
+        and any(c.isdigit() for c in value)
+        and any(not c.isalnum() and not c.isspace() for c in value)
+    )
+
+
 def _is_common(value: str) -> bool:
     if len(set(value)) < 6 or _COMMON.fullmatch(value):
         return True
-    return any(
-        value in repeated or value in repeated[::-1]
-        for repeated in (row * (MAX_LENGTH // len(row) + 2) for row in _SEQUENCES)
-    )
+    letters = re.sub(r"[\W\d_]", "", value)
+    return len(letters) >= 4 and any(letters in row or letters in row[::-1] for row in _SEQUENCES)
 
 
 def check_new_password(password: str, *, email: str) -> None:
     value = _normalise(password)
-    if len(value) < MIN_LENGTH:
-        message = f"Use at least {MIN_LENGTH} characters. Three or four unrelated words work well."
+    if len(value) < MIN_LENGTH or not _has_required_characters(value):
+        message = (
+            f"Use at least {MIN_LENGTH} characters, including a letter, a number and a "
+            "special character."
+        )
     elif len(value) > MAX_LENGTH:
         message = f"Use at most {MAX_LENGTH} characters."
     elif _is_common(value.lower()):

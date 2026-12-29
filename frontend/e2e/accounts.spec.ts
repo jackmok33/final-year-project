@@ -3,7 +3,7 @@ import { resetBackend, accountPassword } from './helpers/server'
 import { test, expect, type Browser, type Page } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
 
-const PASSWORD = 'violet kettle orbit'
+const PASSWORD = 'Violet7!'
 const tutor = 'tutor@demo.ucl.local'
 
 test.beforeEach(resetBackend)
@@ -53,7 +53,9 @@ test('a requested account waits for approval, works, and stops when deactivated'
   await page.getByLabel('Password', { exact: true }).fill('too short')
   await page.getByLabel('Confirm password').fill('too short')
   await page.getByRole('button', { name: 'Send request' }).click()
-  await expect(page.getByRole('alert')).toContainText('at least 15 characters')
+  await expect(page.getByRole('alert')).toContainText(
+    'at least 8 characters, including a letter, a number and a special character',
+  )
   await accessible(page)
   await page.screenshot({ path: info.outputPath('register.png') })
   await page.getByLabel('Password', { exact: true }).fill(PASSWORD)

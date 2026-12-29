@@ -30,15 +30,19 @@ def test_hashes_are_salted_argon2id_and_verify_only_the_same_password():
 @pytest.mark.parametrize(
     "password",
     [
-        "short password",
-        "x" * 129,
-        "aaaaaaaaaaaaaaaaaaaa",
+        "Viole7!",
+        "Violet77",
+        "Violet!!",
+        "1357924!",
+        "Violet 77",
+        "Violet7!" * 17,
+        "aaaaaaaa1!",
+        "Password1!",
         "Password12345678!",
         "UCLadmissions2026!",
-        "1234567890123456",
-        "9876543210987654",
-        "qwertyuiopasdfghjkl",
-        "correct horse battery staple",
+        "Qwerty123!",
+        "Abcdefg1!",
+        "9!Poiuytr",
         "tutor@example.test 1",
     ],
 )
@@ -49,8 +53,9 @@ def test_weak_new_passwords_are_refused(password):
     assert password not in error.value.message
 
 
-def test_long_passphrases_and_temporary_passwords_are_accepted():
-    check_new_password(GOOD, email="tutor@example.test")
+def test_ordinary_long_and_temporary_passwords_are_accepted():
+    for password in ("Violet7!", "\u00e9toile7?", "Violet7!" * 16):
+        check_new_password(password, email="tutor@example.test")
     issued = {passwords.temporary_password() for _ in range(50)}
     assert len(issued) == 50
     for password in issued:

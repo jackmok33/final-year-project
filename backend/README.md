@@ -217,8 +217,9 @@ the app, and only this command can create it or reset its password.
 - **Temporary passwords.** Creating an account or resetting one returns a temporary
   password. It works for 72 hours and must be replaced before anything else is allowed.
   Accounts made before passwords existed, including seeded ones, need one too.
-- **Passwords.** 15 to 128 characters, no composition rules, common and sequential
-  passwords refused. Stored as Argon2id (19 MiB, two passes); at most four are hashed at once.
+- **Passwords.** 8 to 128 characters with at least one letter, one number and one special
+  character. Common and sequential passwords are refused. Stored as Argon2id
+  (19 MiB, two passes); at most four are hashed at once.
 - **Sessions.** The browser holds a random value in an HttpOnly, Secure, SameSite=Strict
   cookie. PostgreSQL stores only its SHA-256 digest. A session ends after 1 hour without
   requests or 12 hours in total, and at once on deactivation or a password reset. Open

@@ -6,7 +6,7 @@ export const changePasswordFormContent = {
   cancel: 'Cancel',
   save: 'Change password',
   saving: 'Saving…',
-  hint: 'At least 15 characters. Three or four unrelated words work well.',
+  hint: 'At least 8 characters, including a letter, a number and a special character.',
   mismatch: 'New passwords must match.',
   unchanged: 'Choose a different new password.',
 } as const

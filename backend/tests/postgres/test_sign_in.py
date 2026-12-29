@@ -16,8 +16,8 @@ from app.seed import seed_demo
 from tests.document_fixtures import SITE
 
 pytestmark = pytest.mark.postgres
-PASSWORD = "violet kettle orbit"
-OTHER = "marble lantern drift"
+PASSWORD = "Violet7!"
+OTHER = "Kettle4?"
 TUTOR, ADMIN = "tutor@demo.ucl.local", "admin@demo.ucl.local"
 SESSION = "/api/v1/auth/session"
 
@@ -336,7 +336,7 @@ def test_the_server_command_creates_one_central_administrator_and_resets_it(db_s
         save(reset=True)
     with pytest.raises(ApiError, match="--name"):
         save(email="new@example.test")
-    with pytest.raises(ApiError, match="at least 15"):
+    with pytest.raises(ApiError, match="at least 8"):
         save(password="short")
     save()
     admin = db_session.get(User, "admin-a")
