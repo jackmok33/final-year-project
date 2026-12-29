@@ -39,7 +39,7 @@ def test_migration_downgrade_upgrade_and_model_consistency(db_engine, migration_
     assert set(inspect(db_engine).get_table_names()) == DOMAIN_TABLES | {"alembic_version"}
     command.check(migration_config)
     with db_engine.connect() as connection:
-        assert connection.scalar(text("SELECT version_num FROM alembic_version")) == "20261228_0007"
+        assert connection.scalar(text("SELECT version_num FROM alembic_version")) == "20261229_0008"
 
 
 def test_column_types_nullability_and_defaults(db_engine):

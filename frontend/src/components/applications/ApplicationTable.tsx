@@ -2,6 +2,7 @@
 import EyeOutlined from '@ant-design/icons/EyeOutlined'
 import DeleteOutlined from '@ant-design/icons/DeleteOutlined'
 import {
+  Chip,
   Link as MuiLink,
   Stack,
   Table,
@@ -12,15 +13,15 @@ import {
   TableRow,
   TableSortLabel,
   Tooltip,
+  type ChipProps,
 } from '@mui/material'
 import { Link, useNavigate } from 'react-router-dom'
 import { applicationPath, type IntakeScope } from '../../app/paths'
-import type { ApplicationListItem } from '../../domain/types'
+import type { ApplicantStatus, ApplicationListItem } from '../../domain/types'
 import {
   applicantReadiness,
+  applicantStatus,
   aiRecommendation,
-  currentDecision,
-  decisionOutcome,
   isAssessmentReady,
   latestRun,
 } from '../../domain/types'
@@ -38,6 +39,17 @@ function NoIcon() {
   return null
 }
 
+const statusColors: Record<ApplicantStatus, ChipProps['color']> = {
+  'not started': 'default',
+  queued: 'default',
+  processing: 'info',
+  failed: 'error',
+  'needs review': 'warning',
+  'unconditional offer': 'success',
+  'conditional offer': 'success',
+  rejected: 'error',
+}
+
 export interface ApplicantRow {
   application: ApplicationListItem
   profile: ReturnType<typeof applicantProfile>
@@ -45,7 +57,7 @@ export interface ApplicantRow {
 }
 
 export type ApplicantSortColumn =
-  'id' | 'name' | 'studentId' | 'state' | 'university' | 'score' | 'recommendation' | 'decision'
+  'id' | 'name' | 'studentId' | 'documents' | 'university' | 'score' | 'recommendation' | 'status'
 
 export interface ApplicantSort {
   column: ApplicantSortColumn | 'submittedAt'
@@ -71,11 +83,11 @@ export function ApplicationTable({
     { column: 'id', label: content.id },
     { column: 'name', label: content.name },
     { column: 'studentId', label: content.studentId },
-    { column: 'state', label: content.state },
+    { column: 'documents', label: content.documents },
     { column: 'university', label: content.university },
     { column: 'score', label: content.score },
     { column: 'recommendation', label: content.ai },
-    { column: 'decision', label: content.decision },
+    { column: 'status', label: content.status },
   ]
   return (
     <TableContainer>
@@ -112,9 +124,9 @@ export function ApplicationTable({
           {rows.map(({ application: app, profile, index }) => {
             const run = latestRun(app)
             const ready = run && isAssessmentReady(run)
-            const decision = currentDecision(app)
+            const status = applicantStatus(app)
             const recommendation = aiRecommendation(run)
-            const state = applicantReadiness(app.documentTypes)
+            const readiness = applicantReadiness(app.documentTypes)
             const path = applicationPath({ ...scope, batchId: app.batchId, applicationId: app.id })
             return (
               <TableRow key={app.id} hover>
@@ -136,7 +148,7 @@ export function ApplicationTable({
                 </TableCell>
                 <TableCell>{profile.studentId}</TableCell>
                 <TableCell>
-                  <Status label={content.readinessLabels[state]} />
+                  <Status label={content.readinessLabels[readiness]} />
                 </TableCell>
                 <TableCell>{profile.university || content.notAvailable}</TableCell>
                 <TableCell>
@@ -154,7 +166,11 @@ export function ApplicationTable({
                   {recommendation ? <Status label={recommendation} /> : content.notAvailable}
                 </TableCell>
                 <TableCell>
-                  <Status label={decisionOutcome(decision?.outcome)} />
+                  <Chip
+                    label={content.statusLabels[status]}
+                    color={statusColors[status]}
+                    variant="combined"
+                  />
                 </TableCell>
                 <TableCell>
                   <Stack direction="row" sx={{ justifyContent: 'center', gap: 1 }}>

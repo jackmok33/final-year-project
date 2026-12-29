@@ -1,6 +1,6 @@
-/** Counts the applicants and tutor decisions in each batch. */
+/** Counts the applicants, AI progress and tutor decisions in each batch. */
 import type { ApplicationListItem, BatchSummary, NumberedBatch } from './types'
-import { summarizeApplications } from './applicationSummary'
+import { assessmentProgress, summarizeApplications } from './applicationSummary'
 
 export function batchApplications<T extends Pick<ApplicationListItem, 'batchId' | 'programmeId'>>(
   batch: Pick<NumberedBatch, 'id' | 'programmeId'>,
@@ -14,10 +14,12 @@ export function batchSummaries(
   applications: ApplicationListItem[],
 ): BatchSummary[] {
   return batches.map((batch) => {
-    const summary = summarizeApplications(batchApplications(batch, applications))
+    const members = batchApplications(batch, applications)
+    const summary = summarizeApplications(members)
     return {
       ...batch,
       applicantCount: summary.total,
+      progress: assessmentProgress(members),
       conditionalCount: summary.conditional,
       unconditionalCount: summary.unconditional,
       rejectCount: summary.reject,

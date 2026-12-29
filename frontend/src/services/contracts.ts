@@ -34,7 +34,7 @@ export interface RubricCollection {
 
 export interface ServiceStatus {
   model: 'available' | 'unavailable' | 'not configured'
-  worker: 'working' | 'idle' | 'not responding'
+  worker: 'working' | 'idle' | 'waiting for model' | 'not responding'
   queue: { waiting: number; running: number; oldestWaitingSince: string | null }
 }
 

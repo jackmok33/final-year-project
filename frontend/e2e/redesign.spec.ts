@@ -115,11 +115,11 @@ test('redesigned programme, batch, review tabs and decision popup match the expo
     'Id',
     'Name',
     'Student ID',
-    'State',
+    'Documents',
     'University',
     'Score',
     'AI',
-    'Decision',
+    'Status',
     'Actions',
   ])
   await audit(page)
@@ -128,7 +128,9 @@ test('redesigned programme, batch, review tabs and decision popup match the expo
   for (const row of applicantRows.slice(1)) {
     const cells = row.getByRole('cell')
     await expect(cells.nth(6)).toHaveText(/^(Unconditional|Conditional|Reject|—)$/)
-    await expect(cells.nth(7)).toHaveText(/^(Unconditional|Conditional|Reject|Pending)$/)
+    await expect(cells.nth(7)).toHaveText(
+      /^(Unconditional offer|Conditional offer|Rejected|Needs review|Failed|Not started)$/,
+    )
   }
   await page.getByRole('link', { name: 'View Carson Darrin', exact: true }).click()
   await expect(page).toHaveURL(

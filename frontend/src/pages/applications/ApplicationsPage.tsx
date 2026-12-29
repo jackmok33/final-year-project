@@ -28,16 +28,16 @@ import { applicantProfile } from '../../services/presentation/applicantPresentat
 import { programmeIntakeLabel } from '../../domain/programmeDisplay'
 import {
   applicantReadiness,
+  applicantStatus,
+  applicantStatuses,
   aiRecommendation,
   assessmentScore,
-  currentDecision,
-  decisionOutcome,
   latestRun,
   type ApplicationListItem,
 } from '../../domain/types'
 import { applicationIntakeYear, intakeYears, normalizeIntakeYear } from '../../domain/intakes'
 import { batchApplications } from '../../domain/batches'
-import { summarizeApplications } from '../../domain/applicationSummary'
+import { assessmentProgress, summarizeApplications } from '../../domain/applicationSummary'
 import { useContent } from '../../hooks/useContent'
 import { useLiveApplications } from '../../hooks/useLiveQuery'
 import { usePagination } from '../../hooks/usePagination'
@@ -88,7 +88,7 @@ export function ApplicationsPage() {
         return profile.name
       case 'studentId':
         return profile.studentId
-      case 'state':
+      case 'documents':
         return content.readinessLabels[applicantReadiness(application.documentTypes)]
       case 'university':
         return profile.university || null
@@ -96,8 +96,8 @@ export function ApplicationsPage() {
         return assessmentScore(application)
       case 'recommendation':
         return aiRecommendation(latestRun(application)) ?? null
-      case 'decision':
-        return decisionOutcome(currentDecision(application)?.outcome)
+      case 'status':
+        return applicantStatuses.indexOf(applicantStatus(application))
       case 'submittedAt':
         return Date.parse(application.submittedAt)
     }
@@ -106,7 +106,9 @@ export function ApplicationsPage() {
     .map((application, index) => ({ application, index, profile: applicantProfile(application) }))
     .filter(
       (row) =>
-        (status === 'all' || applicantReadiness(row.application.documentTypes) === status) &&
+        (status === 'all' ||
+          status === applicantStatus(row.application) ||
+          status === applicantReadiness(row.application.documentTypes)) &&
         `${row.profile.name} ${row.profile.studentId} ${row.application.id}`
           .toLowerCase()
           .includes(search.toLowerCase()),
@@ -139,6 +141,7 @@ export function ApplicationsPage() {
   )
     return <ErrorNotice error={content.scopeUnavailable} />
   const summary = summarizeApplications(scoped)
+  const progress = assessmentProgress(scoped)
   function filter(change: () => void) {
     pagination.resetPage()
     change()
@@ -178,6 +181,11 @@ export function ApplicationsPage() {
       <ErrorNotice error={applications.error} />
       {applications.currentData && (
         <ApplicationSummaryCards summary={summary} totalHint={content.batchHint} />
+      )}
+      {progress.queued + progress.processing > 0 && (
+        <Alert severity="info" role="status">
+          {content.assessing(progress, scoped.length)}
+        </Alert>
       )}
       <MainCard content={false}>
         <Box sx={{ p: 2.5 }}>

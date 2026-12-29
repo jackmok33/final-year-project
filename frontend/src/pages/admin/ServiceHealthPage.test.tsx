@@ -46,10 +46,12 @@ describe('ServiceHealthPage', () => {
   })
 
   it('explains a stopped worker and an unreachable model', () => {
-    show({ ...healthy, model: 'unavailable', worker: 'not responding' })
-    const alerts = screen.getAllByRole('alert').map((alert) => alert.textContent)
-    expect(alerts[0]).toContain('The AI model cannot be reached.')
-    expect(alerts[1]).toContain('Start the assessment worker.')
+    const { unmount } = show({ ...healthy, model: 'unavailable', worker: 'waiting for model' })
+    expect(screen.getByRole('alert')).toHaveTextContent('Queued applicants will wait')
+    expect(screen.getByText('Waiting for the AI model', { exact: true })).toBeInTheDocument()
+    unmount()
+    show({ ...healthy, worker: 'not responding' })
+    expect(screen.getByRole('alert')).toHaveTextContent('Start the assessment worker.')
     expect(screen.getByText('Not responding', { exact: true })).toBeInTheDocument()
   })
 

@@ -8,7 +8,7 @@ import { renderPage } from '../../test/renderPage'
 import { ApplicationFilters } from './ApplicationFilters'
 
 describe('ApplicationFilters', () => {
-  it('offers unique document states and forwards search and quick-sort changes', async () => {
+  it('offers assessment and document states and forwards search and quick-sort changes', async () => {
     const setSearch = vi.fn(),
       setStatus = vi.fn(),
       setSort = vi.fn()
@@ -28,10 +28,18 @@ describe('ApplicationFilters', () => {
     await userEvent.click(screen.getByRole('combobox', { name: 'All status' }))
     expect(screen.getAllByRole('option').map((option) => option.textContent)).toEqual([
       'All status',
-      'Ready',
-      'Missing',
+      'Not started',
+      'Queued',
+      'Processing',
+      'Failed',
+      'Needs review',
+      'Unconditional offer',
+      'Conditional offer',
+      'Rejected',
+      'Documents: Ready',
+      'Documents: Missing',
     ])
-    await userEvent.click(screen.getByRole('option', { name: 'Missing' }))
+    await userEvent.click(screen.getByRole('option', { name: 'Documents: Missing' }))
     expect(setStatus).toHaveBeenCalledWith('missing')
     await userEvent.click(screen.getByRole('combobox', { name: 'Sort by' }))
     await userEvent.click(screen.getByRole('option', { name: 'Highest score' }))

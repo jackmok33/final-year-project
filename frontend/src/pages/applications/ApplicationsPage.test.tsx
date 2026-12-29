@@ -46,6 +46,30 @@ describe('applicant queue', () => {
     ).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /Export/ })).not.toBeInTheDocument()
   })
+  it('reports how far the AI has got and filters applicants by status', async () => {
+    const withStatus = (candidate: string, status: typeof run.status) => ({
+      ...application,
+      id: candidate,
+      candidate,
+      runs: [{ ...run, status }],
+    })
+    apiMocks.useApplicationsQuery.mockReturnValue(
+      queryResult([
+        application,
+        withStatus('Waiting', 'queued'),
+        withStatus('Working', 'running'),
+        withStatus('Broken', 'failed'),
+      ]),
+    )
+    renderPage(<ApplicationsPage />, '/applications', '*')
+    expect(
+      screen.getByText('AI assessment: 1 of 4 done, 1 processing, 1 queued, 1 failed.'),
+    ).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('combobox', { name: 'All status' }))
+    await userEvent.click(screen.getByRole('option', { name: 'Failed' }))
+    expect(screen.getByRole('link', { name: 'View Broken' })).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'View Waiting' })).not.toBeInTheDocument()
+  })
   it('filters source-document readiness independently of search and assessment progress', async () => {
     apiMocks.useApplicationsQuery.mockReturnValue(
       queryResult([
@@ -65,13 +89,13 @@ describe('applicant queue', () => {
     ).not.toBeInTheDocument()
     await userEvent.clear(screen.getByRole('textbox', { name: 'Search applicant' }))
     await userEvent.click(screen.getByRole('combobox', { name: 'All status' }))
-    await userEvent.click(screen.getByRole('option', { name: 'Missing' }))
+    await userEvent.click(screen.getByRole('option', { name: 'Documents: Missing' }))
     expect(screen.getByRole('link', { name: 'View Other applicant' })).toBeInTheDocument()
     expect(
       screen.queryByRole('link', { name: `View ${application.candidate}` }),
     ).not.toBeInTheDocument()
     await userEvent.click(screen.getByRole('combobox', { name: 'All status' }))
-    await userEvent.click(screen.getByRole('option', { name: 'Ready' }))
+    await userEvent.click(screen.getByRole('option', { name: 'Documents: Ready' }))
     expect(screen.getByRole('link', { name: `View ${application.candidate}` })).toBeInTheDocument()
     expect(screen.queryByRole('link', { name: 'View Other applicant' })).not.toBeInTheDocument()
   })
@@ -80,6 +104,7 @@ describe('applicant rows within a ZIP batch', () => {
   const batch: BatchSummary = {
     sequence: 2,
     applicantCount: 2,
+    progress: { assessed: 2, queued: 0, processing: 0, failed: 0 },
     pendingReviewCount: 1,
     id: 'batch/one?',
     programmeId: programme.id,
@@ -290,11 +315,11 @@ describe('applicant column sorting', () => {
     ['Id', ['Zoe', 'Alice', 'Bob', 'Dan'], ['Dan', 'Bob', 'Alice', 'Zoe']],
     ['Name', ['Alice', 'Bob', 'Dan', 'Zoe'], ['Zoe', 'Dan', 'Bob', 'Alice']],
     ['Student ID', ['Bob', 'Dan', 'Alice', 'Zoe'], ['Zoe', 'Alice', 'Dan', 'Bob']],
-    ['State', ['Zoe', 'Bob', 'Alice', 'Dan'], ['Alice', 'Dan', 'Zoe', 'Bob']],
+    ['Documents', ['Zoe', 'Bob', 'Alice', 'Dan'], ['Alice', 'Dan', 'Zoe', 'Bob']],
     ['University', ['Alice', 'Bob', 'Zoe', 'Dan'], ['Zoe', 'Bob', 'Alice', 'Dan']],
     ['Score', ['Zoe', 'Bob', 'Alice', 'Dan'], ['Alice', 'Bob', 'Zoe', 'Dan']],
     ['AI', ['Bob', 'Zoe', 'Alice', 'Dan'], ['Alice', 'Zoe', 'Bob', 'Dan']],
-    ['Decision', ['Zoe', 'Alice', 'Dan', 'Bob'], ['Bob', 'Alice', 'Dan', 'Zoe']],
+    ['Status', ['Dan', 'Alice', 'Zoe', 'Bob'], ['Bob', 'Zoe', 'Alice', 'Dan']],
   ])(
     'toggles %s in both directions and preserves the underlying records',
     async (header, ascending, descending) => {

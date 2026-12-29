@@ -421,14 +421,14 @@ test('search, status filters, score sorting and bounded pagination work on appli
   await expect(page.getByText('No applicants match your filters.')).toBeVisible()
   await page.getByRole('textbox', { name: 'Search applicant', exact: true }).fill('')
   await page.getByRole('combobox', { name: 'All status', exact: true }).click()
-  await expect(page.getByRole('option', { name: 'Missing', exact: true })).toHaveCount(1)
-  await expect(page.getByRole('option', { name: 'Ready', exact: true })).toHaveCount(1)
-  await page.getByRole('option', { name: 'Missing', exact: true }).click()
+  await expect(page.getByRole('option', { name: 'Documents: Missing', exact: true })).toHaveCount(1)
+  await expect(page.getByRole('option', { name: 'Documents: Ready', exact: true })).toHaveCount(1)
+  await page.getByRole('option', { name: 'Documents: Missing', exact: true }).click()
   await expect(page.getByRole('table', { name: 'Applicants' }).getByRole('row')).toHaveCount(6)
   await expect(page.getByRole('link', { name: 'View Sara Soudan', exact: true })).toBeVisible()
   await page.screenshot({ path: info.outputPath('missing-applicants.png'), fullPage: true })
   await page.getByRole('combobox', { name: 'All status', exact: true }).click()
-  await page.getByRole('option', { name: 'Ready', exact: true }).click()
+  await page.getByRole('option', { name: 'Documents: Ready', exact: true }).click()
   await expect(page.getByText('No applicants match your filters.')).toBeVisible()
   await page.getByRole('combobox', { name: 'All status', exact: true }).click()
   await page.getByRole('option', { name: 'All status', exact: true }).click()
@@ -439,11 +439,11 @@ test('search, status filters, score sorting and bounded pagination work on appli
     'Id',
     'Name',
     'Student ID',
-    'State',
+    'Documents',
     'University',
     'Score',
     'AI',
-    'Decision',
+    'Status',
   ]) {
     const column = page.getByRole('columnheader', { name: header, exact: true })
     await column.getByRole('button', { name: header, exact: true }).click()
@@ -720,13 +720,13 @@ test('six document categories preserve both references and four score panels wit
   })
   await expect(readyRow.getByRole('cell').nth(3)).toHaveText('Ready')
   await expect(readyRow.getByRole('cell').nth(6)).toHaveText('—')
-  await expect(readyRow.getByRole('cell').nth(7)).toHaveText('Pending')
+  await expect(readyRow.getByRole('cell').nth(7)).toHaveText('Not started')
   await page.getByRole('combobox', { name: 'All status', exact: true }).click()
-  await page.getByRole('option', { name: 'Ready', exact: true }).click()
+  await page.getByRole('option', { name: 'Documents: Ready', exact: true }).click()
   await expect(readyRow).toBeVisible()
   await page.screenshot({ path: info.outputPath('ready-applicant.png'), fullPage: true })
   await page.getByRole('combobox', { name: 'All status', exact: true }).click()
-  await page.getByRole('option', { name: 'Missing', exact: true }).click()
+  await page.getByRole('option', { name: 'Documents: Missing', exact: true }).click()
   await expect(page.getByText('No applicants match your filters.')).toBeVisible()
   await page.goto(`/applications/${encodeURIComponent(app.id)}`)
   await page.getByRole('tab', { name: 'View documents', exact: true }).click()

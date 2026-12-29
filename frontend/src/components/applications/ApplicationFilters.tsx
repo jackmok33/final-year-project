@@ -1,4 +1,4 @@
-/** Search box and status/decision filters for the applicant table. */
+/** Search box, status and document filter, and sort order for the applicant table. */
 import SearchOutlined from '@ant-design/icons/SearchOutlined'
 import PlusOutlined from '@ant-design/icons/PlusOutlined'
 import { Box, Button, InputAdornment, MenuItem, Stack, TextField } from '@mui/material'
@@ -60,9 +60,14 @@ export function ApplicationFilters({
         slotProps={{ select: { 'aria-label': content.allStatus } }}
       >
         <MenuItem value="all">{content.allStatus}</MenuItem>
-        {Object.entries(content.readinessLabels).map(([value, label]) => (
+        {Object.entries(content.statusLabels).map(([value, label]) => (
           <MenuItem key={value} value={value}>
             {label}
+          </MenuItem>
+        ))}
+        {Object.entries(content.readinessLabels).map(([value, label]) => (
+          <MenuItem key={value} value={value}>
+            {content.documentFilter(label)}
           </MenuItem>
         ))}
       </TextField>

@@ -31,9 +31,13 @@ def test_english_checks_take_turns_with_full_assessments(monkeypatch):
 
     monkeypatch.setattr(worker, "run_english_check", take("english"))
     monkeypatch.setattr(worker, "run_one", take("assessment"))
+    monkeypatch.setattr(worker, "has_waiting", lambda _: any(waiting.values()))
+
+    async def connected():
+        return {}
 
     async def drain():
-        while await worker.run_next(None, None, None, None, None):
+        while await worker.run_next(None, None, None, None, connected):
             pass
 
     asyncio.run(drain())

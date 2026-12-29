@@ -258,8 +258,8 @@ course ownership determine permission. Account changes invalidate late read/save
 `http/httpAdmissions.ts` sends one small request per query and returns the read models in
 `contracts.ts`; components that need the same data at once share a request. Applicant lists
 hold only the latest score and decision. Evidence and earlier runs load with one applicant,
-and never include PDF bytes. `hooks/useLiveQuery.ts` refreshes a page every two seconds
-while the AI is working and every twenty otherwise.
+and never include PDF bytes. `hooks/useLiveQuery.ts` refreshes one applicant every two
+seconds and lists every five while the AI is working, and every twenty otherwise.
 `originalDocument` downloads authenticated PDF Blobs on demand.
 `files/fileStaging.ts` keeps temporary File/ZIP references outside Redux; callers release
 them in finally, including after navigation. ZIP parsing uses `files/zip.ts`; the server

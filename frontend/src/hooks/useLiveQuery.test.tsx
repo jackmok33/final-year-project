@@ -10,7 +10,9 @@ import {
   QUIET_INTERVAL,
   useLiveApplication,
   useLiveApplications,
+  useLiveBatches,
   WORKING_INTERVAL,
+  WORKING_LIST_INTERVAL,
 } from './useLiveQuery'
 
 vi.mock('../app/api', async () => (await import('../test/pageMocks')).apiMocks)
@@ -52,10 +54,26 @@ describe('live applicant queries', () => {
     const { result } = renderHook(() => useLiveApplications(programme.id, { skip: false }))
     expect(result.current.currentData).toHaveLength(2)
     expect(apiMocks.useApplicationsQuery).toHaveBeenLastCalledWith(programme.id, {
-      pollingInterval: WORKING_INTERVAL,
+      pollingInterval: WORKING_LIST_INTERVAL,
       skipPollingIfUnfocused: true,
       refetchOnFocus: true,
       skip: false,
     })
+  })
+
+  it('refreshes batch rows often until every applicant in them is finished', () => {
+    const scope = { programmeId: programme.id, intakeYear: programme.year }
+    const progress = { assessed: 1, queued: 0, processing: 1, failed: 0 }
+    apiMocks.useBatchesQuery.mockReturnValue(queryResult([{ progress }]))
+    const { rerender } = renderHook(() => useLiveBatches(scope, { skip: false }))
+    expect(apiMocks.useBatchesQuery).toHaveBeenLastCalledWith(
+      scope,
+      interval(WORKING_LIST_INTERVAL),
+    )
+    apiMocks.useBatchesQuery.mockReturnValue(
+      queryResult([{ progress: { ...progress, processing: 0, failed: 1 } }]),
+    )
+    rerender()
+    expect(apiMocks.useBatchesQuery).toHaveBeenLastCalledWith(scope, interval(QUIET_INTERVAL))
   })
 })

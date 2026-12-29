@@ -1,5 +1,12 @@
-/** Counts applications by current classified tutor decision for summary cards. */
-import { finalDecision, type ReviewedApplication } from './types'
+/** Counts applications by tutor decision and by AI progress for cards and batch rows. */
+import {
+  applicantStatus,
+  finalDecision,
+  isAssessmentReady,
+  latestRun,
+  type AssessmentProgress,
+  type ReviewedApplication,
+} from './types'
 
 export interface ApplicationSummary {
   total: number
@@ -34,5 +41,20 @@ export function summarizeApplications(
     offers,
     ...counts,
     pending: applications.length - offers - counts.reject,
+  }
+}
+
+/** Count how many applicants the AI has finished, failed or still has to assess. */
+export function assessmentProgress(
+  applications: readonly ReviewedApplication[],
+): AssessmentProgress {
+  const statuses = applications.map(applicantStatus)
+  const count = (status: string) => statuses.filter((value) => value === status).length
+  return {
+    assessed: applications.filter((application) => isAssessmentReady(latestRun(application)))
+      .length,
+    queued: count('queued'),
+    processing: count('processing'),
+    failed: count('failed'),
   }
 }

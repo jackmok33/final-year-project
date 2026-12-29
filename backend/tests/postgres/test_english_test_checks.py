@@ -99,7 +99,8 @@ def test_english_check_is_owned_durable_and_safe_to_retry(pilot_client):
     assert result["result"]["outcome"] == "meets_requirement"
     assert result["result"]["writing"] == 6.5
     assert result["documentId"] == data["documents"][0]["id"] and result["page"] == 1
-    assert app["runs"] == app["decisions"] == []
+    # The check is separate from the full assessment that the upload queued.
+    assert [run["status"] for run in app["runs"]] == ["queued"] and app["decisions"] == []
     assert workspace(client, "tutor-b")["applications"] == []
     with TestClient(create_app()) as another:
         assert workspace(another)["applications"][0]["englishTestCheck"] == result

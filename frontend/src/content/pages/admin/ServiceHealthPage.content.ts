@@ -21,10 +21,12 @@ export const serviceHealthPageContent = {
   workers: {
     working: 'Working',
     idle: 'Idle',
+    'waiting for model': 'Waiting for the AI model',
     'not responding': 'Not responding',
   },
   queueSize: (waiting: number, running: number) => `${waiting} waiting, ${running} running`,
-  modelUnavailable: 'The AI model cannot be reached. New assessments will fail until it is back.',
+  modelUnavailable:
+    'The AI model cannot be reached. Queued applicants will wait and start when it is back.',
   modelNotConfigured: 'No AI model is connected, so applicants cannot be assessed.',
   workerNotResponding: (since: string) =>
     `An assessment has been waiting since ${formatTime(since)}. Start the assessment worker.`,

@@ -108,8 +108,8 @@ tutor's application/document data. All modifications commit before success.
 | `POST /api/v1/programmes` | Create a privately owned course and initial criteria |
 | `PUT /api/v1/programmes/{id}/criteria` | Optimistic, immutable numeric criteria version |
 | `POST /api/v1/accounts`, `PUT /api/v1/accounts/{id}` | Admin account changes; the central administrator is protected |
-| `POST /api/v1/programmes/{id}/applications` | Multipart applicant manifest plus original PDF parts |
-| `POST /api/v1/programmes/{id}/batches` | Multipart batch manifest plus original PDF parts; one transaction |
+| `POST /api/v1/programmes/{id}/applications` | Multipart applicant manifest plus original PDF parts. Queues the applicant's assessment when Qwen is configured. |
+| `POST /api/v1/programmes/{id}/batches` | Multipart batch manifest plus original PDF parts; one transaction. Queues every applicant's assessment, in upload order, when Qwen is configured. |
 | `DELETE /api/v1/applications/{id}` | Confirmed owner deletion and cascading originals |
 | `POST /api/v1/applications/{id}/evaluations` | Queue a full assessment with HTTP 202 when Qwen is configured. Otherwise evaluate a supported synthetic presentation fixture, or return 503. |
 | `POST /api/v1/applications/{id}/english-test-checks` | Queue an English-test check. Returns 202 and the active job ID and status, or 503 when Qwen is not configured. |
@@ -540,7 +540,7 @@ explanations and verified source IDs. The stored programme name supplies course
 context and the initial capability list is common across
 courses. These defaults are a starting point for later prompt calibration.
 
-Any uploaded applicant can be assessed once the API and the worker both have the
+Every uploaded applicant is queued for assessment once the API and the worker both have the
 [Qwen connection settings](#inference-client-and-provider-switch). There is no list of
 approved files, so upload only documents that may be sent to that Qwen server. The API
 uses the settings to decide whether to queue work; only the worker sends documents.
@@ -560,8 +560,9 @@ the same database, model version and private Qwen tunnel:
 python -m app.assessments.flow.worker
 ```
 
-Upload those PDFs in Add applicant. **Request evaluation** and **Re-run AI
-evaluation** queue the workflow. Existing page polling shows progress and the
+Upload those PDFs in Add applicant, or a ZIP of applicant folders. The upload itself
+queues every applicant, in upload order. **Re-run AI evaluation** queues one again, and
+**Request evaluation** queues an applicant that was uploaded before a model was connected. Existing page polling shows progress and the
 saved result. Score breakdown contains all four assessed sections. The worker
 also processes standalone English checks, taking one check between assessments so a
 quick check never waits for the whole queue.
@@ -572,11 +573,13 @@ job. Interrupted jobs become visible failures after their lease expires and
 can be retried. Reruns preserve prior assessments and tutor decisions. Reads
 and mutations enforce active tutor ownership.
 
-The full-assessment worker verifies the configured model connection before
-evaluating a claimed job. An unavailable Qwen endpoint saves a retryable failed
-job instead of a completed assessment. On SIGTERM, the worker cancels the current
-assessment, records the interruption and closes its resources while PostgreSQL
-remains available. Abrupt termination still relies on lease expiry for recovery.
+The worker checks the model connection before it takes a job. While Qwen is off, every
+applicant stays queued and the worker looks again every ten seconds. If the model is lost
+during an assessment, or the worker is stopped with SIGTERM, that job returns to its
+place in the queue instead of saving an incomplete result. `assessment_jobs.attempts`
+(migration `20261229_0008`) counts each start; after three, the job finishes with whatever
+it has, or fails, so one applicant cannot hold up the queue. Abrupt termination still
+relies on lease expiry, which marks the job failed.
 If the database is unavailable when an assessment finishes, the worker keeps the result
 and tries to save it for about two minutes. Its log names each job, and describes errors
 by type, code and line number without quoting applicant data.

@@ -8,6 +8,7 @@ from uuid import uuid4
 from sqlalchemy import select
 
 from app.api import ApiError
+from app.assessments.english_test.jobs import expire_checks
 from app.assessments.english_test.schemas import PROMPT_VERSION, RULE_VERSION
 from app.assessments.flow.config import AssessmentConfig, workflow_fingerprint
 from app.assessments.flow.orchestrator import PreviousAssessment
@@ -31,6 +32,8 @@ from app.transactions import read_transaction, transaction
 
 # Longer than the orchestrator's 30-minute run limit, so a live run never loses its lease.
 LEASE = timedelta(minutes=35)
+# A job that was started this often and still did not finish is marked as failed.
+MAX_ATTEMPTS = 3
 INTERRUPTED = "The assessment worker was interrupted. Retry the evaluation."
 
 
@@ -141,6 +144,8 @@ def queue_run(
             application_id=application.id,
             requested_by=actor.id,
             status="queued",
+            # The database default is the same for a whole upload, which would lose its order.
+            created_at=datetime.now(UTC),
             inputs=inputs,
         )
     )
@@ -169,6 +174,17 @@ def queue_run(
     return {"id": identity, "status": "queued"}
 
 
+def has_waiting(sessions) -> bool:
+    """Whether any assessment or English check is queued, after closing abandoned ones."""
+    with transaction(sessions) as session:
+        expire(session)
+        expire_checks(session, datetime.now(UTC))
+        return any(
+            session.scalar(select(table.id).where(table.status == "queued").limit(1))
+            for table in (AssessmentJob, EnglishTestCheck)
+        )
+
+
 def claim(sessions):
     with transaction(sessions) as session:
         expire(session)
@@ -181,6 +197,7 @@ def claim(sessions):
         )
         if job:
             job.status = "running"
+            job.attempts += 1
             job.lease_until = datetime.now(UTC) + LEASE
             save_run(session, job, {"status": "running"})
         return job
@@ -230,17 +247,37 @@ def load_inputs(sessions, job, config):
         return documents, criteria, load_corrections(application, job.inputs)
 
 
+def held_job(session, job) -> AssessmentJob | None:
+    """The saved job, unless this worker has lost its lease on it."""
+    current = session.scalar(
+        select(AssessmentJob).where(AssessmentJob.id == job.id).with_for_update()
+    )
+    if (
+        current is None
+        or current.status != "running"
+        or current.lease_until != job.lease_until
+        or current.lease_until <= datetime.now(UTC)
+    ):
+        return None
+    return current
+
+
+def requeue(sessions, job) -> bool:
+    """Return an unfinished job to its place in the queue; false once its attempts are used."""
+    with transaction(sessions) as session:
+        current = held_job(session, job)
+        if current is None or current.attempts >= MAX_ATTEMPTS:
+            return False
+        current.status = "queued"
+        current.lease_until = None
+        save_run(session, current, {"status": "queued"})
+        return True
+
+
 def finish(sessions, job, *, result=None, error=None, calls=None, served_model=None):
     with transaction(sessions) as session:
-        current = session.scalar(
-            select(AssessmentJob).where(AssessmentJob.id == job.id).with_for_update()
-        )
-        if (
-            current is None
-            or current.status != "running"
-            or current.lease_until != job.lease_until
-            or current.lease_until <= datetime.now(UTC)
-        ):
+        current = held_job(session, job)
+        if current is None:
             return
         try:
             active_account(session, current.requested_by, tutor=True)

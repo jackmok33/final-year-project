@@ -44,6 +44,7 @@ describe('intake upload batches', () => {
   const batch: BatchSummary = {
     sequence: 2,
     applicantCount: 2,
+    progress: { assessed: 2, queued: 0, processing: 0, failed: 0 },
     pendingReviewCount: 1,
     id: 'batch/one?',
     programmeId: programme.id,
@@ -68,7 +69,7 @@ describe('intake upload batches', () => {
     )
     expect(apiMocks.useBatchesQuery).toHaveBeenCalledWith(
       { programmeId: programme.id, intakeYear: '2025 / 26' },
-      { skip: false },
+      expect.objectContaining({ skip: false }),
     )
     const breadcrumbs = within(screen.getByRole('navigation', { name: 'Breadcrumb' }))
     expect(breadcrumbs.getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual([
@@ -241,7 +242,10 @@ describe('intake upload batches', () => {
       ]),
     )
     renderPage(<UploadBatchesPage />, '/batches', '*')
-    expect(apiMocks.useApplicationsQuery).toHaveBeenCalledWith(programme.id, { skip: false })
+    expect(apiMocks.useApplicationsQuery).toHaveBeenCalledWith(
+      programme.id,
+      expect.objectContaining({ skip: false }),
+    )
     expect(screen.getByRole('region', { name: 'Intake overview' })).toBeInTheDocument()
     summaryValue('Applications', '6')
     summaryValue('Offers', '1')
@@ -335,7 +339,7 @@ describe('intake upload batches', () => {
     renderPage(<UploadBatchesPage />, '/batches', '*')
     expect(apiMocks.useBatchesQuery).toHaveBeenCalledWith(
       { programmeId: programme.id, intakeYear: '2025 / 26' },
-      { skip: false },
+      expect.objectContaining({ skip: false }),
     )
     expect(screen.queryByRole('link', { name: 'Back' })).not.toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Programme' })).toHaveAttribute('href', '/programmes')
@@ -349,7 +353,16 @@ describe('intake upload batches', () => {
       within(table)
         .getAllByRole('columnheader')
         .map((cell) => cell.textContent),
-    ).toEqual(['Batch', 'Date', 'Applicants', 'Unconditional', 'Conditional', 'Reject', 'Pending'])
+    ).toEqual([
+      'Batch',
+      'Date',
+      'Applicants',
+      'AI assessment',
+      'Unconditional',
+      'Conditional',
+      'Reject',
+      'Pending',
+    ])
     expect(within(table).getAllByRole('row')).toHaveLength(3)
     expect(within(table).getByRole('row', { name: /Batch 2/ }).lastElementChild).toHaveTextContent(
       '1',

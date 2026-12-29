@@ -1,6 +1,7 @@
 /** Display labels for domain values: outcomes, document types and readiness states. */
 import type {
   ApplicantReadiness,
+  ApplicantStatus,
   DocumentType,
   Outcome,
   SectionKey,
@@ -37,6 +38,16 @@ export const domainLabelsContent = {
     completed: 'completed',
     failed: 'failed',
   } satisfies Record<Workflow | 'not evaluated', string>,
+  applicantStatusLabels: {
+    'not started': 'Not started',
+    queued: 'Queued',
+    processing: 'Processing',
+    failed: 'Failed',
+    'needs review': 'Needs review',
+    'unconditional offer': 'Unconditional offer',
+    'conditional offer': 'Conditional offer',
+    rejected: 'Rejected',
+  } satisfies Record<ApplicantStatus, string>,
   readinessLabels: {
     ready: 'Ready',
     missing: 'Missing',

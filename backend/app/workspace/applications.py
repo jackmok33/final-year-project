@@ -6,6 +6,8 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.api import ApiError
+from app.assessments.flow.config import AssessmentConfig
+from app.assessments.flow.jobs import queue_run
 from app.audit import record_audit
 from app.auth.permissions import active_account, owned_application, owned_programme
 from app.documents.limits import MAX_APPLICATION_PAGES
@@ -39,7 +41,9 @@ def create_applications(
     programme_id: str,
     manifest: ApplicationManifest | BatchManifest,
     files: list[tuple[str, ValidatedPdf]],
+    config: AssessmentConfig,
 ) -> dict:
+    """Save the applicants and, when the AI model is connected, queue each one for assessment."""
     batch = isinstance(manifest, BatchManifest)
     intake = _normal_intake(manifest.intake_year)
     applicants = manifest.applications if batch else [manifest]
@@ -128,6 +132,9 @@ def create_applications(
                     )
                 )
             record_audit(session, actor, "Create application", app.id)
+            # A course from before saved criteria can still receive uploads.
+            if config.enabled and programme.active_rubric_id:
+                queue_run(session, actor, app, config)
         result = {"id": target.id if batch else first_id, "batchId": target.id}
     return result
 

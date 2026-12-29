@@ -2,7 +2,17 @@
 
 from datetime import datetime
 
-from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Index, String, Text, func, text
+from sqlalchemy import (
+    CheckConstraint,
+    DateTime,
+    ForeignKey,
+    Index,
+    Integer,
+    String,
+    Text,
+    func,
+    text,
+)
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -37,4 +47,6 @@ class AssessmentJob(Base):
     inputs: Mapped[dict] = mapped_column(JSONB)
     # Every model call with its raw reply. Private applicant data; no API returns it.
     model_calls: Mapped[list | None] = mapped_column(JSONB(none_as_null=True))
+    # How often a worker has started this job, so one that keeps stopping is not retried for ever.
+    attempts: Mapped[int] = mapped_column(Integer, server_default=text("0"))
     lease_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

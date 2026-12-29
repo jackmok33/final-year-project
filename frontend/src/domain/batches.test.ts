@@ -37,6 +37,7 @@ describe('batches', () => {
       {
         ...batch,
         applicantCount: 2,
+        progress: { assessed: 2, queued: 0, processing: 0, failed: 0 },
         conditionalCount: 1,
         unconditionalCount: 0,
         rejectCount: 0,
