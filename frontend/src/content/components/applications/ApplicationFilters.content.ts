@@ -3,6 +3,8 @@ import { domainLabelsContent } from '../../domain/types.content'
 import { applicationTableContent } from './ApplicationTable.content'
 export const applicationFiltersContent = {
   readinessLabels: domainLabelsContent.readinessLabels,
+  statusLabels: domainLabelsContent.applicantStatusLabels,
+  documentFilter: (label: string) => `${applicationTableContent.documents}: ${label}`,
   search: 'Search applicant',
   allStatus: 'All status',
   sort: 'Sort by',
@@ -14,11 +16,11 @@ export const applicationFiltersContent = {
     id: applicationTableContent.id,
     name: applicationTableContent.name,
     studentId: applicationTableContent.studentId,
-    state: applicationTableContent.state,
+    documents: applicationTableContent.documents,
     university: applicationTableContent.university,
     score: applicationTableContent.score,
     recommendation: applicationTableContent.ai,
-    decision: applicationTableContent.decision,
+    status: applicationTableContent.status,
     submittedAt: 'Submission date',
   },
   columnSort: (column: string, direction: 'asc' | 'desc') =>

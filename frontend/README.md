@@ -142,7 +142,8 @@ generic old offer must receive an explicit Conditional/Unconditional decision
 before it counts as a current classified offer. Original records remain stored. AI recommendations
 do not count as tutor decisions.
 
-Use the Mantis ZIP drop area to drop or browse for a ZIP, then **Upload batch**.
+Use the Mantis ZIP drop area to drop or browse for a ZIP, then **Upload batch**. Every
+applicant in it is queued for AI assessment, and the batch row shows how many are done.
 The overview and upload area appear only in Batches; the other tabs show their
 own content. Switching tabs preserves the selected ZIP until leaving the intake.
 The selected tab survives refresh in the URL; `/criteria` opens the same workspace
@@ -205,31 +206,35 @@ statement, application form, English test report and references. Add references
 in one selection or incrementally and remove each independently. A failed
 multi-reference selection adds none of that selection and preserves earlier
 valid references. All originals are available through View documents.
-New uploads receive no invented facts, scores or recommendations. Uploads are
-not yet sent to FastAPI or PostgreSQL.
+New uploads receive no invented facts, scores or recommendations. When a model is
+connected, the upload queues the applicant for AI assessment.
 
 ## Applicant review
 
 A batch has searchable, filterable and sortable applicant rows: Id, Name, Student
-ID, State, University, Score, AI, Decision and Actions. The eye/name opens review;
+ID, Documents, University, Score, AI, Status and Actions. The eye/name opens review;
 the delete action requires confirmation and removes only that applicant and PDFs.
 Every data-column heading toggles ascending/descending sorting; Actions remains
 reserved for buttons. Numeric IDs/scores sort numerically, equal values keep their
 original order, and missing scores/universities stay last in both directions.
 Sorting covers all filtered rows before pagination and returns to page one; the
 quick-sort selector reflects the selected column/direction.
-State describes document completeness: **Ready** requires all six categories,
+Status follows one applicant from upload to decision: **Not started**, **Queued**,
+**Processing**, **Failed**, **Needs review**, then the tutor's **Unconditional offer**,
+**Conditional offer** or **Rejected**. The filter offers the same values, and a line above
+the table counts how many are done, processing, queued and failed while the AI works.
+Documents describes document completeness: **Ready** requires all six categories,
 including at least one reference; **Missing** means a category is absent. The table,
-two-option filter, sorting and CSV use the same projection from linked document
+filter, sorting and CSV use the same projection from linked document
 records. A tutor decision or completed AI run does not make missing documents ready.
 Older three-document examples therefore remain Missing. Uploading all six categories
-can produce Ready while AI remains unavailable and the tutor decision is Pending.
+can produce Ready while the assessment is still queued.
 Queued, failed and unassessed cases never expose precomputed scores as completed
 results. Decisions from older assessments remain saved; the current result stays pending.
 
-The AI field contains **Unconditional**, **Conditional** or **Reject**. The tutor
-Decision field contains those values or **Pending**. Missing/unfinished AI results
-show `—`; processing status remains available in the assessment. The same projection is used in the applicant
+The AI field contains **Unconditional**, **Conditional** or **Reject**, and the tutor's
+decision those values or **Pending**. Missing/unfinished AI results
+show `—`. The same projection is used in the applicant
 summary, sorting and CSV export. Pending is derived when no current classified
 decision exists, rather than saved as a fourth tutor outcome.
 
@@ -351,7 +356,8 @@ course ownership and attribution; account deletion is not exposed.
 **Service health** (`/admin/health`) reads `GET /service-status`, with a manual Refresh
 status action. It shows whether the AI model answers, whether the assessment worker is
 taking jobs, and how many assessments are waiting. A worker that leaves a job waiting for
-more than 30 seconds with nothing running is shown as not responding.
+more than 30 seconds with nothing running is shown as not responding. While the model is
+off the worker leaves the queue alone, so it is shown as waiting for the AI model.
 
 Browser backup/restore, simulated service controls, programme settings, applicant
 deletion, maintenance logs and reset controls are removed from the admin interface.
@@ -375,7 +381,7 @@ validates the workspace envelope before showing it. See the [code guide](src/REA
 Imported synthetic examples can be re-evaluated by the server's deterministic mock.
 The server loads trusted stored criteria and documents and saves each new run
 atomically. Real uploads receive no invented identities, extraction or scores.
-Their evaluation requests fail honestly until the server has a Qwen connection.
+Without a Qwen connection they are saved unassessed, and evaluation requests fail honestly.
 Positive reference weights require the future four-section evaluator. The
 [English test check](../backend/README.md#english-test-check) is separate,
 under **Review flag** for an uploaded IELTS report. The

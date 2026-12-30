@@ -23,8 +23,8 @@ scoring/recommendation routing, and tutors retain the final decision.
   summary node. Each agent owns its active prompt/rubric in its named assessment
   folder; `shared/` owns common execution and `flow/` owns orchestration/jobs.
   See the [assessment code map](backend/app/assessments/README.md).
-  Any uploaded applicant can be queued from the tutor UI once the Qwen connection
-  is configured; a Python worker processes the queue. UCL SSO remains future work.
+  Every upload, single or ZIP, queues its applicants for assessment once the Qwen
+  connection is configured; a Python worker processes the queue. UCL SSO remains future work.
 - Hosted development architecture: React, FastAPI, one Python assessment worker
   and PostgreSQL run on a separate AWS `t3.medium` app VM. The worker calls
   Qwen3.5-9B FP8 through vLLM on the existing `g6.xlarge`, using an app-owned
@@ -161,8 +161,8 @@ Paths here are relative to `frontend/src/`:
 - `services/http/responses.ts`: Zod schemas that check every server response, and an
   applicant's linked records, before Redux/UI. Change them together with
   `backend/app/workspace/records.py`. No fallback to browser storage.
-- `hooks/useLiveQuery.ts`: refresh applicant pages every two seconds while the AI is
-  working and every twenty otherwise. Do not add shorter fixed polling to a page.
+- `hooks/useLiveQuery.ts`: while the AI is working, refresh one applicant every two
+  seconds and lists every five; otherwise every twenty. Do not add shorter fixed polling to a page.
 - `domain/applicationSummary.ts` counts current classified decisions. Callers own
   programme/intake/batch scoping. `domain/documentLimits.ts` owns PDF size/page rules
   shared by forms, parsing and ZIP import.
@@ -258,15 +258,18 @@ and migrations; never reset saved data to simplify UI.
   to Programme; historical deletion markers remain stored.
 - The nested intake workspace has page-level Batches / Admission criteria / Analytics tabs. The
   Batches tab contains Applications, Offers, Rejected and Pending reviews,
-  then ZIP upload and numbered batch rows with date/time and outcome counts.
+  then ZIP upload and numbered batch rows with date/time, AI progress and outcome counts.
   Other tabs show their own content. URL selection survives refresh; `/criteria`
   selects the criteria tab. A selected ZIP survives tab switching within the intake.
-- Batch applicant tables have Id, Name, Student ID, State, University, Score, AI,
-  Decision and Actions. All eight data headers sort; Actions does not. Sort before
+- Batch applicant tables have Id, Name, Student ID, Documents, University, Score, AI,
+  Status and Actions. All eight data headers sort; Actions does not. Sort before
   pagination, reset on sort changes, preserve equal-value order, and keep missing
   scores/universities last in either direction. Search/filter/pagination are real.
   Applicant deletion requires owner confirmation; Add applicant retains its batch.
-  State is document readiness: Ready requires every document category, with at
+  Status comes from `applicantStatus()`: Not started, Queued, Processing, Failed, Needs
+  review, then the tutor's Unconditional offer, Conditional offer or Rejected. It never
+  shows the AI's recommendation as an outcome; that stays in the AI column.
+  Documents is document readiness: Ready requires every document category, with at
   least one reference; otherwise Missing. `ApplicationListItem.documentTypes` is
   derived from linked source records in the query adapter, never persisted on the
   application. Table/filter/sort/CSV use `applicantReadiness()` consistently.
@@ -472,7 +475,10 @@ there is no list of approved PDFs. Without them, only the scripted samples can b
 evaluated. Run one
 `python -m app.assessments.flow.worker` process to handle both job types. Restart
 the worker after prompt or rubric edits. Jobs pin the workflow fingerprint;
-mismatched queued jobs fail and need a new manual submission. Routine tests use
+mismatched queued jobs fail and need a new manual submission.
+The worker checks the model before it takes a job, so applicants stay queued while the
+model is off. A job cut short by a lost model or a stopped worker returns to its place,
+up to three attempts; do not turn an outage into a failed or incomplete result. Routine tests use
 synthetic PDFs and a fake model, never real applicants. General upload
 limits are broader than the assessment's
 supported bounds; unsupported or insufficient evidence must remain explicit.

@@ -3,15 +3,16 @@ import { domainLabelsContent } from '../../domain/types.content'
 import { workspaceLabels } from '../../domain/workspace.content'
 export const applicationTableContent = {
   readinessLabels: domainLabelsContent.readinessLabels,
+  statusLabels: domainLabelsContent.applicantStatusLabels,
   applicants: workspaceLabels.applicants,
   id: 'Id',
   name: 'Name',
   studentId: 'Student ID',
-  state: 'State',
+  documents: 'Documents',
   university: 'University',
   score: 'Score',
   ai: workspaceLabels.ai,
-  decision: workspaceLabels.decision,
+  status: 'Status',
   actions: 'Actions',
   openApplicant: (name: string) => `View ${name}`,
   notAvailable: workspaceLabels.notAvailable,

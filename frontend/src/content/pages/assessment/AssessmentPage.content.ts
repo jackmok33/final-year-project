@@ -1,11 +1,13 @@
 /** Display copy and accessibility labels for AssessmentPage. */
 import { workspaceLabels } from '../../domain/workspace.content'
-import { textValue, type ContentValue } from '../../formatText'
+import type { Workflow } from '../../../domain/types'
 import { batchListContent } from '../../components/batches/BatchList.content'
 
 export const assessmentPageContent = {
-  processingMessage: (status: ContentValue) =>
-    `Evaluation ${textValue(status)}. This run will finish even if you refresh.`,
+  processingMessage: (status?: Workflow) =>
+    status === 'queued'
+      ? 'Waiting for AI assessment. Applicants are assessed one at a time, and this one starts by itself when its turn comes.'
+      : 'AI assessment in progress. It will finish even if you leave this page.',
   readyForReview: 'Ready for review',
   requestEvaluation: 'Request evaluation',
   reEvaluate: 'Re-run AI evaluation',

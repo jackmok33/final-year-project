@@ -31,6 +31,9 @@ def status(saved_document, db_engine, db_session, monkeypatch):
     return read
 
 
+served = httpx.MockTransport(lambda _: httpx.Response(200, json={"data": [{"id": SETTINGS.model}]}))
+
+
 def queue_check(db_session, document, **values):
     db_session.add(
         EnglishTestCheck(
@@ -56,12 +59,15 @@ def test_an_empty_queue_is_idle_and_a_missing_model_is_not_an_error(status):
 
 
 def test_a_job_nobody_picks_up_means_the_worker_is_not_responding(
-    status, db_session, saved_document
+    status, db_session, saved_document, monkeypatch
 ):
     waiting = datetime.now(UTC) - timedelta(minutes=5)
     queue_check(db_session, saved_document, status="queued", created_at=waiting)
+    # Without a model the worker leaves the queue alone, so waiting says nothing about it.
     report = status()
-    assert report["worker"] == "not responding" and report["queue"]["waiting"] == 1
+    assert report["worker"] == "waiting for model" and report["queue"]["waiting"] == 1
+    connect_qwen(monkeypatch)
+    assert status(served)["worker"] == "not responding"
 
 
 def test_a_running_job_means_the_worker_is_working(status, db_session, saved_document):
@@ -73,9 +79,6 @@ def test_a_running_job_means_the_worker_is_working(status, db_session, saved_doc
 
 def test_the_model_is_asked_whether_it_is_available(status, monkeypatch):
     connect_qwen(monkeypatch)
-    served = httpx.MockTransport(
-        lambda _: httpx.Response(200, json={"data": [{"id": SETTINGS.model}]})
-    )
     assert status(served)["model"] == "available"
 
     def offline(_request):

@@ -38,8 +38,10 @@ def read_queue(sessions: sessionmaker[Session], subject: str) -> AssessmentQueue
         return AssessmentQueue(waiting=waiting, running=running, oldest_waiting_since=oldest)
 
 
-def worker_state(queue: AssessmentQueue) -> str:
+def worker_state(queue: AssessmentQueue, model: str) -> str:
     if queue.running:
         return "working"
+    if queue.waiting and model != "available":
+        return "waiting for model"
     waited = queue.oldest_waiting_since and datetime.now(UTC) - queue.oldest_waiting_since
     return "not responding" if waited and waited > PICKUP_LIMIT else "idle"

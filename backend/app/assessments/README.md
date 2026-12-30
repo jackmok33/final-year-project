@@ -57,7 +57,8 @@ assessments/
 
 ## Following an assessment
 
-`review/routes.py` queues a full assessment through `flow/jobs.py`. The worker
+An upload (`workspace/applications.py`) queues a full assessment for each applicant, and
+`review/routes.py` queues a repeat, both through `flow/jobs.py`. The worker
 loads its pinned documents and course criteria, then invokes the orchestrator.
 Academic, CV, statement and references each use `SectionWorkflow` in
 `shared/specialist.py` with their own prompt and rubric. This keeps evidence

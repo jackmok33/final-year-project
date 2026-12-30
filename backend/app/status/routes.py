@@ -35,8 +35,5 @@ async def service_status(
     from app.status.service import read_queue, worker_state
 
     queue = await run_in_threadpool(read_queue, sessions, subject)
-    return ServiceStatus(
-        model=await _model_state(request.app.state.inference_client),
-        worker=worker_state(queue),
-        queue=queue,
-    )
+    model = await _model_state(request.app.state.inference_client)
+    return ServiceStatus(model=model, worker=worker_state(queue, model), queue=queue)

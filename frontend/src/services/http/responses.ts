@@ -284,7 +284,7 @@ export const responses = {
     .refine(isConsistent),
   serviceStatus: z.object({
     model: z.enum(['available', 'unavailable', 'not configured']),
-    worker: z.enum(['working', 'idle', 'not responding']),
+    worker: z.enum(['working', 'idle', 'waiting for model', 'not responding']),
     queue: z.object({
       waiting: z.int().min(0),
       running: z.int().min(0),

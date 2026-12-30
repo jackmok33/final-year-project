@@ -21,5 +21,5 @@ class ServiceStatus(ApiModel):
 
     model: Literal["available", "unavailable", "not configured"]
     # A stopped worker leaves assessments waiting for ever, so say so plainly.
-    worker: Literal["working", "idle", "not responding"]
+    worker: Literal["working", "idle", "waiting for model", "not responding"]
     queue: AssessmentQueue

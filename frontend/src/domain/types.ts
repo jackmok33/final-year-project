@@ -268,6 +268,7 @@ export interface NumberedBatch extends UploadBatch {
 }
 export interface BatchSummary extends NumberedBatch {
   applicantCount: number
+  progress: AssessmentProgress
   pendingReviewCount: number
   rejectCount?: number
   conditionalCount?: number
@@ -290,6 +291,44 @@ export function currentDecision<D extends DecisionSummary>(app: {
 export function finalDecision(app: ReviewedApplication) {
   const decision = currentDecision(app)
   return decision && isTutorOutcome(decision.outcome) ? decision : undefined
+}
+
+/** Where an applicant is between upload and the tutor's decision, in that order. */
+export const applicantStatuses = [
+  'not started',
+  'queued',
+  'processing',
+  'failed',
+  'needs review',
+  'unconditional offer',
+  'conditional offer',
+  'rejected',
+] as const
+export type ApplicantStatus = (typeof applicantStatuses)[number]
+
+const decidedStatus: Record<TutorOutcome, ApplicantStatus> = {
+  Unconditional: 'unconditional offer',
+  Conditional: 'conditional offer',
+  Reject: 'rejected',
+}
+
+/** Offers and rejections are the tutor's decisions, never the AI's recommendation. */
+export function applicantStatus(app: ReviewedApplication): ApplicantStatus {
+  const run = latestRun(app)
+  if (!run) return 'not started'
+  if (run.status === 'queued') return 'queued'
+  if (run.status === 'running') return 'processing'
+  const outcome = finalDecision(app)?.outcome
+  if (isTutorOutcome(outcome)) return decidedStatus[outcome]
+  return isAssessmentReady(run) ? 'needs review' : 'failed'
+}
+
+/** How far the AI has got through a group of applicants. */
+export interface AssessmentProgress {
+  assessed: number
+  queued: number
+  processing: number
+  failed: number
 }
 
 export function assessmentScore(app: ReviewedApplication): number | null {

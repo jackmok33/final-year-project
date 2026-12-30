@@ -10,12 +10,7 @@ import { Alert, Box, Button, Stack } from '@mui/material'
 import { lazy, Suspense, useState } from 'react'
 import { useNavigate, useSearchParams, useLocation, useParams } from 'react-router-dom'
 import { PROGRAMMES_PATH, batchPath, intakePath, intakeYearFromSegment } from '../../app/paths'
-import {
-  useApplicationsQuery,
-  useBatchesQuery,
-  useCommandMutation,
-  useRubricsQuery,
-} from '../../app/api'
+import { useCommandMutation, useRubricsQuery } from '../../app/api'
 import { useWorkspace } from '../../hooks/useWorkspace'
 import { BatchList } from '../../components/batches/BatchList'
 import { ZipUploadPanel } from '../../components/batches/ZipUploadPanel'
@@ -33,6 +28,7 @@ import {
 import { csvCell } from '../../domain/rules'
 import { downloadBlob } from '../../components/shared/files'
 import { useContent } from '../../hooks/useContent'
+import { useLiveApplications, useLiveBatches } from '../../hooks/useLiveQuery'
 import { usePagination } from '../../hooks/usePagination'
 import { useIsMounted } from '../../hooks/useIsMounted'
 import { summarizeApplications } from '../../domain/applicationSummary'
@@ -81,12 +77,12 @@ function BatchUploadController({ workspace }: { workspace: ReturnType<typeof use
   const tab = requestedTab === 'criteria' || requestedTab === 'analytics' ? requestedTab : 'batches'
   const { programme, intakeYear, isLoading, error } = workspace
   const year = intakeYear ?? programme?.year ?? ''
-  const batches = useBatchesQuery(
+  const batches = useLiveBatches(
     { programmeId: programme?.id ?? '', intakeYear: year },
     { skip: !programme },
   )
   const pagination = usePagination(batches.currentData?.length ?? 0, 10)
-  const applications = useApplicationsQuery(programme?.id ?? '', { skip: !programme })
+  const applications = useLiveApplications(programme?.id ?? '', { skip: !programme })
   const criteria = useRubricsQuery(programme?.id ?? '', { skip: !programme })
   const [file, setFile] = useState<File>()
   const [uploadError, setUploadError] = useState<unknown>()

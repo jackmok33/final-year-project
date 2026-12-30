@@ -205,7 +205,8 @@ def list_applications(
                 Application.review_state["decisions"][-1].label("decision"),
             )
             .where(Application.programme_id == programme.id)
-            .order_by(Application.submitted_at, Application.id)
+            # A whole batch shares one time, so list it by name as its queue runs.
+            .order_by(Application.submitted_at, Application.candidate_reference, Application.id)
         ).all()
         interrupted = interrupted_runs(session)
         return [

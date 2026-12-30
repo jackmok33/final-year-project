@@ -177,7 +177,13 @@ async def _create(programme_id: str, request: Request, subject: str, sessions, *
     try:
         manifest, files = await read_upload(request, batch=batch)
         return await run_in_threadpool(
-            create_applications, sessions, subject, programme_id, manifest, files
+            create_applications,
+            sessions,
+            subject,
+            programme_id,
+            manifest,
+            files,
+            request.app.state.assessment_config,
         )
     finally:
         request.app.state.document_upload_slots.release()

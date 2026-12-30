@@ -1,7 +1,7 @@
 /** Tests for applicationSummary.ts. */
 import { describe, expect, it } from 'vitest'
 import { application, run } from '../test/fixtures'
-import { summarizeApplications } from './applicationSummary'
+import { assessmentProgress, summarizeApplications } from './applicationSummary'
 import type { Application, Decision } from './types'
 
 function decided(outcome: Decision['outcome'], runId = run.id): Application {
@@ -74,5 +74,22 @@ describe('summarizeApplications', () => {
       reject: 1,
       pending: 0,
     })
+  })
+})
+
+describe('assessmentProgress', () => {
+  it('separates finished, waiting and failed applicants and leaves out unstarted ones', () => {
+    const withRun = (status: typeof run.status) => ({ ...application, runs: [{ ...run, status }] })
+    expect(
+      assessmentProgress([
+        decided('Reject'),
+        withRun('awaiting review'),
+        withRun('queued'),
+        withRun('queued'),
+        withRun('running'),
+        withRun('failed'),
+        { ...application, runs: [] },
+      ]),
+    ).toEqual({ assessed: 2, queued: 2, processing: 1, failed: 1 })
   })
 })

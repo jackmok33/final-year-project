@@ -42,11 +42,11 @@ describe('Mantis applicant table', () => {
       'Id',
       'Name',
       'Student ID',
-      'State',
+      'Documents',
       'University',
       'Score',
       'AI',
-      'Decision',
+      'Status',
       'Actions',
     ])
     expect(screen.getByRole('link', { name: `View ${application.candidate}` })).toHaveAttribute(
@@ -56,7 +56,7 @@ describe('Mantis applicant table', () => {
     expect(cells()[5]).toHaveTextContent(String(run.overall))
     expect(cells()[3]).toHaveTextContent('Missing')
     expect(cells()[6]).toHaveTextContent('Unconditional')
-    expect(cells()[7]).toHaveTextContent('Pending')
+    expect(cells()[7]).toHaveTextContent('Needs review')
   })
   it('uses each applicant’s actual batch for both its name link and View action', () => {
     const batched = { ...application, id: 'APP/1', batchId: 'batch/one' }
@@ -70,16 +70,18 @@ describe('Mantis applicant table', () => {
     fireEvent.click(screen.getByRole('button', { name: `View ${batched.candidate}` }))
     expect(screen.getByLabelText('Current URL')).toHaveTextContent(destination)
   })
-  it.each(['queued', 'running', 'failed'] as const)(
-    'does not expose scores for %s runs',
-    (status) => {
-      show([{ ...completeApplicationListItem, runs: [{ ...run, status }] }])
-      expect(cells()[3]).toHaveTextContent('Ready')
-      expect(cells()[5]).toHaveTextContent('—')
-      expect(cells()[6]).toHaveTextContent('—')
-      expect(within(cells()[6]).queryByText('Unconditional')).not.toBeInTheDocument()
-    },
-  )
+  it.each([
+    ['queued', 'Queued'],
+    ['running', 'Processing'],
+    ['failed', 'Failed'],
+  ] as const)('shows progress but no scores for %s runs', (status, label) => {
+    show([{ ...completeApplicationListItem, runs: [{ ...run, status }] }])
+    expect(cells()[3]).toHaveTextContent('Ready')
+    expect(cells()[5]).toHaveTextContent('—')
+    expect(cells()[6]).toHaveTextContent('—')
+    expect(cells()[7]).toHaveTextContent(label)
+    expect(within(cells()[6]).queryByText('Unconditional')).not.toBeInTheDocument()
+  })
   it('keeps the recommendation separate from the current tutor decision', () => {
     show([
       {
@@ -95,16 +97,16 @@ describe('Mantis applicant table', () => {
     ])
     expect(cells()[5]).toHaveTextContent('—')
     expect(cells()[6]).toHaveTextContent('Conditional')
-    expect(cells()[7]).toHaveTextContent('Reject')
+    expect(cells()[7]).toHaveTextContent('Rejected')
     expect(cells()[3]).toHaveTextContent('Missing')
   })
   it('shows Ready for all document categories even before assessment or a tutor decision', () => {
     show([{ ...completeApplicationListItem, runs: [], decisions: [] }])
     expect(cells()[3]).toHaveTextContent('Ready')
     expect(cells()[5]).toHaveTextContent('—')
-    expect(cells()[7]).toHaveTextContent('Pending')
+    expect(cells()[7]).toHaveTextContent('Not started')
   })
-  it('treats old-run decisions as pending and new uploads as unassessed', () => {
+  it('treats old-run decisions as needing review and new uploads as unassessed', () => {
     show([
       { ...application, id: 'APP-NEW', runs: [], decisions: [] },
       {
@@ -118,7 +120,7 @@ describe('Mantis applicant table', () => {
       },
     ])
     expect(cells(1)[6]).toHaveTextContent('—')
-    expect(cells(2)[7]).toHaveTextContent('Pending')
+    expect(cells(2)[7]).toHaveTextContent('Needs review')
     expect(within(cells(2)[7]).queryByText('Reject')).not.toBeInTheDocument()
   })
   it('requests deletion without deleting on row selection', () => {

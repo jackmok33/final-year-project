@@ -22,6 +22,7 @@ const batch = (sequence: number, counts: Partial<BatchSummary> = {}): BatchSumma
   uploadedBy: 'tutor-a',
   filename: 'applicants.zip',
   source: 'zip',
+  progress: { assessed: 0, queued: 0, processing: 0, failed: 0 },
   sequence,
   applicantCount: 5,
   pendingReviewCount: 0,

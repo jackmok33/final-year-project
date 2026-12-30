@@ -1,4 +1,4 @@
-/** Numbered upload batches with date/time and outcome counts. */
+/** Numbered upload batches with date/time, AI progress and outcome counts. */
 import FolderOutlined from '@ant-design/icons/FolderOutlined'
 import {
   Chip,
@@ -20,6 +20,7 @@ import { useContent } from '../../hooks/useContent'
 import EmptyTable from '../../mantis/components/EmptyTable'
 import TablePagination from '../../mantis/components/TablePagination'
 import { ErrorNotice, Loading } from '../shared/common'
+import LinearWithLabel from '../../mantis/components/LinearWithLabel'
 import MainCard from '../../mantis/components/MainCard'
 import Avatar from '../../mantis/components/Avatar'
 import { displayTime } from '../shared/files'
@@ -53,13 +54,14 @@ export function BatchList({
         batches && (
           <>
             <TableContainer>
-              <Table aria-label={content.batches} sx={{ minWidth: 850 }}>
+              <Table aria-label={content.batches} sx={{ minWidth: 1000 }}>
                 <TableHead>
                   <TableRow>
                     {[
                       content.batch,
                       content.date,
                       content.applicants,
+                      content.assessment,
                       content.unconditional,
                       content.conditional,
                       content.reject,
@@ -96,6 +98,19 @@ export function BatchList({
                         {displayTime(batch.uploadedAt)}
                       </TableCell>
                       <TableCell align="center">{batch.applicantCount}</TableCell>
+                      <TableCell>
+                        <LinearWithLabel
+                          value={(100 * batch.progress.assessed) / (batch.applicantCount || 1)}
+                          label={content.assessed(batch.progress.assessed, batch.applicantCount)}
+                          labelWidth={65}
+                          sx={{ minWidth: 150 }}
+                        />
+                        {batch.progress.failed > 0 && (
+                          <Typography variant="caption" color="error">
+                            {content.failed(batch.progress.failed)}
+                          </Typography>
+                        )}
+                      </TableCell>
                       <OutcomeCount count={batch.unconditionalCount ?? 0} color="success" />
                       <OutcomeCount count={batch.conditionalCount ?? 0} color="info" />
                       <OutcomeCount count={batch.rejectCount ?? 0} color="error" />

@@ -65,11 +65,8 @@ test('full assessment flow saves four section scores and an overall summary', as
   await expect(page.getByText('6 / 100 pages per application', { exact: true })).toBeVisible()
   await page.getByRole('button', { name: 'Create application', exact: true }).click()
   await expect(page).toHaveURL(/\/applications\/[a-f0-9-]{36}$/)
-  const queued = page.waitForResponse(
-    (response) => response.url().endsWith('/evaluations') && response.request().method() === 'POST',
-  )
-  await page.getByRole('button', { name: 'Request evaluation', exact: true }).click()
-  expect((await queued).status()).toBe(202)
+  // The upload starts the assessment; nobody has to ask for it.
+  await expect(page.getByText('Waiting for AI assessment.', { exact: false })).toBeVisible()
   await processFullAssessment()
   const saved = await dataset(page)
   const record = saved.applications.find((app) => app.candidate === 'SYNTHETIC-FULL-FLOW')!
@@ -194,7 +191,7 @@ test('English test check populates the evidence summary and opens the original r
     writing: 6.5,
     speaking: 7,
   })
-  expect(app.runs).toEqual([])
+  expect(app.runs.map((run) => run.status)).toEqual(['queued'])
   await page.getByRole('tab', { name: 'AI recommendation', exact: true }).click()
   const recommendation = page.getByRole('tabpanel')
   await expect(recommendation.getByRole('heading', { name: 'Evidence summary' })).toBeVisible()
