@@ -79,9 +79,9 @@ ignored `output/`. Some of these local files may be untracked.
   November copy that restores a two-hour app limit.
 - Verify live state and readiness before reporting a VM or model available.
   Dated verification reports are evidence of earlier tests, not current status.
-  Public `/health` is a legacy integration diagnostic. Private host readiness is
+  Public `/health` says only that the API is running. Private host readiness is
   `/opt/admissions/ops status`, with `--require-model` for Qwen. An authenticated
-  workspace read checks the public API/database path without generating output.
+  `GET /api/v1/programmes` checks the public API/database path without generating output.
 - The live app timer was updated in place. The CloudFormation source also uses
   24 hours, but its changed user data has not been applied to the existing stack.
   Review a change set in a maintenance window before applying it; never replace
@@ -134,32 +134,35 @@ Paths here are relative to `frontend/src/`:
   `layout/` holds the app shell, header, sidebar and logo.
 - `content/`: mirrors `components/` and `pages/` folder for folder.
 - `services/`: `admissions.ts`, `contracts.ts` and `errors.ts` at the top;
-  `http/` (REST adapter, session, response validation, health probe), `files/`
-  (PDF, ZIP, batch import, staging, hashing), `presentation/` (display-only narrative
-  and applicant views) and `legacy/` (synthetic fixture builders for browser tests).
+  `http/` (REST adapter, session, response validation), `files/`
+  (PDF, ZIP, batch import, staging, hashing) and `presentation/` (display-only narrative
+  and applicant views).
+- `test/`: shared unit-test fixtures and mocks. `test/sampleData/` builds the synthetic
+  dataset that the browser tests import. Never import either from app code.
 - Every source file starts with a one-line header comment (`/** ... */` in
   TypeScript, a module docstring in Python) saying what the file is for. Keep it
   current when a file's job changes and add one to every new file.
 - `domain/`: models, scoring/routing, validation and shared summaries/limits.
 - `services/admissions.ts`: selected `AdmissionsService` implementation for typed
   queries, commands and original-document Blob reads. UI code uses this port;
-  do not import `services/legacy/` or its internals from screens/components.
+  do not import an adapter or its internals from screens/components.
 - `services/contracts.ts`: transport-neutral requests and named read models,
-  including `ApplicationDetail`, `ApplicationListItem`, `AccountSummary`, `ProgrammeIntake`,
+  including `ApplicationDetail`, `ProgrammeIntake`, `ServiceStatus`,
   `RubricCollection` and `QueryResults`. It has no IndexedDB/React dependency.
 - `services/files/fileStaging.ts`: temporary PDF/ZIP references outside Redux.
   Callers release them after completion/failure, including after navigation.
 - `services/errors.ts`: shared local/RTK/HTTP error normalisation. Do not load API
   initialisation into a visual component merely to format an error.
 - `services/http/httpAdmissions.ts`: sole production adapter; explicit REST mapping,
-  staged PDF/ZIP resolution and validated workspace read projections.
+  staged PDF/ZIP resolution, and one small request per query. Load only what a page
+  shows: applicant lists hold the latest result, and evidence loads with one applicant.
   `backendSession.ts` keeps the signed-in account ID only; server identity comes from the
   session cookie, never the passed userId. Guard late results after account changes.
-- `services/http/workspaceResponse.ts`: validate unknown server envelopes and linked
-  record relationships before Redux/UI. No fallback to browser storage.
-- `services/legacy/` (`seed.ts`, `migration.ts`): synthetic version-2 dataset
-  builders used only by browser-test fixture setup; never import them from
-  runtime screens or the production adapter. The IndexedDB demo adapter was removed.
+- `services/http/responses.ts`: Zod schemas that check every server response, and an
+  applicant's linked records, before Redux/UI. Change them together with
+  `backend/app/workspace/records.py`. No fallback to browser storage.
+- `hooks/useLiveQuery.ts`: refresh applicant pages every two seconds while the AI is
+  working and every twenty otherwise. Do not add shorter fixed polling to a page.
 - `domain/applicationSummary.ts` counts current classified decisions. Callers own
   programme/intake/batch scoping. `domain/documentLimits.ts` owns PDF size/page rules
   shared by forms, parsing and ZIP import.
@@ -227,12 +230,9 @@ No course-access column/assignment panel or programme query is needed for admin-
 accounts. Backup/restore page/components/content and the browser preview adapter
 are removed, together with obsolete backup/restore commands and staging helpers.
 Existing records, PDFs and their migrations remain. Seed reset is a test-only helper.
-ServiceHealthPage uses `useBackendHealthQuery`
-and `services/http/backendHealth.ts` to probe configured FastAPI `/health`, validating
-the response with cancellation/ten-second timeout. It bypasses demo dataset locks;
-show missing configuration/failures honestly, without the legacy simulated health
-query or model toggles. The endpoint reports mock mode and unconfigured database/
-inference; it does not verify PostgreSQL/model connectivity. Programme settings,
+ServiceHealthPage reads the admin-only `/service-status`: whether the model answers,
+whether a worker is taking jobs, and the queue length. Show failures plainly, with no
+simulated status or model toggles. Programme settings,
 applicant deletion, maintenance logs and reset have no admin UI. Obsolete programme/
 model/delete/backup/restore/reset commands and simulated health/audit queries are
 removed. Keep recordAudit and stored audit/model fields used by current workflows
@@ -425,14 +425,17 @@ evaluator; its review API lives in `app/assessments/review/` (`routes.py`, `serv
 `schemas.py`, and the legacy `mock.py`/`mock_routes.py`). Each feature keeps its HTTP
 routes and schemas next to its operations.
 `app/auth/permissions.py` owns active-account and single-owner checks.
-`app/transactions.py` owns database timeouts, commit/rollback and safe error mapping.
+`app/transactions.py` owns database timeouts, commit/rollback and safe error mapping. Use
+`read_transaction` for reads: it takes no locks. Lock a row through `permissions.py` with
+`write=True` before changing it, so a save that waited sees the change it waited for.
+Log errors with `app/error_log.py`, because exception messages can quote applicant data.
 Admin permission alone grants no applicant/PDF access. Uploads enforce bounded
 multipart parts/deadlines, original validation and whole-batch transactionality.
 Imported known fixtures may use stored criteria/documents with the synthetic
 assessor; new uploads cannot receive fabricated assessments. HTTP failures never
-save partial corrections/runs. Legacy public health/mock endpoints remain local
-diagnostics, and the inference probe stays separately opt-in. Public `/health`
-reports the mock integration contract, not actual PostgreSQL/Qwen readiness.
+save partial corrections/runs. The public mock endpoint remains a local diagnostic, and
+the inference probe stays separately opt-in. `app/status/` owns the public `/health`,
+which says only that the API is running, and the admin-only `/service-status`.
 
 `app/inference/client.py` owns the reusable async Qwen/OpenAI client. FastAPI
 lifespan owns its pooled HTTP connection; startup never calls the model or imports the database.
@@ -454,8 +457,8 @@ and disable it after connection testing. It accepts only text/json/image mode,
 checks the configured model alias and fixed synthetic output, and never saves an
 assessment. Responses identify the actual provider/model; an OpenAI result does
 not verify Qwen. Legacy `QWEN_PROBE_ENABLED` applies only when the shared flag is
-absent and Qwen is selected. The normal `/health` contract still describes the
-mock assessment adapter, not Qwen readiness. Use the explicit probe for inference connectivity.
+absent and Qwen is selected. Use `/service-status` or the explicit probe for inference
+connectivity.
 Tests isolate both providers' configuration and use fake transport/loopback HTTP only.
 The `assessments/flow/` workflow reads any uploaded applicant's PDFs,
 uses LangChain prompts and a LangGraph workflow, and saves scores and an overall

@@ -14,16 +14,12 @@ def case(payload, application_id):
     return payload
 
 
-def test_health_is_honest_about_unimplemented_dependencies(client):
+def test_the_public_health_check_says_only_that_the_api_is_running(client):
     response = client.get("/api/v1/health")
     assert response.status_code == 200
-    assert response.json() == {
-        "status": "ok",
-        "mode": "mock",
-        "service": "ucl-application-review-api",
-        "database": "not configured",
-        "inference": "not configured",
-    }
+    assert response.json() == {"status": "ok"}
+    # What it depends on is shown only to a signed-in administrator.
+    assert client.get("/api/v1/service-status").status_code == 401
 
 
 @pytest.mark.parametrize(

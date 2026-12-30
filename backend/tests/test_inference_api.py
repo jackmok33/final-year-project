@@ -75,7 +75,7 @@ def test_probe_checks_models_then_generates_with_fixed_synthetic_requests(monkey
         assert result["model"] == "admissions-qwen"
         assert KEY not in response.text
         # Existing health is explicitly the mock-assessment contract, not model health.
-        assert client.get("/api/v1/health").json()["mode"] == "mock"
+        assert client.get("/api/v1/health").json() == {"status": "ok"}
     assert [call.url.path for call in calls] == ["/v1/models", "/v1/chat/completions"]
     assert result["data"] == (
         IMAGE_FACTS if mode == "image" else {"connection": "ok"} if mode == "json" else None

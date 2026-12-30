@@ -29,7 +29,9 @@ AGENTS.md          Conventions for coding agents; read before editing
 ## Quick start
 
 ```sh
-# Backend (from backend/): PostgreSQL, migrations, demo accounts, API
+# Backend (from backend/): packages, PostgreSQL, migrations, demo accounts, API
+python3 -m venv ../.venv && source ../.venv/bin/activate
+pip install -r requirements-dev.txt
 cp .env.example .env            # then fill in real local credentials
 docker compose up -d --wait
 alembic upgrade head
@@ -44,3 +46,6 @@ npm run dev -- --port 5173 --strictPort
 
 See [frontend/README.md](frontend/README.md) and [backend/README.md](backend/README.md)
 for accounts, workflows, the assessment worker and all checks.
+
+GitHub runs the backend and frontend checks on every pull request
+(`.github/workflows/checks.yml`). The browser tests run by hand.

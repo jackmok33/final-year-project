@@ -1,4 +1,4 @@
-"""Legacy public endpoints: /health and the synthetic mock assessment (local diagnostics only)."""
+"""The synthetic mock assessment, for local diagnostics only."""
 
 from typing import Annotated
 
@@ -9,18 +9,13 @@ from app.assessments.review.mock import (
     MockEvaluationService,
     UnsupportedMockCase,
 )
-from app.assessments.review.schemas import AssessmentRun, BackendHealth, MockAssessmentRequest
+from app.assessments.review.schemas import AssessmentRun, MockAssessmentRequest
 
 router = APIRouter(prefix="/api/v1")
 
 
 def get_evaluation_service() -> EvaluationService:
     return MockEvaluationService()
-
-
-@router.get("/health", tags=["Health"])
-def health() -> BackendHealth:
-    return BackendHealth()
 
 
 @router.post(

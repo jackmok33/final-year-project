@@ -2,7 +2,7 @@
 import { Alert } from '@mui/material'
 import { useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
-import { useApplicationQuery, useCommandMutation } from '../../app/api'
+import { useCommandMutation } from '../../app/api'
 import { applicationPath, matchesRouteScope } from '../../app/paths'
 import { applicationIntakeYear } from '../../domain/intakes'
 import { DecisionForm } from '../../components/assessment/DecisionForm'
@@ -10,6 +10,7 @@ import CustomizedDialog from '../../mantis/components/CustomizedDialog'
 import { ErrorNotice, Loading } from '../../components/shared/common'
 import { isAssessmentReady, latestRun, type TutorOutcome } from '../../domain/types'
 import { useContent } from '../../hooks/useContent'
+import { useLiveApplication } from '../../hooks/useLiveQuery'
 import { useIsMounted } from '../../hooks/useIsMounted'
 import { useWorkspace } from '../../hooks/useWorkspace'
 
@@ -24,7 +25,7 @@ export function DecisionPage({
   const routeParams = useParams()
   const { id = '' } = routeParams
   const { programmes, isLoading: workspaceLoading } = useWorkspace()
-  const { currentData: data, error } = useApplicationQuery(id, { pollingInterval: 1000 })
+  const { currentData: data, error } = useLiveApplication(id)
   const [command, mutation] = useCommandMutation()
   const navigate = useNavigate()
   const isMounted = useIsMounted()

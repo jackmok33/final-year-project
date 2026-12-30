@@ -9,7 +9,7 @@ from sqlalchemy import func, select
 from app.main import create_app
 from app.models import Application, Document, StoredRubric, UploadBatch
 from app.seed import seed_demo
-from tests.document_fixtures import auth, make_pdf, sign_in_everyone
+from tests.document_fixtures import auth, make_pdf, sign_in_everyone, workspace
 
 pytestmark = pytest.mark.postgres
 
@@ -46,16 +46,12 @@ def submit(client, programme_id, *, batch=False, data=None, manifest=None):
 
 
 def test_snapshot_identity_and_owned_course_creation(workspace_client):
-    response = workspace_client.get("/api/v1/workspace", headers=auth())
+    response = workspace_client.get("/api/v1/me", headers=auth())
     assert response.headers["cache-control"] == "private, no-store"
-    initial = response.json()
-    assert (
-        initial["subject"] == "tutor-a"
-        and initial["programmes"] == []
-        and len(initial["users"]) == 1
-    )
+    assert response.json()["id"] == "tutor-a" and response.json()["programmeIds"] == []
+    assert workspace(workspace_client)["programmes"] == []
     programme_id = course(workspace_client, "  學習 MSc  ")
-    snapshot = workspace_client.get("/api/v1/workspace", headers=auth()).json()
+    snapshot = workspace(workspace_client)
     assert snapshot["programmes"][0]["name"] == "學習 MSc"
     assert snapshot["programmes"][0]["createdBy"] == "tutor-a"
     assert snapshot["activeRubricIds"][programme_id] == snapshot["rubrics"][0]["id"]
@@ -71,10 +67,7 @@ def test_snapshot_identity_and_owned_course_creation(workspace_client):
         ).status_code
         == 409
     )
-    assert (
-        workspace_client.get("/api/v1/workspace", headers=auth("tutor-b")).json()["programmes"]
-        == []
-    )
+    assert workspace(workspace_client, "tutor-b")["programmes"] == []
     assert (
         workspace_client.post(
             "/api/v1/programmes", json={"name": "Denied"}, headers=auth("admin-a")
@@ -89,22 +82,19 @@ def test_application_and_originals_commit_together_and_survive_new_clients(
     programme_id = course(workspace_client)
     created = submit(workspace_client, programme_id)
     assert created.status_code == 201, created.text
-    snapshot = workspace_client.get("/api/v1/workspace", headers=auth()).json()
+    snapshot = workspace(workspace_client)
     app = snapshot["applications"][0]
     assert app["id"] == created.json()["id"] and app["batchId"] == created.json()["batchId"]
     assert (
         app["runs"] == []
         and app["corrections"] == []
         and app["decisions"] == []
-        and "fixture" not in app
+        and app["fixture"] is None
     )
     assert snapshot["batches"][0]["source"] == "existing"
     assert len(snapshot["documents"]) == 1
     with TestClient(create_app()) as other:
-        assert (
-            other.get("/api/v1/workspace", headers=auth()).json()["applications"][0]["id"]
-            == app["id"]
-        )
+        assert workspace(other)["applications"][0]["id"] == app["id"]
         assert (
             other.get("/api/v1/documents/" + app["documentIds"][0], headers=auth()).content
             == make_pdf()
@@ -115,10 +105,7 @@ def test_application_and_originals_commit_together_and_survive_new_clients(
         ).status_code
         == 503
     )
-    assert (
-        workspace_client.get("/api/v1/workspace", headers=auth()).json()["applications"][0]["runs"]
-        == []
-    )
+    assert workspace(workspace_client)["applications"][0]["runs"] == []
 
 
 @pytest.mark.parametrize("failure", ["invalid-pdf", "indices", "duplicate-singleton", "pages"])
@@ -180,7 +167,7 @@ def test_batch_import_has_one_transaction_and_correct_scope(workspace_client):
         headers=auth(),
     )
     assert bad.status_code == 422
-    assert workspace_client.get("/api/v1/workspace", headers=auth()).json()["applications"] == []
+    assert workspace(workspace_client)["applications"] == []
     good = workspace_client.post(
         url,
         data={"manifest": json.dumps(manifest)},
@@ -191,7 +178,7 @@ def test_batch_import_has_one_transaction_and_correct_scope(workspace_client):
         headers=auth(),
     )
     assert good.status_code == 201, good.text
-    data = workspace_client.get("/api/v1/workspace", headers=auth()).json()
+    data = workspace(workspace_client)
     assert (
         len(data["applications"]) == 2 and len(data["documents"]) == 2 and len(data["batches"]) == 1
     )
@@ -203,7 +190,7 @@ def test_batch_import_has_one_transaction_and_correct_scope(workspace_client):
 
 def test_criteria_versions_are_immutable_and_optimistic(workspace_client, db_session):
     programme_id = course(workspace_client)
-    old = workspace_client.get("/api/v1/workspace", headers=auth()).json()["rubrics"][0]
+    old = workspace(workspace_client)["rubrics"][0]
     draft = {
         "expectedId": old["id"],
         **{k: old[k] for k in ("weights", "rejectBelow", "offerFrom", "margin", "mandatoryRule")},

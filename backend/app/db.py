@@ -1,15 +1,12 @@
 """Database tools, loaded only by explicit database commands (not FastAPI startup)."""
 
-import os
-from pathlib import Path
 from uuid import uuid4
 
-from dotenv import dotenv_values
 from sqlalchemy import MetaData, create_engine
 from sqlalchemy.engine import URL, Engine, make_url
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 
-BACKEND_DIR = Path(__file__).resolve().parents[1]
+from app.settings import read_settings
 
 
 class Base(DeclarativeBase):
@@ -39,10 +36,7 @@ def validate_database_url(value: str | URL) -> URL:
 
 
 def get_database_url(name: str = "DATABASE_URL") -> URL:
-    # Read a known file without changing process environment or requiring the caller's cwd.
-    value = os.environ.get(name)
-    if value is None:
-        value = dotenv_values(BACKEND_DIR / ".env").get(name)
+    value = read_settings().get(name)
     if not value:
         raise ValueError(f"{name} is required. Configure backend/.env or the environment.")
     return validate_database_url(value)

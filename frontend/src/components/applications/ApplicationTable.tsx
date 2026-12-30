@@ -15,8 +15,7 @@ import {
 } from '@mui/material'
 import { Link, useNavigate } from 'react-router-dom'
 import { applicationPath, type IntakeScope } from '../../app/paths'
-import type { Application } from '../../domain/types'
-import type { ApplicationListItem } from '../../services/contracts'
+import type { ApplicationListItem } from '../../domain/types'
 import {
   applicantReadiness,
   aiRecommendation,
@@ -64,7 +63,7 @@ export function ApplicationTable({
   scope: IntakeScope
   sort: ApplicantSort
   onSort: (column: ApplicantSortColumn) => void
-  onDelete: (application: Application) => void
+  onDelete: (application: ApplicationListItem) => void
 }) {
   const navigate = useNavigate()
   const content = useContent('applicationTable')

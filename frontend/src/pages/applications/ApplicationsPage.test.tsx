@@ -4,7 +4,7 @@ import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { BatchSummary, Decision } from '../../domain/types'
-import type { ApplicationListItem } from '../../services/contracts'
+import type { ApplicationListItem } from '../../domain/types'
 import * as presentation from '../../services/presentation/applicantPresentation'
 import '../../test/domSetup'
 import {
@@ -133,10 +133,10 @@ describe('applicant rows within a ZIP batch', () => {
     apiMocks.useBatchQuery.mockReturnValue({ error: { data: 'Tutor access denied' } })
     renderPage(<ApplicationsPage />, '/batches/forbidden', '/batches/:batchId')
     expect(screen.getByText('Tutor access denied')).toBeInTheDocument()
-    expect(apiMocks.useApplicationsQuery).toHaveBeenCalledWith('', {
-      skip: true,
-      pollingInterval: 1000,
-    })
+    expect(apiMocks.useApplicationsQuery).toHaveBeenCalledWith(
+      '',
+      expect.objectContaining({ skip: true }),
+    )
     expect(screen.queryByRole('table')).not.toBeInTheDocument()
   })
   it('shows batch loading and a concise heading for earlier applications', () => {

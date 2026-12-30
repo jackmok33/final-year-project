@@ -5,9 +5,10 @@ from alembic.config import Config
 from sqlalchemy import text
 
 from alembic import command
-from app.db import BACKEND_DIR, create_db_engine, get_database_url, session_factory
+from app.db import create_db_engine, get_database_url, session_factory
 from app.models import Application, Document
 from app.seed import seed_demo
+from app.settings import BACKEND_DIR
 from tests.database_safety import require_test_database
 
 

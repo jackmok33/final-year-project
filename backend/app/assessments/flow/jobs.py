@@ -27,10 +27,11 @@ from app.models import (
     StoredRubric,
     User,
 )
-from app.transactions import transaction
+from app.transactions import read_transaction, transaction
 
 # Longer than the orchestrator's 30-minute run limit, so a live run never loses its lease.
 LEASE = timedelta(minutes=35)
+INTERRUPTED = "The assessment worker was interrupted. Retry the evaluation."
 
 
 def failed_run(run: dict, reason: str) -> dict:
@@ -66,11 +67,7 @@ def expire(session):
     for job in jobs:
         job.status = "failed"
         job.lease_until = None
-        save_run(
-            session,
-            job,
-            failed_run({}, "The assessment worker was interrupted. Retry the evaluation."),
-        )
+        save_run(session, job, failed_run({}, INTERRUPTED))
 
 
 def enqueue(sessions, subject: str, application_id: str, config: AssessmentConfig) -> dict:
@@ -88,7 +85,7 @@ def enqueue(sessions, subject: str, application_id: str, config: AssessmentConfi
         if active:
             active.status = "failed"
             active.lease_until = None
-            save_run(session, active, failed_run({}, "The assessment worker was interrupted."))
+            save_run(session, active, failed_run({}, INTERRUPTED))
             session.flush()
         return queue_run(session, actor, application, config)
 
@@ -211,7 +208,7 @@ def load_inputs(sessions, job, config):
         or job.inputs["workflowHash"] != workflow_fingerprint()
     ):
         raise ValueError("The worker version changed. Retry with the active worker.")
-    with transaction(sessions) as session:
+    with read_transaction(sessions) as session:
         active_account(session, job.requested_by, tutor=True)
         application = owned_application(session, job.requested_by, job.application_id)
         documents = {}
@@ -298,21 +295,16 @@ def finish(sessions, job, *, result=None, error=None, calls=None, served_model=N
             )
 
 
-def project_expired(session, records):
-    ids = [record["id"] for record in records]
-    expired = set(
+def interrupted_runs(session) -> set[str]:
+    """Runs whose worker stopped. A worker marks them failed when it next looks for work."""
+    return set(
         session.scalars(
             select(AssessmentJob.id).where(
-                AssessmentJob.application_id.in_(ids),
-                AssessmentJob.status == "running",
-                AssessmentJob.lease_until <= datetime.now(UTC),
+                AssessmentJob.status == "running", AssessmentJob.lease_until <= datetime.now(UTC)
             )
         )
     )
-    for record in records:
-        record["runs"] = [
-            failed_run(run, "The assessment worker was interrupted. Retry the evaluation.")
-            if run["id"] in expired
-            else run
-            for run in record["runs"]
-        ]
+
+
+def show_interrupted(run: dict, interrupted: set[str]) -> dict:
+    return failed_run(run, INTERRUPTED) if run["id"] in interrupted else run

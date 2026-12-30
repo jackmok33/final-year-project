@@ -49,6 +49,31 @@ def auth(user="tutor-a"):
     return {"Cookie": "__Host-ucl-session=" + TOKENS[user], "Origin": SITE}
 
 
+def workspace(client, user="tutor-a"):
+    """Everything a tutor's screens can load, collected from each endpoint."""
+
+    def get(path):
+        response = client.get("/api/v1" + path, headers=auth(user))
+        assert response.status_code == 200, response.text
+        return response.json()
+
+    programmes = get("/programmes")
+    criteria = {p["id"]: get(f"/programmes/{p['id']}/criteria") for p in programmes}
+    details = [
+        get("/applications/" + row["id"])
+        for p in programmes
+        for row in get(f"/programmes/{p['id']}/applications")
+    ]
+    return {
+        "programmes": programmes,
+        "rubrics": [rubric for item in criteria.values() for rubric in item["rubrics"]],
+        "activeRubricIds": {key: item["activeId"] for key, item in criteria.items()},
+        "batches": [b for p in programmes for b in get(f"/programmes/{p['id']}/batches")],
+        "applications": [item["application"] for item in details],
+        "documents": [document for item in details for document in item["documents"]],
+    }
+
+
 def upload(client, data=None, *, kind="cv", filename="example.pdf", user="tutor-a", **kwargs):
     return client.post(
         UPLOAD_PATH,

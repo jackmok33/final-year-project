@@ -11,12 +11,18 @@ export function normalizeIntakeYear(value: string): string | undefined {
   return `${start} / ${String(start + 1).slice(-2)}`
 }
 
-export function applicationIntakeYear(application: Application, programme: Programme): string {
+export function applicationIntakeYear(
+  application: Pick<Application, 'intakeYear'>,
+  programme: Programme,
+): string {
   const year = application.intakeYear ?? programme.year
   return normalizeIntakeYear(year) ?? year
 }
 
-export function intakeYears(programme: Programme, applications: Application[]): string[] {
+export function intakeYears(
+  programme: Programme,
+  applications: Pick<Application, 'programmeId' | 'intakeYear'>[],
+): string[] {
   const current = normalizeIntakeYear(programme.year)
   const start = current ? Number(current.slice(0, 4)) : undefined
   const recent = start

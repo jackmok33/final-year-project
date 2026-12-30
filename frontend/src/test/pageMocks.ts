@@ -23,7 +23,6 @@ export const command = vi.fn(() => ({ unwrap }))
 export const mutation = { isLoading: false, error: undefined as unknown, reset: vi.fn() }
 export const apiMocks = {
   admissionsApi: { util: { resetApiState: () => ({ type: 'api/reset' }) } },
-  useAccountsQuery: vi.fn(),
   useMeQuery: vi.fn(),
   useApplicationsQuery: vi.fn(),
   useBatchesQuery: vi.fn(),
@@ -33,7 +32,7 @@ export const apiMocks = {
   useProgrammeIntakesQuery: vi.fn(),
   useRubricsQuery: vi.fn(),
   useUsersQuery: vi.fn(),
-  useBackendHealthQuery: vi.fn(),
+  useServiceStatusQuery: vi.fn(),
   useCommandMutation: vi.fn(() => [command, mutation]),
 }
 export const workspaceMock = vi.fn()
@@ -63,7 +62,6 @@ export function resetPageMocks() {
   unwrap.mockReset().mockResolvedValue({ id: 'APP-CREATED' })
   mutation.isLoading = false
   mutation.error = undefined
-  apiMocks.useAccountsQuery.mockReturnValue(queryResult([tutor, administrator]))
   apiMocks.useMeQuery.mockReturnValue(queryResult(tutor))
   apiMocks.useApplicationsQuery.mockReturnValue(queryResult([applicationListItem]))
   apiMocks.useBatchesQuery.mockReturnValue(queryResult([]))
@@ -73,8 +71,8 @@ export function resetPageMocks() {
   apiMocks.useProgrammesQuery.mockReturnValue(queryResult([programme, otherProgramme]))
   apiMocks.useRubricsQuery.mockReturnValue(queryResult({ rubrics: [rubric], activeId: rubric.id }))
   apiMocks.useUsersQuery.mockReturnValue(queryResult([tutor, administrator]))
-  apiMocks.useBackendHealthQuery.mockReturnValue({
-    ...queryResult({ state: 'not-configured', checkedAt: '2026-11-01T12:00:00Z' }),
+  apiMocks.useServiceStatusQuery.mockReturnValue({
+    ...queryResult(),
     isFetching: false,
     refetch: vi.fn(),
   })

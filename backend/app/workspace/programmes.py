@@ -10,7 +10,7 @@ from app.api import ApiError
 from app.audit import record_audit
 from app.auth.permissions import active_account, owned_programme
 from app.models import Programme, StoredRubric
-from app.transactions import transaction
+from app.transactions import read_transaction, transaction
 from app.workspace.schemas import CriteriaUpdate
 
 MANDATORY_RULE = "Relevant undergraduate qualification"
@@ -19,7 +19,7 @@ MANDATORY_RULE = "Relevant undergraduate qualification"
 def check_programme_access(
     sessions: sessionmaker[Session], subject: str, programme_id: str
 ) -> None:
-    with transaction(sessions) as session:
+    with read_transaction(sessions) as session:
         owned_programme(session, active_account(session, subject, tutor=True), programme_id)
 
 

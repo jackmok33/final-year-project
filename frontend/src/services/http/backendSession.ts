@@ -27,6 +27,9 @@ export class SignInRequiredError extends Error {
   }
 }
 
+/** The server is down or busy. The session and anything on screen are still good. */
+export class BackendUnavailableError extends Error {}
+
 /** Send one request. Only sign-in and registration call this without an account. */
 export async function publicRequest(path: string, init: RequestInit = {}, accountId?: string) {
   const base = backendApiBase()
@@ -41,7 +44,9 @@ export async function publicRequest(path: string, init: RequestInit = {}, accoun
       signal: AbortSignal.timeout(360_000),
     })
   } catch {
-    throw new Error('Cannot reach the application backend. Check the connection and retry.')
+    throw new BackendUnavailableError(
+      'Cannot reach the application backend. Check the connection and retry.',
+    )
   }
   if (response.ok) return response
   const error: unknown = await response.json().catch(() => undefined)
@@ -54,7 +59,8 @@ export async function publicRequest(path: string, init: RequestInit = {}, accoun
       ? detail.message
       : undefined
   if (response.status === 401) throw new SignInRequiredError(message)
-  throw new Error(message ?? `The backend rejected the request (HTTP ${response.status}).`)
+  const text = message ?? `The backend rejected the request (HTTP ${response.status}).`
+  throw response.status >= 500 ? new BackendUnavailableError(text) : new Error(text)
 }
 
 export async function backendRequest(path: string, init: RequestInit = {}, accountId = current) {

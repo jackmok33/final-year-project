@@ -52,7 +52,7 @@ assessments/
   review/
     routes.py, service.py         Saved assessments, corrections and tutor decisions
     schemas.py                    Assessment run, decision and correction contracts
-    mock.py, mock_routes.py       Separate legacy presentation-fixture API (/health, mock)
+    mock.py, mock_routes.py       Scripted sample assessments, used when no model is connected
 ```
 
 ## Following an assessment

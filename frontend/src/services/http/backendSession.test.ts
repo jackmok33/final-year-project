@@ -1,6 +1,7 @@
 /** Tests for backendSession.ts. */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
+  BackendUnavailableError,
   SignInRequiredError,
   backendApiBase,
   backendRequest,
@@ -37,9 +38,9 @@ describe('same-origin server transport', () => {
     setCurrentAccountId('u')
     expect(currentAccountId()).toBe('u')
     vi.mocked(fetch).mockResolvedValue(Response.json({}))
-    await backendRequest('/workspace', jsonRequest('POST', { a: 1 }))
+    await backendRequest('/me', jsonRequest('POST', { a: 1 }))
     expect(fetch).toHaveBeenCalledWith(
-      '/api/v1/workspace',
+      '/api/v1/me',
       expect.objectContaining({
         method: 'POST',
         body: '{"a":1}',
@@ -53,17 +54,19 @@ describe('same-origin server transport', () => {
     expect(vi.mocked(fetch).mock.lastCall![1]!.headers).toEqual({})
   })
   it('requires an account and reports network and HTTP failures', async () => {
-    await expect(backendRequest('/workspace')).rejects.toThrow('Sign in')
+    await expect(backendRequest('/me')).rejects.toThrow('Sign in')
     expect(fetch).not.toHaveBeenCalled()
     vi.mocked(fetch).mockRejectedValue(new Error('secret'))
-    await expect(publicRequest('/workspace')).rejects.toThrow('Cannot reach')
+    await expect(publicRequest('/me')).rejects.toBeInstanceOf(BackendUnavailableError)
     vi.mocked(fetch).mockResolvedValue(
       Response.json({ detail: { message: 'Account inactive' } }, { status: 403 }),
     )
-    await expect(publicRequest('/workspace')).rejects.toThrow('Account inactive')
+    await expect(publicRequest('/me')).rejects.toThrow('Account inactive')
     vi.mocked(fetch).mockResolvedValue(new Response('not json', { status: 503 }))
-    await expect(publicRequest('/workspace')).rejects.toThrow('HTTP 503')
+    await expect(publicRequest('/me')).rejects.toEqual(
+      new BackendUnavailableError('The backend rejected the request (HTTP 503).'),
+    )
     vi.mocked(fetch).mockResolvedValue(new Response('{}', { status: 401 }))
-    await expect(publicRequest('/workspace')).rejects.toEqual(new SignInRequiredError())
+    await expect(publicRequest('/me')).rejects.toEqual(new SignInRequiredError())
   })
 })

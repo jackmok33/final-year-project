@@ -38,7 +38,7 @@ def test_sigterm_cancels_in_flight_worker_and_runs_cleanup(monkeypatch):
 
 
 def test_unavailable_qwen_fails_queued_job_before_assessment(monkeypatch):
-    job = SimpleNamespace(inputs={"workflowHash": "version"})
+    job = SimpleNamespace(id="job", inputs={"workflowHash": "version"})
     workflow = SimpleNamespace(fingerprint="version")
     saved = []
     monkeypatch.setattr(worker, "claim", lambda _: job)
@@ -54,7 +54,7 @@ def test_unavailable_qwen_fails_queued_job_before_assessment(monkeypatch):
 
 
 def test_cancelled_assessment_saves_failure_and_propagates_cancellation(monkeypatch):
-    job = SimpleNamespace(inputs={"workflowHash": "version"})
+    job = SimpleNamespace(id="job", inputs={"workflowHash": "version"})
     saved = []
 
     async def cancelled(*_):

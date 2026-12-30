@@ -12,7 +12,7 @@ from app.auth.passwords import TEMPORARY_PASSWORD_HOURS, hash_password, temporar
 from app.auth.permissions import active_account
 from app.auth.sessions import end_sessions
 from app.models import User
-from app.transactions import transaction
+from app.transactions import read_transaction, transaction
 from app.workspace.schemas import AccountUpdate
 
 
@@ -38,7 +38,7 @@ def _require_central_admin(actor: User) -> None:
 
 
 def _require_administrator(sessions: sessionmaker[Session], subject: str) -> None:
-    with transaction(sessions) as session:
+    with read_transaction(sessions) as session:
         if not active_account(session, subject).is_admin:
             raise ApiError(403, "ACCESS_DENIED", "Administrator access is required.")
 

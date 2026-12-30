@@ -75,7 +75,7 @@ def test_sign_in_sets_a_protected_cookie_and_stores_only_its_digest(browser, db_
     assert token not in response.text
     assert db_session.scalars(select(UserSession.id)).one() != token
     assert client.get(SESSION).json()["id"] == "tutor-a"
-    assert client.get("/api/v1/workspace").json()["subject"] == "tutor-a"
+    assert client.get("/api/v1/me").json()["id"] == "tutor-a"
 
 
 def test_local_development_uses_a_plain_cookie_only_for_a_loopback_page(browser):
@@ -140,7 +140,7 @@ def test_sign_out_and_a_new_sign_in_end_the_old_session(browser):
     assert client.post("/api/v1/auth/sign-out").status_code == 204
     assert "__Host-ucl-session" not in client.cookies
     stolen.cookies.set("__Host-ucl-session", current)
-    assert stolen.get("/api/v1/workspace").status_code == 401
+    assert stolen.get("/api/v1/me").status_code == 401
     assert client.post("/api/v1/auth/sign-out").status_code == 204
 
 
@@ -155,7 +155,7 @@ def test_sessions_end_after_the_idle_and_total_limits(browser, db_session, value
     client = signed_in(browser)
     db_session.execute(update(UserSession).values(**values))
     db_session.commit()
-    assert client.get("/api/v1/workspace").status_code == 401
+    assert client.get("/api/v1/me").status_code == 401
     # The next sign-in also removes the expired row.
     signed_in(browser, "tutor.b@demo.ucl.local")
     assert db_session.scalars(select(UserSession.user_id)).all() == ["tutor-b"]
@@ -210,7 +210,7 @@ def test_a_requested_account_works_only_after_approval(browser, db_session):
     assert (user.active, user.is_admin, user.approval_pending) == (False, False, True)
     for _ in range(6):
         assert code(sign_in(visitor, "new@example.test")) == "ACCOUNT_PENDING"
-    listed = next(u for u in admin.get("/api/v1/workspace").json()["users"] if u["id"] == user.id)
+    listed = next(u for u in admin.get("/api/v1/accounts").json() if u["id"] == user.id)
     assert listed["pending"] and not listed["active"] and "password" not in str(listed).lower()
     draft = {"name": "x", "email": user.email, "roles": ["tutor"], "active": True}
     assert code(admin.put(f"/api/v1/accounts/{user.id}", json=draft)) == "ACCOUNT_PENDING"
@@ -256,10 +256,10 @@ def test_deactivation_ends_sessions_at_once_and_reactivation_needs_a_new_sign_in
     tutor, admin = signed_in(browser), signed_in(browser, ADMIN)
     draft = {"name": "Tutor", "email": TUTOR, "roles": ["tutor"], "active": False}
     assert admin.put("/api/v1/accounts/tutor-a", json=draft).status_code == 200
-    assert tutor.get("/api/v1/workspace").status_code == 401
+    assert tutor.get("/api/v1/me").status_code == 401
     assert code(sign_in(browser())) == "ACCOUNT_INACTIVE"
     assert admin.put("/api/v1/accounts/tutor-a", json={**draft, "active": True}).status_code == 200
-    assert tutor.get("/api/v1/workspace").status_code == 401
+    assert tutor.get("/api/v1/me").status_code == 401
     assert sign_in(tutor).status_code == 200
 
 
@@ -273,10 +273,10 @@ def test_created_accounts_must_replace_their_temporary_password(browser, db_sess
     issued = created.json()["temporaryPassword"]
     person = browser()
     assert sign_in(person, draft["email"], issued).json()["mustChangePassword"]
-    assert code(person.get("/api/v1/workspace")) == "PASSWORD_CHANGE_REQUIRED"
+    assert code(person.get("/api/v1/me")) == "PASSWORD_CHANGE_REQUIRED"
     assert code(person.post("/api/v1/programmes", json={"name": "x"})) == "PASSWORD_CHANGE_REQUIRED"
     assert not change(person, issued).json()["mustChangePassword"]
-    assert person.get("/api/v1/workspace").status_code == 200
+    assert person.get("/api/v1/me").status_code == 200
 
 
 def test_issuing_a_temporary_password_ends_sessions_and_expires(browser, db_session):
@@ -324,7 +324,7 @@ def test_only_the_central_administrator_manages_administrators(browser):
     assert (
         central.put(f"/api/v1/accounts/{created['id']}", json={**draft, "active": False})
     ).status_code == 200
-    assert second.get("/api/v1/workspace").status_code == 401
+    assert second.get("/api/v1/me").status_code == 401
 
 
 def test_the_server_command_creates_one_central_administrator_and_resets_it(db_session):

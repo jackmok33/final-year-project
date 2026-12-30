@@ -2,7 +2,7 @@
 /** Tests for ApplicationTable.tsx. */
 import { fireEvent, screen, within } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
-import type { ApplicationListItem } from '../../services/contracts'
+import type { ApplicationListItem } from '../../domain/types'
 import { applicantProfile } from '../../services/presentation/applicantPresentation'
 import '../../test/domSetup'
 import {
@@ -87,13 +87,8 @@ describe('Mantis applicant table', () => {
         runs: [{ ...run, overall: null, recommendation: 'Further review' }],
         decisions: [
           {
-            id: 'decision-1',
             runId: run.id,
-            recommendation: 'Further review',
             outcome: 'Reject',
-            reason: 'Reviewed evidence',
-            actor: 'tutor-a',
-            at: run.finishAt,
           },
         ],
       },
@@ -116,13 +111,8 @@ describe('Mantis applicant table', () => {
         ...application,
         decisions: [
           {
-            id: 'old',
             runId: 'old-run',
-            recommendation: 'Reject',
             outcome: 'Reject',
-            reason: '',
-            actor: 'tutor-a',
-            at: run.finishAt,
           },
         ],
       },

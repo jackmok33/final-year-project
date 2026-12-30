@@ -3,7 +3,6 @@ import { configureStore } from '@reduxjs/toolkit'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Command, Query, QueryResult } from '../services/contracts'
 import { admissionsService } from '../services/admissions'
-import { probeBackendHealth, type BackendHealthReport } from '../services/http/backendHealth'
 import {
   application,
   applicationListItem,
@@ -12,11 +11,11 @@ import {
   rubric,
   tutor,
 } from '../test/fixtures'
+import { BackendUnavailableError } from '../services/http/backendSession'
 import { admissionsApi } from './api'
 vi.mock('../services/admissions', () => ({
   admissionsService: { query: vi.fn(), command: vi.fn(), originalDocument: vi.fn() },
 }))
-vi.mock('../services/http/backendHealth', () => ({ probeBackendHealth: vi.fn() }))
 const makeStore = () =>
   configureStore({
     reducer: {
@@ -27,60 +26,14 @@ const makeStore = () =>
   })
 beforeEach(() => vi.resetAllMocks())
 type QueryCase = [
-  endpoint: keyof Omit<typeof admissionsApi.endpoints, 'command' | 'backendHealth'>,
+  endpoint: keyof Omit<typeof admissionsApi.endpoints, 'command'>,
   arg: string | { programmeId: string; intakeYear: string } | undefined,
   query: Query,
   result: QueryResult,
 ]
 
 describe('RTK Query service adapter', () => {
-  it.each<BackendHealthReport>([
-    { state: 'not-configured', checkedAt: '2026-11-01T12:00:00Z' },
-    { state: 'unavailable', error: 'HTTP 503', checkedAt: '2026-11-01T12:00:00Z' },
-    {
-      state: 'available',
-      checkedAt: '2026-11-01T12:00:00Z',
-      health: {
-        status: 'ok',
-        mode: 'mock',
-        service: 'ucl-application-review-api',
-        database: 'not configured',
-        inference: 'not configured',
-      },
-    },
-  ])('probes backend status outside the browser dataset lock: $state', async (report) => {
-    const store = makeStore()
-    vi.mocked(probeBackendHealth).mockResolvedValue(report)
-    const request = store.dispatch(admissionsApi.endpoints.backendHealth.initiate())
-    expect(await request.unwrap()).toEqual(report)
-    expect(probeBackendHealth).toHaveBeenCalledExactlyOnceWith(expect.any(AbortSignal))
-    expect(admissionsService.query).not.toHaveBeenCalled()
-    expect(admissionsService.command).not.toHaveBeenCalled()
-    request.unsubscribe()
-    store.dispatch(admissionsApi.util.resetApiState())
-  })
-
-  it('passes RTK Query cancellation to the backend health request', async () => {
-    const store = makeStore()
-    vi.mocked(probeBackendHealth).mockImplementation(
-      (signal) =>
-        new Promise((resolve) => {
-          signal?.addEventListener('abort', () => {
-            resolve({ state: 'unavailable', checkedAt: '', error: 'cancelled' })
-          })
-        }),
-    )
-    const request = store.dispatch(admissionsApi.endpoints.backendHealth.initiate())
-    const signal = vi.mocked(probeBackendHealth).mock.calls[0][0]
-    request.abort()
-    expect(signal?.aborted).toBe(true)
-    await expect(request.unwrap()).rejects.toMatchObject({ name: 'AbortError' })
-    request.unsubscribe()
-    store.dispatch(admissionsApi.util.resetApiState())
-  })
-
   it.each<QueryCase>([
-    ['accounts', undefined, { op: 'accounts' }, [tutor]],
     ['me', undefined, { op: 'me' }, tutor],
     [
       'batches',
@@ -101,8 +54,6 @@ describe('RTK Query service adapter', () => {
         uploadedBy: tutor.id,
         source: 'zip',
         sequence: 1,
-        applicantCount: 0,
-        pendingReviewCount: 0,
       },
     ],
     [
@@ -126,6 +77,16 @@ describe('RTK Query service adapter', () => {
       { rubrics: [rubric], activeId: rubric.id },
     ],
     ['users', undefined, { op: 'users' }, [tutor]],
+    [
+      'serviceStatus',
+      undefined,
+      { op: 'serviceStatus' },
+      {
+        model: 'available',
+        worker: 'idle',
+        queue: { waiting: 0, running: 0, oldestWaitingSince: null },
+      },
+    ],
   ])('maps %s queries with the signed-in user', async (endpoint, arg, query, result) => {
     const store = makeStore()
     vi.mocked(admissionsService.query).mockResolvedValue(result)
@@ -169,6 +130,10 @@ describe('RTK Query service adapter', () => {
       status: 'SERVICE_ERROR',
       data: 'Storage unavailable',
     })
+    vi.mocked(admissionsService.query).mockRejectedValue(new BackendUnavailableError('Offline'))
+    await expect(store.dispatch(admissionsApi.endpoints.users.initiate()).unwrap()).rejects.toEqual(
+      { status: 'UNAVAILABLE', data: 'Offline' },
+    )
     vi.mocked(admissionsService.command).mockRejectedValue('unexpected')
     await expect(
       store

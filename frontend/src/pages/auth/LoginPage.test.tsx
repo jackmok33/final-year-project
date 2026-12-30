@@ -5,7 +5,7 @@ import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import '../../test/domSetup'
 import { administrator, tutor } from '../../test/fixtures'
-import { apiMocks, dispatch, resetPageMocks } from '../../test/pageMocks'
+import { dispatch, resetPageMocks } from '../../test/pageMocks'
 import { renderPage } from '../../test/renderPage'
 import { signInAccount } from '../../services/http/account'
 import { LoginPage } from './LoginPage'
@@ -38,7 +38,6 @@ describe('server account sign-in', () => {
       [{ type: 'api/reset' }],
       [{ type: 'session/signIn', payload: account }],
     ])
-    expect(apiMocks.useAccountsQuery).not.toHaveBeenCalled()
   })
   it('shows server access failures and allows retry', async () => {
     vi.mocked(signInAccount).mockRejectedValue(new Error('Access denied'))

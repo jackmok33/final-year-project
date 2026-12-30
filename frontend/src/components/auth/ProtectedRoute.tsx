@@ -17,12 +17,15 @@ export function ProtectedRoute({ admin = false }: { admin?: boolean }) {
     isLoading,
   } = useMeQuery(undefined, {
     skip: !id || mustChangePassword,
-    pollingInterval: 4000,
+    // Notices an ended session or a changed role.
+    pollingInterval: 4_000,
   })
   if (!id) return <Navigate to="/login" replace />
   if (mustChangePassword) return <Navigate to="/set-password" replace />
   if (isLoading) return <Loading />
-  if (error || !user) return <SessionError error={error} />
+  // A short outage must not close the page, because it may hold an unsaved form.
+  const outage = error && 'status' in error && error.status === 'UNAVAILABLE'
+  if (!user || (error && !outage)) return <SessionError error={error} />
   if (!(admin ? user.roles.includes('admin') : user.roles.includes('tutor')))
     return <Navigate to={user.roles.includes('admin') ? '/admin/users' : PROGRAMMES_PATH} replace />
   return <Outlet />

@@ -272,4 +272,4 @@ def test_openapi_exposes_the_binary_request(document_client):
     schema = document_client.get("/openapi.json").json()
     path = schema["paths"]["/api/v1/applications/{application_id}/documents"]["post"]
     assert "application/pdf" in path["requestBody"]["content"]
-    assert document_client.get("/api/v1/health").json()["mode"] == "mock"
+    assert document_client.get("/api/v1/health").json() == {"status": "ok"}

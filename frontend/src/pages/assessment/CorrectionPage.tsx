@@ -2,7 +2,7 @@
 import { Alert } from '@mui/material'
 import { useState } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
-import { useApplicationQuery, useCommandMutation } from '../../app/api'
+import { useCommandMutation } from '../../app/api'
 import { applicationPath, matchesRouteScope } from '../../app/paths'
 import { applicationIntakeYear } from '../../domain/intakes'
 import { correctableFacts, sectionDocumentTypes } from '../../domain/corrections'
@@ -19,6 +19,7 @@ import {
   type SectionKey,
 } from '../../domain/types'
 import { useContent } from '../../hooks/useContent'
+import { useLiveApplication } from '../../hooks/useLiveQuery'
 import { useIsMounted } from '../../hooks/useIsMounted'
 import { useWorkspace } from '../../hooks/useWorkspace'
 import CustomizedDialog from '../../mantis/components/CustomizedDialog'
@@ -37,7 +38,7 @@ export function CorrectionPage({
   const { id = '' } = routeParams
   const [params] = useSearchParams()
   const { user, programmes, isLoading: workspaceLoading } = useWorkspace()
-  const { currentData: data, error } = useApplicationQuery(id, { pollingInterval: 1000 })
+  const { currentData: data, error } = useLiveApplication(id)
   const [command, mutation] = useCommandMutation()
   const navigate = useNavigate()
   const run = data && latestRun(data.application)

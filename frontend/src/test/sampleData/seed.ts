@@ -1,5 +1,5 @@
-/** Legacy fixture: synthetic sample programmes, applicants and runs for tests. */
-import { aggregate } from '../../domain/rules'
+/** Synthetic sample programmes, applicants and runs for tests. */
+import { aggregate } from './scoring'
 import type {
   Application,
   AssessmentRun,
@@ -10,7 +10,7 @@ import type {
   SectionScore,
   UploadBatch,
 } from '../../domain/types'
-import { sha256 } from '../files/hash'
+import { sha256 } from '../../services/files/hash'
 
 export const baseRubric: Rubric = {
   id: 'rubric-1',

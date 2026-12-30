@@ -13,7 +13,7 @@ from app.assessments.review.schemas import MockAssessmentRequest
 from app.import_browser import import_browser_backup
 from app.main import create_app
 from app.models import Application, AuditEvent, Document, User
-from tests.document_fixtures import auth, make_pdf, sign_in_everyone
+from tests.document_fixtures import auth, make_pdf, sign_in_everyone, workspace
 
 pytestmark = pytest.mark.postgres
 
@@ -174,7 +174,7 @@ def test_server_reviews_preserve_history_zero_grade_and_advisory_decisions(
             assert (
                 client.post(base + "/decisions", headers=auth(), json=decision).status_code == 200
             )
-        saved = client.get("/api/v1/workspace", headers=auth()).json()["applications"][0]
+        saved = workspace(client)["applications"][0]
         assert len(saved["decisions"]) == 1 and saved["runs"] == [original]
         correction = {
             "runId": original["id"],
@@ -188,7 +188,7 @@ def test_server_reviews_preserve_history_zero_grade_and_advisory_decisions(
         assert (
             client.post(base + "/corrections", headers=auth(), json=correction).status_code == 200
         )
-        saved = client.get("/api/v1/workspace", headers=auth()).json()["applications"][0]
+        saved = workspace(client)["applications"][0]
         assert len(saved["runs"]) == 2 and saved["runs"][0] == original
         assert saved["corrections"][0]["section"] == "academic"
         assert saved["runs"][-1]["extractedGrade"] == 74
@@ -209,10 +209,10 @@ def test_server_reviews_preserve_history_zero_grade_and_advisory_decisions(
             client.put("/api/v1/programmes/p/criteria", headers=auth(), json=draft).status_code
             == 200
         )
-        snapshot = client.get("/api/v1/workspace", headers=auth()).json()
+        snapshot = workspace(client)
         assert snapshot["rubrics"][-1]["version"] == "2.4"
         assert client.post(base + "/evaluations", headers=auth()).status_code == 200
-        snapshot = client.get("/api/v1/workspace", headers=auth()).json()
+        snapshot = workspace(client)
         assert len(snapshot["applications"][0]["runs"]) == 3
         assert (
             snapshot["applications"][0]["runs"][-1]["rubricId"] == snapshot["activeRubricIds"]["p"]

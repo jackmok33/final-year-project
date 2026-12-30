@@ -31,7 +31,7 @@ const exampleEducation = {
   degree: 'BSc (Hons) Computer Science',
   field: 'Computer Science and Mathematics',
 }
-export function applicantProfile(application: Application) {
+export function applicantProfile(application: Pick<Application, 'id' | 'candidate' | 'fixture'>) {
   return (
     (application.fixture && profiles[application.id]) || {
       name: application.candidate,

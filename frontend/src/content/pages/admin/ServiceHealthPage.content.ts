@@ -4,23 +4,33 @@ import { workspaceLabels } from '../../domain/workspace.content'
 export const serviceHealthPageContent = {
   administration: workspaceLabels.administration,
   title: 'Service health',
-  subtitle: 'Check backend connectivity and the services it reports.',
+  subtitle: 'Check that applicants can be saved and assessed.',
   refresh: 'Refresh status',
   checking: 'Checking…',
-  backend: 'Backend API',
+  services: 'Services',
+  server: 'Server and database',
+  model: 'AI model',
+  worker: 'Assessment worker',
+  queue: 'Assessment queue',
   available: 'Available',
-  unavailable: 'Unavailable',
-  notConfigured: 'Not configured',
-  noBackend: 'No backend service has been configured.',
-  service: 'Service',
-  mode: 'Assessment mode',
-  mockMode: 'Mock',
-  database: 'Database connection',
-  inference: 'AI inference',
-  scope: 'The API check does not test PostgreSQL or AI inference connectivity.',
-  checkedAt: (timestamp: string) =>
-    `Last checked: ${new Date(timestamp).toLocaleString('en-GB', {
-      dateStyle: 'medium',
-      timeStyle: 'medium',
-    })}`,
+  models: {
+    available: 'Available',
+    unavailable: 'Unavailable',
+    'not configured': 'Not configured',
+  },
+  workers: {
+    working: 'Working',
+    idle: 'Idle',
+    'not responding': 'Not responding',
+  },
+  queueSize: (waiting: number, running: number) => `${waiting} waiting, ${running} running`,
+  modelUnavailable: 'The AI model cannot be reached. New assessments will fail until it is back.',
+  modelNotConfigured: 'No AI model is connected, so applicants cannot be assessed.',
+  workerNotResponding: (since: string) =>
+    `An assessment has been waiting since ${formatTime(since)}. Start the assessment worker.`,
+  checkedAt: (timestamp: number) => `Last checked: ${formatTime(timestamp)}`,
 } as const
+
+function formatTime(value: string | number) {
+  return new Date(value).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'medium' })
+}

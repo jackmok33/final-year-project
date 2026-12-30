@@ -19,7 +19,7 @@ from app.inference.client import InferenceClient
 from app.main import create_app
 from app.models import AssessmentJob, Document, EnglishTestCheck, Programme, StoredRubric
 from app.seed import seed_demo
-from tests.document_fixtures import auth, sign_in_everyone
+from tests.document_fixtures import auth, sign_in_everyone, workspace
 from tests.full_assessment_fixtures import DOCUMENTS, fake_response
 from tests.inference_fakes import SETTINGS, connect_qwen
 
@@ -63,10 +63,6 @@ def upload_application(client):
     )
     assert response.status_code == 201, response.text
     return response.json()["id"]
-
-
-def workspace(client, user="tutor-a"):
-    return client.get("/api/v1/workspace", headers=auth(user)).json()
 
 
 def process(sessions, config):

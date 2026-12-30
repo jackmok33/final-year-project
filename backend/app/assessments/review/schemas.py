@@ -105,16 +105,6 @@ class AssessmentRun(ApiModel):
     evaluation_source: Literal["fastapi-mock"] = "fastapi-mock"
 
 
-class BackendHealth(ApiModel):
-    """Synthetic assessment adapter status; the Qwen connection probe is separate."""
-
-    status: Literal["ok"] = "ok"
-    mode: Literal["mock"] = "mock"
-    service: Literal["ucl-application-review-api"] = "ucl-application-review-api"
-    database: Literal["not configured"] = "not configured"
-    inference: Literal["not configured"] = "not configured"
-
-
 class DecisionRequest(ApiModel):
     run_id: Identifier
     outcome: Literal["Unconditional", "Conditional", "Reject"]

@@ -19,7 +19,6 @@ def test_rejects_unsupported_database_urls(value):
 
 
 def test_env_file_is_optional_and_environment_takes_precedence(monkeypatch, tmp_path):
-    monkeypatch.setattr(db, "BACKEND_DIR", tmp_path)
     monkeypatch.delenv("DATABASE_URL", raising=False)
     with pytest.raises(ValueError, match="DATABASE_URL is required"):
         db.get_database_url()

@@ -12,7 +12,7 @@ from fastapi.responses import JSONResponse
 
 from app.api import ApiError
 from app.assessments.flow.config import load_assessment_config
-from app.assessments.review.mock_routes import router
+from app.assessments.review.mock_routes import router as mock_router
 from app.assessments.review.routes import router as review_router
 from app.auth.browser import AuthBodyLimit
 from app.auth.routes import router as auth_router
@@ -20,6 +20,7 @@ from app.documents.routes import router as document_router
 from app.inference.client import InferenceClient
 from app.inference.config import load_inference_config
 from app.inference.routes import router as inference_router
+from app.status.routes import router as status_router
 from app.workspace.routes import router as workspace_router
 
 
@@ -49,7 +50,7 @@ def create_app(*, inference_transport: httpx.AsyncBaseTransport | None = None) -
             app.state.document_database = None
 
     app = FastAPI(
-        title="UCL Application Review API · Development scaffold",
+        title="UCL Application Review API",
         version="0.5.0",
         description=(
             "Password sign-in, PostgreSQL workspaces, applications, originals and review history. "
@@ -60,7 +61,8 @@ def create_app(*, inference_transport: httpx.AsyncBaseTransport | None = None) -
     # The website and API share one address, so no other origin is given access.
     app.add_middleware(AuthBodyLimit)
     app.include_router(auth_router)
-    app.include_router(router)
+    app.include_router(status_router)
+    app.include_router(mock_router)
     app.include_router(inference_router)
     app.include_router(document_router)
     app.include_router(workspace_router)

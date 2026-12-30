@@ -238,16 +238,15 @@ services/
   admissions.ts   The AdmissionsService port and its selected implementation
   contracts.ts    Transport-neutral requests and read models
   errors.ts       Error-message normalisation
-  http/           httpAdmissions (REST adapter), backendSession, workspaceResponse, backendHealth
+  http/           httpAdmissions (REST adapter), backendSession, account, responses (Zod checks)
   files/          fileStaging, pdf, zip, batchImport, hash
   presentation/   assessmentNarrative, applicantPresentation (display-only views)
-  legacy/         seed, migration (synthetic fixture data for browser tests only)
 ```
 
 `admissions.ts` always selects `httpAdmissionsService`. RTK Query and PDF consumers
 use this transport-neutral port. Screens retain query/command handlers; the HTTP
 adapter maps commands to explicit FastAPI routes, resolves staged originals and
-validates unknown server JSON with `http/workspaceResponse.ts`. There is no offline
+checks every response with the Zod schemas in `http/responses.ts`. There is no offline
 business-data cache or fallback.
 
 `http/backendSession.ts` owns the API path and the signed-in account ID; `http/account.ts`
@@ -256,9 +255,12 @@ that this code cannot read. The account ID is sent as `X-Account-Id`, so a tab s
 a previous account is refused; it never grants access. The server session, active role and
 course ownership determine permission. Account changes invalidate late read/save results.
 
-`http/httpAdmissions.ts` coalesces concurrent workspace reads and projects the named
-read models in `contracts.ts`. The server snapshot contains metadata/history,
-never PDF bytes. `originalDocument` downloads authenticated PDF Blobs on demand.
+`http/httpAdmissions.ts` sends one small request per query and returns the read models in
+`contracts.ts`; components that need the same data at once share a request. Applicant lists
+hold only the latest score and decision. Evidence and earlier runs load with one applicant,
+and never include PDF bytes. `hooks/useLiveQuery.ts` refreshes a page every two seconds
+while the AI is working and every twenty otherwise.
+`originalDocument` downloads authenticated PDF Blobs on demand.
 `files/fileStaging.ts` keeps temporary File/ZIP references outside Redux; callers release
 them in finally, including after navigation. ZIP parsing uses `files/zip.ts`; the server
 independently validates every original and commits a whole batch atomically.
@@ -270,14 +272,10 @@ ownership. Criteria versions and original PDFs are preserved.
 
 `presentation/assessmentNarrative.ts` and `presentation/applicantPresentation.ts` format recognised synthetic
 examples without rewriting stored runs or inventing identities/results for uploads.
-`http/backendHealth.ts` checks the public diagnostic endpoint with cancellation and a
-ten-second timeout. That legacy mock-health contract does not verify PostgreSQL
-or inference; a successful authenticated workspace read exercises database access.
 
-`legacy/seed.ts` and `legacy/migration.ts` build and upgrade the synthetic
-version-2 dataset that the browser-test fixture setup imports into PostgreSQL.
-They are not imported by the production adapter. The old IndexedDB demo adapter
-was removed on 9 December 2026; opening the app never creates browser sample records.
+`test/sampleData/` builds the synthetic version-2 dataset that the browser-test setup
+imports into PostgreSQL. App code never imports it, and opening the app never creates
+sample records.
 
 The explicit CLI `backend/app/import_browser.py` imports an exported version-2
 browser backup plus original PDFs in one PostgreSQL transaction. It validates
