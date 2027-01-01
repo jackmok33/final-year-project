@@ -67,7 +67,7 @@ async def test_quotes_that_match_no_page_never_support_a_score():
             [SourceDocument("original-cv", cv_pdf(), 2)], CRITERIA
         )
     assert result.score is None and result.citations == []
-    assert "source pages" in result.uncertainty
+    assert "could not be matched" in result.uncertainty
 
 
 @pytest.mark.anyio

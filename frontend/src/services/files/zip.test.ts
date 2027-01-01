@@ -46,6 +46,24 @@ describe('applicant ZIP layout and bounded extraction', () => {
       readApplicantArchive(archive({ 'A/cv-reference.pdf': 'ambiguous' })),
     ).rejects.toThrow('Cannot identify')
   })
+  it('recognises short numbered reference names and a file named only “test”', async () => {
+    const [applicant] = await readApplicantArchive(
+      archive({ 'A/rf1.pdf': 'one', 'A/rf2.pdf': 'two', 'A/Ref3.pdf': 'three', 'A/test.pdf': 'e' }),
+    )
+    expect(applicant.documents.map((d) => d.type)).toEqual([
+      'reference',
+      'reference',
+      'reference',
+      'english_test',
+    ])
+    for (const name of ['test-scores', 'gre test', 'perf1'])
+      await expect(readApplicantArchive(archive({ [`A/${name}.pdf`]: 'unknown' }))).rejects.toThrow(
+        'Cannot identify',
+      )
+    await expect(
+      readApplicantArchive(archive({ 'A/test.pdf': 'one', 'A/ielts.pdf': 'two' })),
+    ).rejects.toThrow('one document per type')
+  })
   it('imports applicant folders, preserves bytes and accepts an outer directory and common PDF filenames', async () => {
     const result = await readApplicantArchive(
       archive({

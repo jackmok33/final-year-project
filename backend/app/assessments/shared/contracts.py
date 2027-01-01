@@ -36,11 +36,18 @@ class CourseCriteria(ApiModel):
         return self
 
 
+# One extracted quote, in characters. Also stated in prompts/extract-v2.md.
+MAX_QUOTE_LENGTH = 160
+
+
 class PageExtraction(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True)
     quotes: Annotated[
         list[
-            Annotated[str, StringConstraints(strip_whitespace=True, min_length=8, max_length=160)]
+            Annotated[
+                str,
+                StringConstraints(strip_whitespace=True, min_length=8, max_length=MAX_QUOTE_LENGTH),
+            ]
         ],
         Field(max_length=4),
     ]
@@ -101,7 +108,7 @@ def extraction_schema() -> dict:
         "properties": {
             "quotes": {
                 "type": "array",
-                "items": {"type": "string", "minLength": 8, "maxLength": 160},
+                "items": {"type": "string", "minLength": 8, "maxLength": MAX_QUOTE_LENGTH},
                 "maxItems": 4,
             }
         },
