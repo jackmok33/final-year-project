@@ -27,6 +27,7 @@ from app.assessments.shared.specialist import (
     REPAIR_ALLOWANCE,
     RUBRICS,
     SECTION_ERRORS,
+    GradeUnconfirmed,
     OutputRejected,
     check_reported_grade,
     collect_evidence,
@@ -220,17 +221,33 @@ class SingleAgentWorkflow:
                     section |= {field: data[field] for field in extra if field in data}
                 reported[key] = validate_judgements(key, section, set(evidence_ids))
             if "academic" in keys:
-                check_reported_grade(reported["academic"], pages["academic"])
+                try:
+                    check_reported_grade(reported["academic"], pages["academic"])
+                except GradeUnconfirmed as error:
+                    raise GradeUnconfirmed({**reported, "academic": error.usable}) from None
             return reported
 
-        with call_source(stage="judge", section="all"):
-            reported = await generate_validated(
-                self.client,
-                user.content,
-                parse,
-                system_prompt=system.content,
-                json_schema=combined_schema(keys, evidence_ids),
-                combined_judgement=True,
-                **options,
+        grade_unconfirmed = False
+        try:
+            with call_source(stage="judge", section="all"):
+                reported = await generate_validated(
+                    self.client,
+                    user.content,
+                    parse,
+                    system_prompt=system.content,
+                    json_schema=combined_schema(keys, evidence_ids),
+                    combined_judgement=True,
+                    **options,
+                )
+        except GradeUnconfirmed as error:
+            reported, grade_unconfirmed = error.usable, True
+        return {
+            key: section_result(
+                key,
+                reported[key],
+                kept,
+                readings[key],
+                grade_unconfirmed=grade_unconfirmed and key == "academic",
             )
-        return {key: section_result(key, reported[key], kept, readings[key]) for key in keys}
+            for key in keys
+        }

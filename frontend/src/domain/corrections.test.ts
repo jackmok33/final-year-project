@@ -23,6 +23,7 @@ describe('tutor corrections', () => {
     expect(flagSection('ACADEMIC_REQUIREMENT')).toBe('academic')
     expect(flagSection('REFERENCES_NEEDS_REVIEW')).toBe('references')
     expect(flagSection('CV_PAGES_UNREAD')).toBe('cv')
+    expect(flagSection('ACADEMIC_GRADE_UNCONFIRMED')).toBe('academic')
     expect(flagSection('ENGLISH_NEEDS_REVIEW')).toBeUndefined()
     expect(flagSection('SUMMARY_NEEDS_REVIEW')).toBeUndefined()
   })

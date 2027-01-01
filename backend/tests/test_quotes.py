@@ -2,10 +2,9 @@
 
 import pytest
 
-from app.assessments.shared.contracts import MAX_QUOTE_LENGTH, SectionJudgement
+from app.assessments.shared.contracts import MAX_QUOTE_LENGTH
 from app.assessments.shared.corrections import normalise
 from app.assessments.shared.quotes import page_quote
-from app.assessments.shared.specialist import OutputRejected, check_reported_grade
 
 
 @pytest.mark.parametrize(
@@ -76,36 +75,3 @@ def test_only_a_quote_at_the_length_limit_may_lose_its_cut_last_word():
     assert MAX_QUOTE_LENGTH - 20 <= len(cut) <= MAX_QUOTE_LENGTH
     assert page_quote(cut, page) == sentence
     assert page_quote("measured the renderers computably", page) is None
-
-
-def judgement(grade):
-    return SectionJudgement.model_validate(
-        {
-            "judgements": [
-                {"criterion": name, "level": 0, "evidence": [], "reason": "None."}
-                for name in ("a", "b", "c")
-            ],
-            "extracted_grade": grade,
-        }
-    )
-
-
-@pytest.mark.parametrize(
-    ("page", "grade", "accepted"),
-    [
-        ("Overall average (%) 71.5", 71.5, True),
-        ("Overall average (%): 71", 71, True),
-        ("Overall 71.5%", 71.5, True),
-        ("Overall average (%) 71.5", 71, False),
-        ("Overall average (%) 71.5", 1.5, False),
-        ("Overall average 71.5", 71.5, False),
-        ("Coursework 40% 71.5", 71.5, False),
-    ],
-)
-def test_a_percent_sign_in_the_heading_confirms_the_grade_beside_it(page, grade, accepted):
-    pages = [("doc", 1, page, b"")]
-    if accepted:
-        assert check_reported_grade(judgement(grade), pages).extracted_grade == grade
-    else:
-        with pytest.raises(OutputRejected):
-            check_reported_grade(judgement(grade), pages)

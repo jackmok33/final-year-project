@@ -44,6 +44,7 @@ export function correctableFacts(
 /** The section a review flag is about, when a corrected fact could resolve it. */
 export function flagSection(code: string): SectionKey | undefined {
   if (code === 'GRADE_MISMATCH' || code === 'ACADEMIC_REQUIREMENT') return 'academic'
-  const match = /^(ACADEMIC|CV|STATEMENT|REFERENCES)_(NEEDS_REVIEW|PAGES_UNREAD)$/.exec(code)
+  const match =
+    /^(ACADEMIC|CV|STATEMENT|REFERENCES)_(NEEDS_REVIEW|PAGES_UNREAD|GRADE_UNCONFIRMED)$/.exec(code)
   return match ? (match[1].toLowerCase() as SectionKey) : undefined
 }

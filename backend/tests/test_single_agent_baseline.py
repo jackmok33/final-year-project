@@ -84,7 +84,11 @@ async def test_a_quote_may_support_another_section_and_is_cited_once_in_the_summ
     [
         lambda report: report["cv"][0].update(evidence=["cv-E99"]),
         lambda report: report.pop("cv"),
-        lambda report: report.update(extracted_grade=91.0),
+        # The source never prints 91, so a judgement that relies on it cannot be scored.
+        lambda report: (
+            report.update(extracted_grade=91.0),
+            report["academic"][0].update(reason="The source reports an average of 91%."),
+        ),
     ],
 )
 async def test_an_unsupported_combined_reply_loses_every_section_after_one_repair(change):
@@ -99,6 +103,17 @@ async def test_an_unsupported_combined_reply_loses_every_section_after_one_repai
     assert sum(calls) == 2
     assert all(section["score"] is None for section in result["sections"])
     assert result["overall"] is None and result["recommendation"] == "Further review"
+
+
+@pytest.mark.anyio
+async def test_an_unconfirmed_grade_is_left_blank_without_losing_any_section():
+    result = await assess(changed_judgement(lambda report: report.update(extracted_grade=91.0)))
+    assert [section["score"] for section in result["sections"]] == [66.67] * 4
+    assert [section.get("gradeUnconfirmed") for section in result["sections"]] == [True] + [
+        None
+    ] * 3
+    assert result["extractedGrade"] is None
+    assert [flag["code"] for flag in result["flags"]] == ["ACADEMIC_GRADE_UNCONFIRMED"]
 
 
 @pytest.mark.anyio

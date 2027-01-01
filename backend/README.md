@@ -519,8 +519,13 @@ grades may not. The saved evidence is always the page's own wording. A quote cut
 the length limit may lose its last word. Any other quote is excluded and counted in the
 section's uncertainty note; the section needs review only when no quote survives, which
 also happens when a PDF's text is unreadable although the page looks normal. An overall
-percentage is accepted when the page prints its sign after the number or in the heading
-beside it, such as `Average (%) 71.5`. Up to two pages that time out or return unusable
+percentage is accepted (`shared/grades.py`) when the page prints its sign after the number
+or in the heading beside it, such as `Average (%) 71.5`, or when a label such as `Weighted
+average` or `WAM` directly precedes a number from 50 to 100 with no other scale and no sign
+that it covers only part of the degree. Any other overall grade gets one repair request. If
+it still cannot be confirmed, it is left blank, the section keeps its score, and a critical
+`ACADEMIC_GRADE_UNCONFIRMED` flag asks the tutor to check it. The section loses its score
+if a judgement's reason relies on a grade the source does not print. Up to two pages that time out or return unusable
 replies are also counted and skipped. The section keeps its score, and a critical
 `*_PAGES_UNREAD` flag sends the application to Further review. The judge sees each
 verified quote with up to 300 characters of surrounding page text, not the full pages.

@@ -97,6 +97,8 @@ class SectionResult(ApiModel):
     judgements: list[Judgement] = Field(default_factory=list)
     academic_requirement: Literal["met", "not_met", "needs_review"] = "needs_review"
     extracted_grade: Score | None = None
+    # The model reported an overall grade that the source does not clearly state.
+    grade_unconfirmed: bool = Field(default=False, exclude_if=lambda value: not value)
     academic: AcademicRecord | None = Field(default=None, exclude_if=lambda value: value is None)
     reading: SectionReading | None = Field(default=None, exclude_if=lambda value: value is None)
 

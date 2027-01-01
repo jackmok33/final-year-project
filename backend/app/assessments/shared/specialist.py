@@ -2,7 +2,6 @@
 
 import asyncio
 import json
-import re
 import subprocess
 from collections.abc import Callable, Sequence
 from decimal import ROUND_HALF_UP, Decimal
@@ -33,6 +32,7 @@ from app.assessments.shared.corrections import (
     with_correction_rules,
 )
 from app.assessments.shared.documents import SourceDocument
+from app.assessments.shared.grades import mentions, prints, states_percentage
 from app.assessments.shared.pdf_pages import MAX_PAGE_TEXT, MAX_SECTION_PAGES
 from app.assessments.shared.pdf_preparation import decode_page, prepare_in_child
 from app.assessments.shared.quotes import page_quote
@@ -73,6 +73,20 @@ CONTEXT_WINDOWS = (300, 150, 0)
 
 class OutputRejected(ValueError):
     """A source or reply that breaks a workflow rule; the message is safe to show tutors."""
+
+
+class GradeUnconfirmed(OutputRejected):
+    """Only the overall percentage was refused; `usable` is the same reply without it."""
+
+    def __init__(self, usable):
+        super().__init__("The reported overall percentage could not be confirmed in the source.")
+        self.usable = usable
+
+
+GRADE_LEFT_BLANK = (
+    "The AI's overall grade could not be confirmed in the document, so it was left blank. "
+    "Check the grade in the original document."
+)
 
 
 def validate_judgements(key: SectionKey, data: dict, evidence_ids: set[str]) -> SectionJudgement:
@@ -278,28 +292,25 @@ def check_reported_grade(
     reported: SectionJudgement, pages, corrections: Sequence[TutorCorrection] = ()
 ) -> SectionJudgement:
     """Accept an overall percentage only when a source page or a tutor's correction states it."""
-    if reported.extracted_grade is not None:
-        grade = re.escape(f"{reported.extracted_grade:g}")
-
-        def stated(texts) -> bool:
-            # Tables often print the sign in the heading, as in "Overall average (%) 71.5".
-            number = rf"(?<![\d.]){grade}(?:\.0+)?"
-            pattern = rf"{number}\s*(?:%|percent\b)|\(\s*%\s*\)\s*:?\s*{number}(?!\.?\d)"
-            return any(re.search(pattern, text, re.I) for text in texts)
-
-        # Only a correction that states a grade can confirm one or rule another out.
-        graded = [item for item in corrections if percentage(item.value) is not None]
-        if stated(item.value for item in graded) or any(
-            percentage(item.value) == reported.extracted_grade for item in graded
-        ):
-            return reported
-        if stated(replaced_readings(graded)):
-            raise OutputRejected("The reported overall percentage was corrected by a tutor.")
-        if not stated(page[2] for page in pages):
-            raise OutputRejected(
-                "The reported overall percentage could not be confirmed in the source."
-            )
-    return reported
+    grade = reported.extracted_grade
+    if grade is None:
+        return reported
+    source = [page[2] for page in pages]
+    # Only a correction that states a grade can confirm one or rule another out.
+    graded = [item for item in corrections if percentage(item.value) is not None]
+    if any(
+        states_percentage(item.value, grade) or percentage(item.value) == grade for item in graded
+    ):
+        return reported
+    if any(states_percentage(text, grade) for text in replaced_readings(graded)):
+        raise OutputRejected("The reported overall percentage was corrected by a tutor.")
+    if any(states_percentage(text, grade) for text in source):
+        return reported
+    printed = prints([*source, *(item.value for item in corrections)], grade)
+    if not printed and any(mentions(item.reason, grade) for item in reported.judgements):
+        # A level that relies on a number the source never prints cannot be scored.
+        raise OutputRejected("The academic judgement relies on a grade the source does not print.")
+    raise GradeUnconfirmed(reported.model_copy(update={"extracted_grade": None}))
 
 
 def evidence_with_context(evidence: list[SourceEvidence], pages, window: int) -> list[dict]:
@@ -335,10 +346,14 @@ def section_result(
     reported: SectionJudgement,
     evidence: list[SourceEvidence],
     reading: SectionReading,
+    *,
+    grade_unconfirmed: bool = False,
 ) -> SectionResult:
     """Score validated judgements in Python and attach only the evidence they cite."""
     score = section_score(key, reported.judgements)
     notes = [] if score is not None else ["One or more rubric judgements require tutor review."]
+    if grade_unconfirmed:
+        notes.append(GRADE_LEFT_BLANK)
     used_ids = {identity for item in reported.judgements for identity in item.evidence}
     return SectionResult(
         key=key,
@@ -349,6 +364,7 @@ def section_result(
         judgements=reported.judgements,
         academic_requirement=reported.academic_requirement,
         extracted_grade=reported.extracted_grade if key == "academic" else None,
+        grade_unconfirmed=grade_unconfirmed,
         reading=reading,
     )
 
@@ -450,15 +466,26 @@ class SectionWorkflow:
             )
         system, user = self._judge_messages(context, evidence, pages, corrections)
         evidence_ids = [e.id for e in [*corrected, *evidence]]
-        with call_source(stage="judge"):
-            reported = await generate_validated(
-                self.client,
-                user,
-                lambda data: self._check_judgement(data, set(evidence_ids), pages, corrections),
-                system_prompt=system,
-                json_schema=judgement_schema(
-                    list(RUBRICS[self.key]), evidence_ids, self.key == "academic"
-                ),
-                **judgement_options(self.client),
-            )
-        return section_result(self.key, reported, [*corrected, *evidence], reading)
+        grade_unconfirmed = False
+        try:
+            with call_source(stage="judge"):
+                reported = await generate_validated(
+                    self.client,
+                    user,
+                    lambda data: self._check_judgement(data, set(evidence_ids), pages, corrections),
+                    system_prompt=system,
+                    json_schema=judgement_schema(
+                        list(RUBRICS[self.key]), evidence_ids, self.key == "academic"
+                    ),
+                    **judgement_options(self.client),
+                )
+        except GradeUnconfirmed as error:
+            # The repair request failed too, so lose the grade instead of the whole section.
+            reported, grade_unconfirmed = error.usable, True
+        return section_result(
+            self.key,
+            reported,
+            [*corrected, *evidence],
+            reading,
+            grade_unconfirmed=grade_unconfirmed,
+        )

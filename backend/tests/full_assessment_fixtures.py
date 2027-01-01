@@ -36,6 +36,9 @@ def fake_response(request):
     body = json.loads(request.content)
     messages = body["messages"]
     user = messages[-1]["content"]
+    if isinstance(user, str):
+        # A repair request repeats the first request and then states the problem.
+        user = user.split("\n\nYour previous reply was rejected:")[0]
     if isinstance(user, list):
         text = user[0]["text"]
         if text.startswith("Page 1 text:"):

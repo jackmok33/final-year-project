@@ -29,6 +29,7 @@ from app.assessments.shared.corrections import TutorCorrection
 from app.assessments.shared.documents import SourceDocument
 from app.assessments.shared.rubrics import summary_prompt
 from app.assessments.shared.specialist import (
+    GRADE_LEFT_BLANK,
     RUBRICS,
     SectionWorkflow,
     generate_validated,
@@ -231,6 +232,15 @@ class AssessmentWorkflow:
             and section.reading is not None
             and section.reading.pages_unread
         ]
+        if "academic" in required and sections["academic"].grade_unconfirmed:
+            # The score rests on verified quotes, but a tutor still has to read the grade.
+            flags.append(
+                {
+                    "code": "ACADEMIC_GRADE_UNCONFIRMED",
+                    "message": GRADE_LEFT_BLANK,
+                    "critical": True,
+                }
+            )
         if sections["academic"].academic_requirement != "met":
             flags.append(
                 {
