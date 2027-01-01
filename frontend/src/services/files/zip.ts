@@ -37,11 +37,12 @@ function documentType(filename: string): DocumentType {
   if (words.some((w) => ['statement', 'ps'].includes(w))) matches.push('statement')
   if (words.some((w) => ['application', 'app'].includes(w)) && words.includes('form'))
     matches.push('application_form')
-  if (words.some((w) => ['english', 'ielts', 'toefl', 'pte'].includes(w)))
+  // “test.pdf” alone is the English test; other names with “test” stay unidentified.
+  const onlyTest = /^test( \d+)?$/.test(words.join(' ').trim())
+  if (onlyTest || words.some((w) => ['english', 'ielts', 'toefl', 'pte'].includes(w)))
     matches.push('english_test')
-  if (
-    words.some((w) => ['reference', 'references', 'ref', 'referee', 'recommendation'].includes(w))
-  )
+  // Includes numbered short forms such as “rf1” and “ref2”.
+  if (words.some((w) => /^(reference|references|referee|recommendation|ref|rf)\d*$/.test(w)))
     matches.push('reference')
   if (matches.length !== 1)
     throw new Error(

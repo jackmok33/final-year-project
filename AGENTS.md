@@ -398,7 +398,8 @@ applicants; default counts must never overwrite saved records.
 
 - ZIP import accepts applicant folders (optionally inside a common outer folder)
   with all six document categories. Reference filenames require a recognisable
-  reference/ref/referee/recommendation marker and may repeat as distinct files.
+  reference/ref/rf/referee/recommendation marker, optionally numbered (`rf1.pdf`), and may
+  repeat as distinct files. A file named only `test.pdf` is the English test.
   Missing types stay missing; ambiguous/duplicate singleton types, unsafe paths,
   non-PDF files or unreadable PDFs reject
   the entire import. Retain originals, not the ZIP container. Validate everything

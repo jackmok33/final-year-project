@@ -35,6 +35,7 @@ from app.assessments.shared.corrections import (
 from app.assessments.shared.documents import SourceDocument
 from app.assessments.shared.pdf_pages import MAX_PAGE_TEXT, MAX_SECTION_PAGES
 from app.assessments.shared.pdf_preparation import decode_page, prepare_in_child
+from app.assessments.shared.quotes import page_quote
 from app.assessments.shared.rubrics import PROMPT_VERSION, agent_prompts, load_rubrics
 from app.inference.call_log import call_source
 from app.inference.client import (
@@ -228,7 +229,7 @@ async def collect_evidence(
     documents: list[SourceDocument],
     messages: Callable[[str], tuple],
 ) -> tuple[list[tuple], list[SourceEvidence], SectionReading]:
-    """Read each page separately, keeping only quotes that appear in that page's text.
+    """Read each page separately, keeping only what that page's text states.
 
     One unusable page is counted instead of discarding what the other pages supplied.
     """
@@ -256,17 +257,17 @@ async def collect_evidence(
             ):
                 raise
             continue
-        for quote in dict.fromkeys(normalise(quote) for quote in extracted.quotes):
-            if len(quote) < 8 or quote not in text:
-                # Exclude an unverifiable quote instead of discarding the section.
-                reading.quotes_excluded += 1
-                continue
+        quotes = dict.fromkeys(normalise(quote) for quote in extracted.quotes)
+        claims = [page_quote(quote, text) for quote in quotes]
+        # Exclude an unverifiable quote instead of discarding the section.
+        reading.quotes_excluded += claims.count(None)
+        for claim in dict.fromkeys(claim for claim in claims if claim is not None):
             evidence.append(
                 SourceEvidence(
                     id=f"{key}-E{len(evidence) + 1}",
                     document_id=document_id,
                     page=page,
-                    claim=quote,
+                    claim=claim,
                 )
             )
     reading.quotes_kept = len(evidence)
@@ -281,7 +282,9 @@ def check_reported_grade(
         grade = re.escape(f"{reported.extracted_grade:g}")
 
         def stated(texts) -> bool:
-            pattern = rf"(?<![\d.]){grade}(?:\.0+)?\s*(?:%|percent\b)"
+            # Tables often print the sign in the heading, as in "Overall average (%) 71.5".
+            number = rf"(?<![\d.]){grade}(?:\.0+)?"
+            pattern = rf"{number}\s*(?:%|percent\b)|\(\s*%\s*\)\s*:?\s*{number}(?!\.?\d)"
             return any(re.search(pattern, text, re.I) for text in texts)
 
         # Only a correction that states a grade can confirm one or rule another out.
@@ -320,7 +323,8 @@ def evidence_with_context(evidence: list[SourceEvidence], pages, window: int) ->
 
 def no_evidence_reason(reading: SectionReading) -> str:
     return (
-        "Extracted quotes could not be matched to their source pages."
+        "The AI's quotes could not be matched to the document's text, which may be unreadable. "
+        "Check the original document."
         if reading.quotes_excluded
         else "No supported evidence was extracted from the source."
     )

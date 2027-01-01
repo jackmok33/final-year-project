@@ -511,25 +511,29 @@ relevant source pages and its own versioned LangChain prompt. Academic also
 reads the application form when present. All references are routed to the
 reference specialist. Model calls use the existing private Qwen client.
 
-The four scored specialists read page text and rendered PNGs, verify quoted
-evidence and assess their three demo rubric criteria. Extraction runs once per
-page. A quote that does not match its page after Unicode and whitespace
-normalisation is excluded and counted in the section's uncertainty note; the
-section needs review only when no quote survives. Up to two pages that time out or
-return unusable replies are also counted and skipped. The section keeps its score,
-and a critical `*_PAGES_UNREAD` flag sends the application to Further review. The judge sees each verified
-quote with up to 300 characters of surrounding page text, not the full pages.
-Requests use vLLM structured output (`json_schema`) that limits criteria and
-evidence IDs to valid values, and Pydantic still validates each reply. A rejected
-reply gets one repair request that states the problem; a second rejection
-becomes a review state. Absent evidence is level 0 and needs no citation; every
-positive level needs a verified evidence ID. Python converts levels into
-section scores, applies the saved course weights and evaluates its thresholds.
-English eligibility is separate and uses the same retry and repair steps. Missing required evidence makes the total
-unavailable and routes the application to review. The summary model sees the
-validated findings. Python appends the computed score and applicable rule. A
-summary that fails validation adds a non-critical flag and does not change the
-score-based recommendation.
+The four scored specialists read page text and rendered PNGs, verify quoted evidence and
+assess their three demo rubric criteria. Extraction runs once per page. A quote must match
+its page's embedded text (`shared/quotes.py`). Spacing, punctuation and capitals may
+differ, because PDF text often has stray or missing spaces, but letters, numbers and
+grades may not. The saved evidence is always the page's own wording. A quote cut off at
+the length limit may lose its last word. Any other quote is excluded and counted in the
+section's uncertainty note; the section needs review only when no quote survives, which
+also happens when a PDF's text is unreadable although the page looks normal. An overall
+percentage is accepted when the page prints its sign after the number or in the heading
+beside it, such as `Average (%) 71.5`. Up to two pages that time out or return unusable
+replies are also counted and skipped. The section keeps its score, and a critical
+`*_PAGES_UNREAD` flag sends the application to Further review. The judge sees each
+verified quote with up to 300 characters of surrounding page text, not the full pages.
+Requests use vLLM structured output (`json_schema`) that limits criteria and evidence IDs
+to valid values, and Pydantic still validates each reply. A rejected reply gets one repair
+request that states the problem; a second rejection becomes a review state. Absent
+evidence is level 0 and needs no citation; every positive level needs a verified evidence
+ID. Python converts levels into section scores, applies the saved course weights and
+evaluates its thresholds. English eligibility is separate and uses the same retry and
+repair steps. Missing required evidence makes the total unavailable and routes the
+application to review. The summary model sees the validated findings. Python appends the
+computed score and applicable rule. A summary that fails validation adds a non-critical
+flag and does not change the score-based recommendation.
 
 Each scored agent's demo criteria live in its own `rubric-v1.json`, alongside
 `academic-v2.md`, `cv-v2.md`, `statement-v2.md` or `references-v2.md`. Version 2
