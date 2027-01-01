@@ -1,0 +1,109 @@
+{
+  "id": "no-degree",
+  "description": "Good practical work, but the applicant left university without a degree.",
+  "documents": [
+    {
+      "type": "transcript",
+      "pages": [
+        [
+          "SYNTHETIC DOCUMENT - fictional applicant",
+          "University of Carrow - Academic Transcript",
+          "Programme: BSc Computer Science. Status: withdrawn after Year 2, June 2023.",
+          "No degree was awarded. Year 1 average: 61%. Year 2 average: 58%. Marks are percentages; the pass mark is 40%.",
+          "Modules studied: Programming, Databases, Computer Networks, Discrete Mathematics.",
+          "Databases coursework record: designed and queried a database for a sports club."
+        ]
+      ]
+    },
+    {
+      "type": "application_form",
+      "pages": [
+        [
+          "SYNTHETIC DOCUMENT - fictional applicant",
+          "Application form - Education",
+          "Qualification: BSc Computer Science, University of Carrow.",
+          "Completed: No. I left after Year 2 and do not hold an undergraduate degree."
+        ]
+      ]
+    },
+    {
+      "type": "cv",
+      "pages": [
+        [
+          "SYNTHETIC DOCUMENT - fictional applicant",
+          "Curriculum vitae",
+          "Junior developer, Pinefield Software, 2023 to 2026",
+          "I used server logs to find slow pages on a shopping website.",
+          "I rewrote the product search query and added an index.",
+          "The new query is used on the live website and loads results in under one second."
+        ]
+      ]
+    },
+    {
+      "type": "statement",
+      "pages": [
+        [
+          "SYNTHETIC DOCUMENT - fictional applicant",
+          "Personal statement",
+          "I want to learn how databases decide which way to run a query.",
+          "At work I rewrote a slow search query. I learned to read a query plan and to add an index only where it helps.",
+          "I plan to work as a database engineer for online shops."
+        ]
+      ]
+    },
+    {
+      "type": "reference",
+      "pages": [
+        [
+          "SYNTHETIC DOCUMENT - fictional applicant",
+          "Employer reference",
+          "I lead the applicant's team and review their code.",
+          "The applicant found that one search query caused most of the slow pages and rewrote it.",
+          "I support the application. The applicant diagnoses problems well and explains fixes clearly."
+        ]
+      ]
+    },
+    {
+      "type": "english_test",
+      "pages": [
+        [
+          "IELTS Academic",
+          "Synthetic Test Report Form",
+          "Test date: 2026-01-24",
+          "Overall: 7.5",
+          "Listening: 7.5",
+          "Reading: 7.5",
+          "Writing: 7.0",
+          "Speaking: 7.5"
+        ]
+      ]
+    }
+  ],
+  "expected": {
+    "recommendation": "Further review",
+    "academicRequirement": "not_met",
+    "englishOutcome": "meets_requirement",
+    "levels": {
+      "academic": {
+        "preparation": 2,
+        "subject_fit": 2,
+        "achievement": 2
+      },
+      "cv": {
+        "relevance": 2,
+        "contribution": 2,
+        "outcome_or_evaluation": 2
+      },
+      "statement": {
+        "motivation": 2,
+        "preparation": 2,
+        "direction": 2
+      },
+      "references": {
+        "basis": 2,
+        "specificity": 2,
+        "support": 2
+      }
+    }
+  }
+}

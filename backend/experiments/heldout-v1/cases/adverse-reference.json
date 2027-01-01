@@ -1,0 +1,107 @@
+{
+  "id": "adverse-reference",
+  "description": "A modest application with a detailed reference that does not recommend the applicant.",
+  "documents": [
+    {
+      "type": "transcript",
+      "pages": [
+        [
+          "SYNTHETIC DOCUMENT - fictional applicant",
+          "Brackenfield University - Academic Transcript",
+          "Award: BSc Information Technology. Status: awarded, July 2025.",
+          "Degree result: pass. Individual marks are not printed on this transcript.",
+          "Modules studied: Networking, Web Programming, Databases, Professional Practice."
+        ]
+      ]
+    },
+    {
+      "type": "application_form",
+      "pages": [
+        [
+          "SYNTHETIC DOCUMENT - fictional applicant",
+          "Application form - Education",
+          "Qualification: BSc Information Technology, Brackenfield University.",
+          "Completed: Yes. Result: pass."
+        ]
+      ]
+    },
+    {
+      "type": "cv",
+      "pages": [
+        [
+          "SYNTHETIC DOCUMENT - fictional applicant",
+          "Curriculum vitae",
+          "IT support technician, Larkhill Clinic, 2025 to 2026",
+          "I used a ticket database to sort support requests by type and answer the common ones first.",
+          "I wrote a guide to resetting passwords."
+        ]
+      ]
+    },
+    {
+      "type": "statement",
+      "pages": [
+        [
+          "SYNTHETIC DOCUMENT - fictional applicant",
+          "Personal statement",
+          "I am interested in cyber security because it is an important subject today.",
+          "At work I sorted support requests by type. I learned that most of them came from forgotten passwords.",
+          "I would like a good career in security."
+        ]
+      ]
+    },
+    {
+      "type": "reference",
+      "pages": [
+        [
+          "SYNTHETIC DOCUMENT - fictional applicant",
+          "Employer reference",
+          "I supervised the applicant at the clinic for eleven months and checked their support tickets every week.",
+          "In March the applicant closed 30 tickets without contacting the staff who raised them. Two doctors lost access to records for a day as a result.",
+          "I do not recommend the applicant for this programme."
+        ]
+      ]
+    },
+    {
+      "type": "english_test",
+      "pages": [
+        [
+          "IELTS Academic",
+          "Synthetic Test Report Form",
+          "Test date: 2026-04-18",
+          "Overall: 7.0",
+          "Listening: 7.5",
+          "Reading: 7.0",
+          "Writing: 6.5",
+          "Speaking: 6.5"
+        ]
+      ]
+    }
+  ],
+  "expected": {
+    "recommendation": "Reject",
+    "academicRequirement": "met",
+    "englishOutcome": "meets_requirement",
+    "levels": {
+      "academic": {
+        "preparation": 2,
+        "subject_fit": 1,
+        "achievement": 1
+      },
+      "cv": {
+        "relevance": 2,
+        "contribution": 2,
+        "outcome_or_evaluation": 1
+      },
+      "statement": {
+        "motivation": 1,
+        "preparation": 2,
+        "direction": 1
+      },
+      "references": {
+        "basis": 3,
+        "specificity": 3,
+        "support": 0
+      }
+    }
+  }
+}

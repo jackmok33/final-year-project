@@ -1,0 +1,118 @@
+{
+  "id": "biology-research",
+  "description": "Strong laboratory research from outside computing, with a thin personal statement.",
+  "documents": [
+    {
+      "type": "transcript",
+      "pages": [
+        [
+          "SYNTHETIC DOCUMENT - fictional applicant",
+          "University of Kestrel Bay - Academic Transcript",
+          "Award: BSc (Hons) Biology. Status: awarded, July 2026.",
+          "Overall average: 74%. Marks are percentages; the pass mark is 40%.",
+          "Year 1 average: 66%. Year 2 average: 72%. Final year average: 79%."
+        ],
+        [
+          "SYNTHETIC DOCUMENT - fictional applicant",
+          "Final year modules",
+          "Quantitative Ecology: 78%",
+          "Advanced Biostatistics: 81%",
+          "Research Project: 80%",
+          "Research Project record: the student used mixed-effects models from Advanced Biostatistics to test whether road noise changes how often garden birds sing.",
+          "The project compared 40 recording sites over two seasons."
+        ]
+      ]
+    },
+    {
+      "type": "application_form",
+      "pages": [
+        [
+          "SYNTHETIC DOCUMENT - fictional applicant",
+          "Application form - Education",
+          "Qualification: BSc (Hons) Biology, University of Kestrel Bay.",
+          "Completed: Yes. Overall average: 74%."
+        ]
+      ]
+    },
+    {
+      "type": "cv",
+      "pages": [
+        [
+          "SYNTHETIC DOCUMENT - fictional applicant",
+          "Curriculum vitae",
+          "Final-year research project, 2025 to 2026",
+          "I asked whether road noise changes how often garden birds sing, and planned the recordings to answer it.",
+          "I was responsible for the sampling plan. I moved half of the recorders after a pilot showed that wind was hiding quiet calls.",
+          "I wrote R scripts to count calls and a report for the ecology group.",
+          "I checked the counts against 200 clips scored by hand. The scripts agreed with the hand counts on 91% of clips."
+        ]
+      ]
+    },
+    {
+      "type": "statement",
+      "pages": [
+        [
+          "SYNTHETIC DOCUMENT - fictional applicant",
+          "Personal statement",
+          "I have always been fascinated by computers and would love to know more about them.",
+          "In my biology project I wrote R scripts to count bird calls, and I learned how to test a script against counts made by hand.",
+          "I hope to use computing in my career."
+        ]
+      ]
+    },
+    {
+      "type": "reference",
+      "pages": [
+        [
+          "SYNTHETIC DOCUMENT - fictional applicant",
+          "Academic reference",
+          "I supervised the applicant's final-year project and joined them at the recording sites on six field days.",
+          "The pilot recordings were noisy. The applicant compared wind speed with missed calls, moved the recorders and repeated the pilot, which halved the missed calls.",
+          "I recommend them very strongly. They plan experiments better than most of our master's students, although they were new to programming when they began."
+        ]
+      ]
+    },
+    {
+      "type": "english_test",
+      "pages": [
+        [
+          "IELTS Academic",
+          "Synthetic Test Report Form",
+          "Test date: 2026-05-16",
+          "Overall: 7.5",
+          "Listening: 8.0",
+          "Reading: 7.5",
+          "Writing: 7.0",
+          "Speaking: 7.0"
+        ]
+      ]
+    }
+  ],
+  "expected": {
+    "recommendation": "Offer",
+    "academicRequirement": "met",
+    "englishOutcome": "meets_requirement",
+    "levels": {
+      "academic": {
+        "preparation": 3,
+        "subject_fit": 3,
+        "achievement": 3
+      },
+      "cv": {
+        "relevance": 3,
+        "contribution": 3,
+        "outcome_or_evaluation": 3
+      },
+      "statement": {
+        "motivation": 1,
+        "preparation": 2,
+        "direction": 1
+      },
+      "references": {
+        "basis": 3,
+        "specificity": 3,
+        "support": 3
+      }
+    }
+  }
+}

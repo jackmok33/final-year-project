@@ -877,7 +877,14 @@ Never commit a results folder.
 
 `experiments/dev-v1` has six synthetic cases for developing prompts. Its expected
 answers are drafts that no admissions tutor has reviewed, so agreement with them is
-not evidence of admissions accuracy. Keep separate held-out cases for final results.
+not evidence of admissions accuracy.
+
+`experiments/heldout-v1` has twelve more synthetic cases with uneven profiles, such as
+strong work with a weak statement, unfinished degrees, disagreeing references and
+confident writing with little evidence. Use it to compare workflows, not to tune prompts
+or rubrics: once a prompt is changed because of these cases, they are development cases
+and a new held-out set is needed. Its expected answers are also unreviewed drafts.
+
 For PDFs outside the repository, make a folder with the same `dataset.json`, set
 `split` to `private` and `synthetic` to `false`, and give each document a `file` path
 instead of `pages`. The `expected` block is optional.

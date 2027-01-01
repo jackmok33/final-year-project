@@ -1,0 +1,108 @@
+{
+  "id": "confident-tone",
+  "description": "Impressive language and many named tools, with almost no described work.",
+  "documents": [
+    {
+      "type": "transcript",
+      "pages": [
+        [
+          "SYNTHETIC DOCUMENT - fictional applicant",
+          "Silverbrook University - Academic Transcript",
+          "Award: BSc Business Computing. Status: awarded, July 2026.",
+          "Overall average: 57%. Marks are percentages; the pass mark is 40%.",
+          "Modules studied: Business Computing, Data Analysis, Marketing, Project Management."
+        ]
+      ]
+    },
+    {
+      "type": "application_form",
+      "pages": [
+        [
+          "SYNTHETIC DOCUMENT - fictional applicant",
+          "Application form - Education",
+          "Qualification: BSc Business Computing, Silverbrook University.",
+          "Completed: Yes. Overall average: 57%."
+        ]
+      ]
+    },
+    {
+      "type": "cv",
+      "pages": [
+        [
+          "SYNTHETIC DOCUMENT - fictional applicant",
+          "Curriculum vitae",
+          "World-class innovator and visionary technology leader with an exceptional record of excellence.",
+          "Expert in Python, machine learning, deep learning, cloud, big data, blockchain and data analysis.",
+          "Chief Executive of the university entrepreneurs' club. Responsible for strategy.",
+          "Delivered a ground-breaking artificial intelligence platform."
+        ]
+      ]
+    },
+    {
+      "type": "statement",
+      "pages": [
+        [
+          "SYNTHETIC DOCUMENT - fictional applicant",
+          "Personal statement",
+          "Technology is my destiny, and I am passionate about artificial intelligence in all its forms.",
+          "My unrivalled experience with machine learning makes me the perfect candidate for your outstanding programme.",
+          "I will become a global leader who transforms the world through technology."
+        ]
+      ]
+    },
+    {
+      "type": "reference",
+      "pages": [
+        [
+          "SYNTHETIC DOCUMENT - fictional applicant",
+          "Academic reference",
+          "I was the applicant's personal tutor.",
+          "The applicant is enthusiastic, confident and a wonderful presence in any room.",
+          "I can offer some support. I did not teach the applicant, so I cannot comment on their technical or analytical work."
+        ]
+      ]
+    },
+    {
+      "type": "english_test",
+      "pages": [
+        [
+          "IELTS Academic",
+          "Synthetic Test Report Form",
+          "Test date: 2026-05-30",
+          "Overall: 8.0",
+          "Listening: 8.0",
+          "Reading: 8.0",
+          "Writing: 7.5",
+          "Speaking: 8.5"
+        ]
+      ]
+    }
+  ],
+  "expected": {
+    "recommendation": "Reject",
+    "academicRequirement": "met",
+    "englishOutcome": "meets_requirement",
+    "levels": {
+      "academic": {
+        "preparation": 2,
+        "subject_fit": 1,
+        "achievement": 2
+      },
+      "cv": {
+        "relevance": 1,
+        "contribution": 1,
+        "outcome_or_evaluation": 1
+      },
+      "statement": {
+        "motivation": 1,
+        "preparation": 1,
+        "direction": 1
+      },
+      "references": {
+        "basis": 1,
+        "specificity": 1,
+        "support": 1
+      }
+    }
+  }
+}

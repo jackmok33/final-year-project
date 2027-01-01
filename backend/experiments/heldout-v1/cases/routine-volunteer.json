@@ -1,0 +1,108 @@
+{
+  "id": "routine-volunteer",
+  "description": "Relevant but limited evidence, intended to fall below the rejection threshold.",
+  "documents": [
+    {
+      "type": "transcript",
+      "pages": [
+        [
+          "SYNTHETIC DOCUMENT - fictional applicant",
+          "Harrowgate College - Academic Transcript",
+          "Award: BA Media Studies. Status: awarded, July 2026.",
+          "The applicant passed every module. Marks are not printed on this transcript.",
+          "Modules studied: Audience Research, Digital Media, Film History, Writing for the Web.",
+          "Audience Research coursework record: collected a short survey and made charts of the answers."
+        ]
+      ]
+    },
+    {
+      "type": "application_form",
+      "pages": [
+        [
+          "SYNTHETIC DOCUMENT - fictional applicant",
+          "Application form - Education",
+          "Qualification: BA Media Studies, Harrowgate College.",
+          "Completed: Yes. Result: pass."
+        ]
+      ]
+    },
+    {
+      "type": "cv",
+      "pages": [
+        [
+          "SYNTHETIC DOCUMENT - fictional applicant",
+          "Curriculum vitae",
+          "Volunteer, Riverside Community Centre, 2025",
+          "I used a spreadsheet to record visitor numbers and make a chart for each month.",
+          "I made a visitor report."
+        ]
+      ]
+    },
+    {
+      "type": "statement",
+      "pages": [
+        [
+          "SYNTHETIC DOCUMENT - fictional applicant",
+          "Personal statement",
+          "I am interested in data because it is used everywhere.",
+          "As a volunteer I recorded visitor numbers in a spreadsheet. I learned to check totals before making a chart.",
+          "I hope to find a job that involves data."
+        ]
+      ]
+    },
+    {
+      "type": "reference",
+      "pages": [
+        [
+          "SYNTHETIC DOCUMENT - fictional applicant",
+          "Volunteer coordinator's reference",
+          "I was the applicant's volunteer coordinator.",
+          "The applicant is friendly and reliable.",
+          "I can give limited support, because I have seen only a small amount of their work with data."
+        ]
+      ]
+    },
+    {
+      "type": "english_test",
+      "pages": [
+        [
+          "IELTS Academic",
+          "Synthetic Test Report Form",
+          "Test date: 2026-05-09",
+          "Overall: 7.0",
+          "Listening: 7.0",
+          "Reading: 7.0",
+          "Writing: 6.5",
+          "Speaking: 7.5"
+        ]
+      ]
+    }
+  ],
+  "expected": {
+    "recommendation": "Reject",
+    "academicRequirement": "met",
+    "englishOutcome": "meets_requirement",
+    "levels": {
+      "academic": {
+        "preparation": 2,
+        "subject_fit": 2,
+        "achievement": 1
+      },
+      "cv": {
+        "relevance": 2,
+        "contribution": 2,
+        "outcome_or_evaluation": 1
+      },
+      "statement": {
+        "motivation": 1,
+        "preparation": 2,
+        "direction": 1
+      },
+      "references": {
+        "basis": 1,
+        "specificity": 1,
+        "support": 1
+      }
+    }
+  }
+}

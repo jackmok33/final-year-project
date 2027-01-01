@@ -18,7 +18,8 @@ from app.inference.client import InferenceClient
 from tests.full_assessment_fixtures import CRITERIA, QUOTES, fake_response
 from tests.inference_fakes import SETTINGS
 
-DEV_SET = Path(__file__).parents[1] / "experiments/dev-v1"
+EXPERIMENTS = Path(__file__).parents[1] / "experiments"
+DEV_SET = EXPERIMENTS / "dev-v1"
 MODELS = {"data": [{"id": "admissions-qwen", "root": "/models/test", "max_model_len": 8192}]}
 
 
@@ -67,13 +68,22 @@ async def experiment(dataset, output, *, transport=model, variants=None, repeats
         )
 
 
-def test_development_cases_load_and_expected_answers_follow_the_scoring_rules():
-    dataset = load_dataset(DEV_SET)
-    assert dataset.info.synthetic and dataset.info.split == "development"
-    assert len(dataset.cases) == 6
+@pytest.mark.parametrize(
+    ("name", "split", "count", "without_answer"),
+    [
+        ("dev-v1", "development", 6, ["conflicting-grades"]),
+        ("heldout-v1", "held-out", 12, []),
+    ],
+)
+def test_committed_cases_load_and_expected_answers_follow_the_scoring_rules(
+    name, split, count, without_answer
+):
+    dataset = load_dataset(EXPERIMENTS / name)
+    assert dataset.info.synthetic and dataset.info.split == split
+    assert len(dataset.cases) == count
     # Different grades in different documents are accepted, so that case has no set answer.
     unjudged = [case.id for case in dataset.cases if case.expected.recommendation is None]
-    assert unjudged == ["conflicting-grades"]
+    assert unjudged == without_answer
     for case in dataset.cases:
         if case.id in unjudged:
             continue

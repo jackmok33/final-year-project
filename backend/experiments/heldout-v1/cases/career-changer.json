@@ -1,0 +1,110 @@
+{
+  "id": "career-changer",
+  "description": "Solid but routine degree, followed by strong analytical work and a well-argued statement.",
+  "documents": [
+    {
+      "type": "transcript",
+      "pages": [
+        [
+          "SYNTHETIC DOCUMENT - fictional applicant",
+          "University of Marlow Heath - Academic Transcript",
+          "Award: BA (Hons) Geography. Status: awarded, July 2019.",
+          "Overall average: 63%. Marks are percentages; the pass mark is 40%.",
+          "Modules studied: Geographic Information Systems, Survey Methods, Urban Planning, Climate and Society.",
+          "Survey Methods coursework record: designed a questionnaire and summarised 120 responses in tables."
+        ]
+      ]
+    },
+    {
+      "type": "application_form",
+      "pages": [
+        [
+          "SYNTHETIC DOCUMENT - fictional applicant",
+          "Application form - Education",
+          "Qualification: BA (Hons) Geography, University of Marlow Heath.",
+          "Completed: Yes. Overall average: 63%."
+        ]
+      ]
+    },
+    {
+      "type": "cv",
+      "pages": [
+        [
+          "SYNTHETIC DOCUMENT - fictional applicant",
+          "Curriculum vitae",
+          "Transport analyst, Fenwick Borough Council, 2021 to 2026",
+          "I investigated why evening buses on two routes ran late, using two years of ticket and location records.",
+          "I led the analysis. I dropped the average-delay measure and used the share of buses over five minutes late, because averages hid the worst trips.",
+          "I wrote a Python tool that flags late trips each week, and the council used it to change one timetable.",
+          "I compared the eight weeks before and after the change. Late trips fell from 31% to 19%."
+        ]
+      ]
+    },
+    {
+      "type": "statement",
+      "pages": [
+        [
+          "SYNTHETIC DOCUMENT - fictional applicant",
+          "Personal statement",
+          "I want to learn how to build models that separate causes from coincidence. At work I saw late buses fall after a timetable change, but I could not rule out quieter roads as the reason.",
+          "I taught myself Python and regression to do that analysis. My model ignored roadworks, which was its main weakness, so I have started studying methods for comparing treated and untreated routes.",
+          "I intend to build evaluation tools for local transport teams. Further study of causal inference and software engineering would let me test a timetable change properly before a council pays for it."
+        ]
+      ]
+    },
+    {
+      "type": "reference",
+      "pages": [
+        [
+          "SYNTHETIC DOCUMENT - fictional applicant",
+          "Employer reference",
+          "I have managed the applicant for four years and reviewed each stage of the bus delay analysis.",
+          "When our delay figures looked too good, the applicant found that cancelled trips had been left out and added them back.",
+          "I recommend the applicant strongly. They question their own results and explain them plainly. They had little formal training in statistics when they joined."
+        ]
+      ]
+    },
+    {
+      "type": "english_test",
+      "pages": [
+        [
+          "IELTS Academic",
+          "Synthetic Test Report Form",
+          "Test date: 2026-03-21",
+          "Overall: 8.0",
+          "Listening: 8.5",
+          "Reading: 8.0",
+          "Writing: 7.0",
+          "Speaking: 7.5"
+        ]
+      ]
+    }
+  ],
+  "expected": {
+    "recommendation": "Offer",
+    "academicRequirement": "met",
+    "englishOutcome": "meets_requirement",
+    "levels": {
+      "academic": {
+        "preparation": 2,
+        "subject_fit": 2,
+        "achievement": 2
+      },
+      "cv": {
+        "relevance": 3,
+        "contribution": 3,
+        "outcome_or_evaluation": 3
+      },
+      "statement": {
+        "motivation": 3,
+        "preparation": 3,
+        "direction": 3
+      },
+      "references": {
+        "basis": 3,
+        "specificity": 2,
+        "support": 3
+      }
+    }
+  }
+}

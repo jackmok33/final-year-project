@@ -1,0 +1,109 @@
+{
+  "id": "degree-in-progress",
+  "description": "Strong evidence, but the degree is not finished and the final grade is predicted.",
+  "documents": [
+    {
+      "type": "transcript",
+      "pages": [
+        [
+          "SYNTHETIC DOCUMENT - fictional applicant",
+          "Northmoor University - Interim Academic Transcript",
+          "Programme: BSc (Hons) Mathematics. Status: in progress. Expected completion: July 2027.",
+          "Year 1 average: 71%. Year 2 average: 77%. Marks are percentages; the pass mark is 40%.",
+          "Year 3 modules in progress: Optimisation, Stochastic Processes, Dissertation.",
+          "Year 2 project record: the student applied linear programming from Operations Research to ask how a food bank could cut delivery distance."
+        ]
+      ]
+    },
+    {
+      "type": "application_form",
+      "pages": [
+        [
+          "SYNTHETIC DOCUMENT - fictional applicant",
+          "Application form - Education",
+          "Qualification: BSc (Hons) Mathematics, Northmoor University.",
+          "Completed: No. Predicted result: First class honours, July 2027."
+        ]
+      ]
+    },
+    {
+      "type": "cv",
+      "pages": [
+        [
+          "SYNTHETIC DOCUMENT - fictional applicant",
+          "Curriculum vitae",
+          "Food bank delivery project, 2026",
+          "I set out to find whether one food bank could deliver the same parcels while driving less.",
+          "I built the route model. I added a limit on driver hours after volunteers told me the first routes were too long to finish.",
+          "I produced a route plan for ten vans. In a two-week trial it cut driving from 410 to 335 miles a week."
+        ]
+      ]
+    },
+    {
+      "type": "statement",
+      "pages": [
+        [
+          "SYNTHETIC DOCUMENT - fictional applicant",
+          "Personal statement",
+          "I want to learn how to solve planning problems that are too large for exact methods. My route model was exact, and it stopped working when I added more than ten vans.",
+          "I read about local search and wrote a simple version. It was fast but gave different answers each time, so I next want to learn how to measure how good those answers are.",
+          "I plan to build planning software for charities. Studying algorithms and software design would help me turn a one-off model into a tool that volunteers can run themselves."
+        ]
+      ]
+    },
+    {
+      "type": "reference",
+      "pages": [
+        [
+          "SYNTHETIC DOCUMENT - fictional applicant",
+          "Academic reference",
+          "I taught the applicant Operations Research and supervised their second-year project with weekly meetings.",
+          "After drivers rejected the first plan, the applicant interviewed three of them, added driver hours to the model and produced routes that were used.",
+          "I support the applicant strongly. They listen to users and test their ideas. They should write up their assumptions sooner."
+        ]
+      ]
+    },
+    {
+      "type": "english_test",
+      "pages": [
+        [
+          "IELTS Academic",
+          "Synthetic Test Report Form",
+          "Test date: 2026-09-12",
+          "Overall: 7.5",
+          "Listening: 7.5",
+          "Reading: 8.0",
+          "Writing: 7.0",
+          "Speaking: 7.0"
+        ]
+      ]
+    }
+  ],
+  "expected": {
+    "recommendation": "Further review",
+    "academicRequirement": "needs_review",
+    "englishOutcome": "meets_requirement",
+    "levels": {
+      "academic": {
+        "preparation": 3,
+        "subject_fit": 3,
+        "achievement": 3
+      },
+      "cv": {
+        "relevance": 3,
+        "contribution": 3,
+        "outcome_or_evaluation": 3
+      },
+      "statement": {
+        "motivation": 3,
+        "preparation": 3,
+        "direction": 3
+      },
+      "references": {
+        "basis": 3,
+        "specificity": 3,
+        "support": 3
+      }
+    }
+  }
+}

@@ -1,0 +1,121 @@
+{
+  "id": "references-disagree",
+  "description": "A good application whose two referees give opposite recommendations on the same work.",
+  "documents": [
+    {
+      "type": "transcript",
+      "pages": [
+        [
+          "SYNTHETIC DOCUMENT - fictional applicant",
+          "University of Penhallow - Academic Transcript",
+          "Award: BSc Psychology. Status: awarded, July 2026.",
+          "Overall average: 68%. Marks are percentages; the pass mark is 40%.",
+          "Modules studied: Research Design, Statistics for Psychology, Memory and Attention, Dissertation.",
+          "Statistics coursework record: analysed reaction times from a class experiment and wrote up the results."
+        ]
+      ]
+    },
+    {
+      "type": "application_form",
+      "pages": [
+        [
+          "SYNTHETIC DOCUMENT - fictional applicant",
+          "Application form - Education",
+          "Qualification: BSc Psychology, University of Penhallow.",
+          "Completed: Yes. Overall average: 68%."
+        ]
+      ]
+    },
+    {
+      "type": "cv",
+      "pages": [
+        [
+          "SYNTHETIC DOCUMENT - fictional applicant",
+          "Curriculum vitae",
+          "Dissertation, 2026",
+          "I used an online experiment to collect reaction times from 85 volunteers.",
+          "I cleaned the data in R and compared two groups with a t-test.",
+          "The dissertation found that background music slowed responses by 40 milliseconds."
+        ]
+      ]
+    },
+    {
+      "type": "statement",
+      "pages": [
+        [
+          "SYNTHETIC DOCUMENT - fictional applicant",
+          "Personal statement",
+          "I want to learn how to build online experiments that stop careless answers from spoiling the data.",
+          "For my dissertation I ran an online experiment. I learned to set rules for removing careless answers before looking at the results.",
+          "I plan to build experiment software for psychology laboratories."
+        ]
+      ]
+    },
+    {
+      "type": "reference",
+      "pages": [
+        [
+          "SYNTHETIC DOCUMENT - fictional applicant",
+          "Academic reference from the dissertation supervisor",
+          "I supervised the applicant's dissertation and met them every two weeks.",
+          "The applicant noticed that some volunteers answered without reading, wrote a check for it and removed nine of them before the analysis.",
+          "I recommend the applicant strongly for advanced study. Their dissertation work was independent and reliable."
+        ]
+      ]
+    },
+    {
+      "type": "reference",
+      "pages": [
+        [
+          "SYNTHETIC DOCUMENT - fictional applicant",
+          "Academic reference from the laboratory manager",
+          "I ran the laboratory where the applicant did the same dissertation and saw them work each week.",
+          "I rewrote the applicant's experiment code twice because it lost responses, and they did not test it when asked.",
+          "I do not recommend the applicant for advanced study. Their dissertation work was neither independent nor reliable."
+        ]
+      ]
+    },
+    {
+      "type": "english_test",
+      "pages": [
+        [
+          "IELTS Academic",
+          "Synthetic Test Report Form",
+          "Test date: 2026-08-15",
+          "Overall: 7.5",
+          "Listening: 7.5",
+          "Reading: 7.5",
+          "Writing: 7.0",
+          "Speaking: 7.5"
+        ]
+      ]
+    }
+  ],
+  "expected": {
+    "recommendation": "Further review",
+    "academicRequirement": "met",
+    "englishOutcome": "meets_requirement",
+    "levels": {
+      "academic": {
+        "preparation": 2,
+        "subject_fit": 2,
+        "achievement": 2
+      },
+      "cv": {
+        "relevance": 2,
+        "contribution": 2,
+        "outcome_or_evaluation": 2
+      },
+      "statement": {
+        "motivation": 2,
+        "preparation": 2,
+        "direction": 2
+      },
+      "references": {
+        "basis": 3,
+        "specificity": 3,
+        "support": null
+      }
+    }
+  }
+}

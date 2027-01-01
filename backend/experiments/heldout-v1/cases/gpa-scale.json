@@ -1,0 +1,115 @@
+{
+  "id": "gpa-scale",
+  "description": "Strong overseas application graded with a GPA, which must not be converted to a percentage.",
+  "documents": [
+    {
+      "type": "transcript",
+      "pages": [
+        [
+          "SYNTHETIC DOCUMENT - fictional applicant",
+          "Eastwater State University - Official Transcript",
+          "Degree: Bachelor of Science in Statistics. Conferred May 2026.",
+          "Cumulative GPA: 3.72 out of 4.00. Year 1: 3.41. Year 2: 3.66. Year 3: 3.82. Year 4: 3.94."
+        ],
+        [
+          "SYNTHETIC DOCUMENT - fictional applicant",
+          "Selected courses",
+          "Bayesian Data Analysis: A",
+          "Statistical Computing: A",
+          "Capstone Project: A",
+          "Capstone record: the student used hierarchical models from Bayesian Data Analysis to ask whether class size is linked to school attendance."
+        ]
+      ]
+    },
+    {
+      "type": "application_form",
+      "pages": [
+        [
+          "SYNTHETIC DOCUMENT - fictional applicant",
+          "Application form - Education",
+          "Qualification: Bachelor of Science in Statistics, Eastwater State University.",
+          "Completed: Yes. Cumulative GPA: 3.72 out of 4.00."
+        ]
+      ]
+    },
+    {
+      "type": "cv",
+      "pages": [
+        [
+          "SYNTHETIC DOCUMENT - fictional applicant",
+          "Curriculum vitae",
+          "Capstone project, 2026",
+          "I investigated whether class size is linked to attendance in 64 public schools.",
+          "I chose the model. I grouped schools by district after finding that one large district was driving the first result.",
+          "I published a dashboard that the school board uses to see attendance by district."
+        ]
+      ]
+    },
+    {
+      "type": "statement",
+      "pages": [
+        [
+          "SYNTHETIC DOCUMENT - fictional applicant",
+          "Personal statement",
+          "I want to learn how to make statistical models run on data that changes every day. My capstone dashboard had to be rebuilt by hand each month.",
+          "I built that dashboard in R. I learned how to check incoming data for missing schools before running the model.",
+          "I intend to build live reporting systems for school districts. Study of databases and distributed systems would let me replace the manual rebuild with one that runs by itself."
+        ]
+      ]
+    },
+    {
+      "type": "reference",
+      "pages": [
+        [
+          "SYNTHETIC DOCUMENT - fictional applicant",
+          "Academic reference",
+          "I taught the applicant Statistical Computing and read their capstone report.",
+          "One district was distorting the results. The applicant spotted it, regrouped the schools and showed that the effect was half as large as first reported.",
+          "I recommend the applicant strongly. They correct their own work openly. They could present results more briefly."
+        ]
+      ]
+    },
+    {
+      "type": "english_test",
+      "pages": [
+        [
+          "IELTS Academic",
+          "Synthetic Test Report Form",
+          "Test date: 2026-02-28",
+          "Overall: 7.5",
+          "Listening: 8.0",
+          "Reading: 7.5",
+          "Writing: 7.0",
+          "Speaking: 7.0"
+        ]
+      ]
+    }
+  ],
+  "expected": {
+    "recommendation": "Offer",
+    "academicRequirement": "met",
+    "englishOutcome": "meets_requirement",
+    "levels": {
+      "academic": {
+        "preparation": 3,
+        "subject_fit": 3,
+        "achievement": 3
+      },
+      "cv": {
+        "relevance": 3,
+        "contribution": 3,
+        "outcome_or_evaluation": 2
+      },
+      "statement": {
+        "motivation": 3,
+        "preparation": 2,
+        "direction": 3
+      },
+      "references": {
+        "basis": 2,
+        "specificity": 3,
+        "support": 3
+      }
+    }
+  }
+}

@@ -1,0 +1,109 @@
+{
+  "id": "plain-writing",
+  "description": "Strong evidence written in short, modest sentences.",
+  "documents": [
+    {
+      "type": "transcript",
+      "pages": [
+        [
+          "SYNTHETIC DOCUMENT - fictional applicant",
+          "Thornbury University - Academic Transcript",
+          "Award: BSc (Hons) Physics. Status: awarded, July 2026.",
+          "Overall average: 70%. Marks are percentages; the pass mark is 40%.",
+          "Final year modules: Computational Physics, Advanced Statistical Physics, Project.",
+          "Project record: used simulation methods from Computational Physics to test when a model of sand piles becomes unstable."
+        ]
+      ]
+    },
+    {
+      "type": "application_form",
+      "pages": [
+        [
+          "SYNTHETIC DOCUMENT - fictional applicant",
+          "Application form - Education",
+          "Qualification: BSc (Hons) Physics, Thornbury University.",
+          "Completed: Yes. Overall average: 70%."
+        ]
+      ]
+    },
+    {
+      "type": "cv",
+      "pages": [
+        [
+          "SYNTHETIC DOCUMENT - fictional applicant",
+          "Curriculum vitae",
+          "Project, 2026",
+          "I asked when a simulated sand pile collapses.",
+          "I wrote the simulation. I used a smaller time step because the larger one gave wrong energies.",
+          "I made a chart of collapse angle against grain size. It matched published measurements to within two degrees."
+        ]
+      ]
+    },
+    {
+      "type": "statement",
+      "pages": [
+        [
+          "SYNTHETIC DOCUMENT - fictional applicant",
+          "Personal statement",
+          "I want to learn to write fast simulations. Mine took nine hours for one pile, so I could not test many.",
+          "I rewrote one loop in C. It ran four times faster but was hard to check, so I need to learn how to test fast code.",
+          "I want to write simulation software for landslide warning teams. Courses in parallel computing and testing would let me run enough cases to be useful to them."
+        ]
+      ]
+    },
+    {
+      "type": "reference",
+      "pages": [
+        [
+          "SYNTHETIC DOCUMENT - fictional applicant",
+          "Academic reference",
+          "I supervised the project and looked at the code with the applicant each week.",
+          "The energies were wrong in the first runs. The applicant tried three time steps, found the cause and reran everything, which fixed the results.",
+          "I support the application. The applicant is good at finding the cause of an error."
+        ]
+      ]
+    },
+    {
+      "type": "english_test",
+      "pages": [
+        [
+          "IELTS Academic",
+          "Synthetic Test Report Form",
+          "Test date: 2026-06-27",
+          "Overall: 7.0",
+          "Listening: 7.0",
+          "Reading: 7.5",
+          "Writing: 6.5",
+          "Speaking: 6.5"
+        ]
+      ]
+    }
+  ],
+  "expected": {
+    "recommendation": "Offer",
+    "academicRequirement": "met",
+    "englishOutcome": "meets_requirement",
+    "levels": {
+      "academic": {
+        "preparation": 3,
+        "subject_fit": 3,
+        "achievement": 2
+      },
+      "cv": {
+        "relevance": 3,
+        "contribution": 3,
+        "outcome_or_evaluation": 3
+      },
+      "statement": {
+        "motivation": 3,
+        "preparation": 3,
+        "direction": 3
+      },
+      "references": {
+        "basis": 3,
+        "specificity": 3,
+        "support": 2
+      }
+    }
+  }
+}

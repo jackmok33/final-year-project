@@ -1,0 +1,109 @@
+{
+  "id": "team-credit",
+  "description": "Interesting group work where the CV never says which part the applicant did.",
+  "documents": [
+    {
+      "type": "transcript",
+      "pages": [
+        [
+          "SYNTHETIC DOCUMENT - fictional applicant",
+          "University of Alder Vale - Academic Transcript",
+          "Award: BSc Computing. Status: awarded, July 2026.",
+          "Overall average: 65%. Marks are percentages; the pass mark is 40%.",
+          "Modules studied: Programming, Data Structures, Human-Computer Interaction, Group Project.",
+          "Human-Computer Interaction coursework record: ran a usability test of a booking form and listed the problems found."
+        ]
+      ]
+    },
+    {
+      "type": "application_form",
+      "pages": [
+        [
+          "SYNTHETIC DOCUMENT - fictional applicant",
+          "Application form - Education",
+          "Qualification: BSc Computing, University of Alder Vale.",
+          "Completed: Yes. Overall average: 65%."
+        ]
+      ]
+    },
+    {
+      "type": "cv",
+      "pages": [
+        [
+          "SYNTHETIC DOCUMENT - fictional applicant",
+          "Curriculum vitae",
+          "Member of the group project team, 2026",
+          "Our team of six investigated whether reminders help students return library books on time.",
+          "We built a reminder app and the team analysed the loan records.",
+          "The team's app was used by the library for one term, and the team found that late returns were lower in that term."
+        ]
+      ]
+    },
+    {
+      "type": "statement",
+      "pages": [
+        [
+          "SYNTHETIC DOCUMENT - fictional applicant",
+          "Personal statement",
+          "I want to learn how to design interfaces that people can use without training.",
+          "In my coursework I ran a usability test of a booking form. I learned to watch what people do instead of asking what they like.",
+          "I plan to work as an interface designer for public library websites."
+        ]
+      ]
+    },
+    {
+      "type": "reference",
+      "pages": [
+        [
+          "SYNTHETIC DOCUMENT - fictional applicant",
+          "Academic reference",
+          "I taught the applicant Human-Computer Interaction and marked their usability report.",
+          "The applicant found that users missed the date field and suggested moving it above the button.",
+          "I support the application. The applicant observes users carefully and reports problems clearly."
+        ]
+      ]
+    },
+    {
+      "type": "english_test",
+      "pages": [
+        [
+          "IELTS Academic",
+          "Synthetic Test Report Form",
+          "Test date: 2026-06-06",
+          "Overall: 7.0",
+          "Listening: 7.0",
+          "Reading: 7.0",
+          "Writing: 6.5",
+          "Speaking: 7.0"
+        ]
+      ]
+    }
+  ],
+  "expected": {
+    "recommendation": "Further review",
+    "academicRequirement": "met",
+    "englishOutcome": "meets_requirement",
+    "levels": {
+      "academic": {
+        "preparation": 2,
+        "subject_fit": 2,
+        "achievement": 2
+      },
+      "cv": {
+        "relevance": 3,
+        "contribution": 1,
+        "outcome_or_evaluation": 2
+      },
+      "statement": {
+        "motivation": 2,
+        "preparation": 2,
+        "direction": 2
+      },
+      "references": {
+        "basis": 2,
+        "specificity": 2,
+        "support": 2
+      }
+    }
+  }
+}

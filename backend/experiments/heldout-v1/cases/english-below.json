@@ -1,0 +1,116 @@
+{
+  "id": "english-below",
+  "description": "An otherwise strong application whose writing band is below the English requirement.",
+  "documents": [
+    {
+      "type": "transcript",
+      "pages": [
+        [
+          "SYNTHETIC DOCUMENT - fictional applicant",
+          "Institute of Technology, Sarova - Academic Transcript",
+          "Award: Bachelor of Engineering in Electronics. Status: awarded, June 2026.",
+          "Overall average: 81%. Marks are percentages; the pass mark is 50%.",
+          "Year 1: 74%. Year 2: 79%. Year 3: 83%. Year 4: 86%."
+        ],
+        [
+          "SYNTHETIC DOCUMENT - fictional applicant",
+          "Selected modules",
+          "Digital Signal Processing: 88%",
+          "Embedded Systems: 85%",
+          "Final Project: 90%",
+          "Final Project record: the student applied filtering methods from Digital Signal Processing to test whether a low-cost sensor can detect worn motor bearings."
+        ]
+      ]
+    },
+    {
+      "type": "application_form",
+      "pages": [
+        [
+          "SYNTHETIC DOCUMENT - fictional applicant",
+          "Application form - Education",
+          "Qualification: Bachelor of Engineering in Electronics, Institute of Technology, Sarova.",
+          "Completed: Yes. Overall average: 81%."
+        ]
+      ]
+    },
+    {
+      "type": "cv",
+      "pages": [
+        [
+          "SYNTHETIC DOCUMENT - fictional applicant",
+          "Curriculum vitae",
+          "Final project, 2026",
+          "I tested whether a low-cost vibration sensor can find worn motor bearings before they fail.",
+          "I designed the test rig. I changed from a fixed alarm level to one based on motor speed, because fast motors caused false alarms.",
+          "I built a working detector and measured it on 60 motors. It found 27 of 30 worn bearings and raised two false alarms."
+        ]
+      ]
+    },
+    {
+      "type": "statement",
+      "pages": [
+        [
+          "SYNTHETIC DOCUMENT - fictional applicant",
+          "Personal statement",
+          "I want to learn how to make fault detection work on machines it has never seen. My detector did well on one motor type and badly on a second.",
+          "I tried adding data from the second motor. It helped, but I only had five of them, so I need to learn methods that work with little data.",
+          "I will design maintenance systems for small factories. Courses in machine learning and a supervised project would show me how to test a detector across many machine types."
+        ]
+      ]
+    },
+    {
+      "type": "reference",
+      "pages": [
+        [
+          "SYNTHETIC DOCUMENT - fictional applicant",
+          "Academic reference",
+          "I supervised the applicant's final project and watched them run the motor tests in my laboratory.",
+          "The first detector gave many false alarms. The applicant plotted them against speed, saw the pattern and changed the alarm rule, which removed most of them.",
+          "I recommend this applicant strongly. Their testing is careful and honest. Their written reports need editing."
+        ]
+      ]
+    },
+    {
+      "type": "english_test",
+      "pages": [
+        [
+          "IELTS Academic",
+          "Synthetic Test Report Form",
+          "Test date: 2026-07-04",
+          "Overall: 6.5",
+          "Listening: 7.0",
+          "Reading: 7.0",
+          "Writing: 5.5",
+          "Speaking: 6.5"
+        ]
+      ]
+    }
+  ],
+  "expected": {
+    "recommendation": "Further review",
+    "academicRequirement": "met",
+    "englishOutcome": "below_requirement",
+    "levels": {
+      "academic": {
+        "preparation": 3,
+        "subject_fit": 3,
+        "achievement": 3
+      },
+      "cv": {
+        "relevance": 3,
+        "contribution": 3,
+        "outcome_or_evaluation": 3
+      },
+      "statement": {
+        "motivation": 3,
+        "preparation": 3,
+        "direction": 3
+      },
+      "references": {
+        "basis": 3,
+        "specificity": 3,
+        "support": 3
+      }
+    }
+  }
+}
